@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رادار خبر | پایش و راستی‌آزمایی</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131b2e;--panel2:#19243a;--line:#293650;--text:#edf2ff;--muted:#9eacc6;--cyan:#62d6d0;--gold:#f2c879;--red:#f18a8a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#1b2b47 0,transparent 34%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.8}
+.wrap{max-width:1080px;margin:auto;padding:28px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-size:24px;font-weight:800}.brand span{color:var(--cyan)}.sub{color:var(--muted);font-size:13px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--muted);font-size:12px}
+.hero{margin:28px 0 20px;padding:24px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(120deg,#17263e,#111a2b)}
+h1{font-size:26px;margin:0 0 6px}.hero p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:17px}
+.card h3{margin:0 0 5px;font-size:16px}.num{font-size:25px;font-weight:800;color:var(--cyan)}.muted{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 14px}.tab{background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:10px;color:var(--muted);font:inherit}
+.tab.active{background:#20364a;color:var(--cyan);border-color:#3a7778}
+.section{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+.section-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.section h2{font-size:19px;margin:0}.source{font-size:12px;color:var(--muted)}
+.item{border-top:1px solid var(--line);padding:15px 0}.item:first-of-type{margin-top:12px}
+.item-title{font-weight:700;margin-bottom:5px}.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:7px 0}
+.tag{font-size:11px;border-radius:7px;padding:2px 8px;background:#27334a;color:#c7d4ec}.tag.warn{background:#493b25;color:var(--gold)}.tag.bad{background:#482b35;color:var(--red)}.tag.good{background:#1d403f;color:var(--cyan)}
+.links a{color:var(--cyan);text-decoration:none;font-size:12px;margin-left:12px}
+.note{padding:12px 14px;background:var(--panel2);border-radius:12px;color:var(--muted);font-size:12px;margin-top:12px}
+footer{color:var(--muted);font-size:11px;text-align:center;margin-top:26px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.wrap{padding:18px 12px}.hero{padding:18px}h1{font-size:22px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div><div class="brand">رادار <span>خبر</span></div><div class="sub">پایش رسانه‌ای • بررسی ادعاها • آرشیو گزارش‌ها</div></div><div class="pill">نسخه آزمایشی داشبورد</div></header>
+<section class="hero"><h1>مرکز پایش پشت‌پرده و WAR ROOM</h1><p>گزارش‌ها باید فقط موارد تازه را نشان دهند؛ هر ادعا جداگانه با منابع مستقل سنجیده شود.</p></section>
+<div class="grid">
+<div class="card"><h3>پشت‌پرده</h3><div class="num">—</div><div class="muted">مورد تازه در آخرین بررسی ثبت نشده</div></div>
+<div class="card"><h3>WAR ROOM</h3><div class="num">—</div><div class="muted">مورد تازه در آخرین بررسی ثبت نشده</div></div>
+<div class="card"><h3>وضعیت راستی‌آزمایی</h3><div class="num">۰</div><div class="muted">ادعای بررسی‌شده در این نمونه</div></div>
+</div>
+<nav class="tabs"><button class="tab active" onclick="show('all',this)">نمای کلی</button><button class="tab" onclick="show('behind',this)">پشت‌پرده</button><button class="tab" onclick="show('war',this)">WAR ROOM</button><button class="tab" onclick="show('check',this)">راستی‌آزمایی</button></nav>
+<section class="section" data-group="all behind">
+<div class="section-head"><h2>پشت‌پرده</h2><span class="source">منابع رسمی معرفی‌شده</span></div>
+<div class="item"><div class="item-title">کانال تلگرام و یوتیوب</div><div class="meta"><span class="tag">منبع اولیه</span><span class="tag">آماده پایش</span></div><div class="links"><a href="https://t.me/poshtehpardehtv" target="_blank">تلگرام رسمی</a><a href="https://www.youtube.com/@PoshtePardeh" target="_blank">یوتیوب رسمی</a></div></div>
+</section>
+<section class="section" data-group="all war">
+<div class="section-head"><h2>WAR ROOM</h2><span class="source">کانال‌های رسمی معرفی‌شده</span></div>
+<div class="item"><div class="item-title">کانال‌های تلگرام و حساب‌های متصل</div><div class="meta"><span class="tag">منبع اولیه</span><span class="tag">آماده پایش</span></div><div class="links"><a href="https://t.me/warroom" target="_blank">تلگرام WAR ROOM</a><a href="https://t.me/withyashar" target="_blank">With Yashar</a><a href="https://www.youtube.com/yasharrapfa" target="_blank">یوتیوب</a><a href="https://x.com/yasharrapfa" target="_blank">X</a></div></div>
+</section>
+<section class="section" data-group="all check">
+<div class="section-head"><h2>راستی‌آزمایی ادعاها</h2><span class="source">قالب ارزیابی</span></div>
+<div class="item"><div class="item-title">برای هر ادعا چه چیزی ثبت می‌شود؟</div><div class="meta"><span class="tag good">تأییدشده</span><span class="tag warn">تأییدنشده</span><span class="tag bad">نادرست / گمراه‌کننده</span></div><p class="muted">زمان انتشار، متن یا نقل دقیق ادعا، خلاصه فارسی، شواهد مستقل، منابع مخالف یا موافق، میزان اطمینان و نتیجه بررسی.</p></div>
+</section>
+<div class="note">این فایل یک نمونه نمایشی و محلی است؛ هنوز به کانال‌ها متصل نیست و داده زنده دریافت نمی‌کند. برای تبدیل آن به لینک اینترنتی دائمی، باید روی یک سرویس میزبانی منتشر شود.</div>
+<footer>رادار خبر • نمونه اولیه رابط کاربری • زمان گزارش‌ها در نسخه نهایی: به وقت ایران</footer>
+</main>
+<script>
+function show(group,btn){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.section').forEach(s=>s.style.display=s.dataset.group.split(' ').includes(group)?'block':'none')}
+</script></body></html>
