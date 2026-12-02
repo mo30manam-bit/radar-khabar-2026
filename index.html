@@ -65,7 +65,7 @@ html[data-theme="dark"] .weather-toolbar,html[data-theme="dark"] .weather-card,h
 <body>
 <div class="utility"><div class="shell"><div class="utility-right"><span><i class="live-dot"></i>پایش زنده منابع عمومی</span><span>نسخه دیجیتال</span></div><div class="utility-left"><button id="theme-toggle" class="theme-toggle" type="button" aria-label="فعال‌سازی تم تاریک" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">تم تاریک</span></button><span id="edition-date">در حال دریافت تاریخ…</span><span id="last-update">به‌روزرسانی: —</span></div></div></div>
 <header class="mast"><div class="shell mast-inner"><div class="brand-wrap"><div class="brand-mark">ر</div><div><div class="brand">رادار <span>خبر</span></div><div class="brand-sub">IRAN WATCH · NEWSROOM</div></div></div><div class="mast-note"><strong>روایت‌ها را کنار هم ببینید.</strong>پایش اخبار ایران، سرگرمی، ورزش و بازی‌های ویدیویی</div><div class="site-search-wrap"><div class="site-search"><input id="site-search-input" type="search" placeholder="جست‌وجو در همه خبرها…" autocomplete="off" aria-label="جست‌وجوی سراسری"><span>⌕</span></div><div class="search-pop" id="site-search-results" hidden></div></div></div></header>
-<div class="nav-wrap"><nav class="shell nav" aria-label="بخش‌های روزنامه"><button class="active" data-view="front">صفحه نخست</button><button data-view="war">WAR ROOM</button><button data-view="behind">پشت‌پرده</button><button data-view="iranintl">ایران اینترنشنال</button><button data-view="ai">اخبار هوش مصنوعی</button><button data-view="radar-assistant">دستیار رادار</button><button data-view="weather">آب‌وهوا</button><button data-view="politics">سیاست</button><button data-view="economy">اقتصاد</button><button data-view="world">جهان و امنیت</button><button data-view="movies">سینما و فیلم</button><button data-view="anime">انیمه</button><button data-view="animation">انیمیشن</button><button data-view="sports">ورزش</button><button data-view="gaming">گیم</button><button data-view="memorial">یادبود جاویدنامان</button><button data-view="contact">ارتباط خصوصی</button><button data-view="all" class="all-btn">آرشیو همه خبرها ←</button></nav></div>
+<div class="nav-wrap"><nav class="shell nav" aria-label="بخش‌های روزنامه"><button class="active" data-view="front">صفحه نخست</button><button data-view="war">WAR ROOM</button><button data-view="behind">پشت‌پرده</button><button data-view="iranintl">ایران اینترنشنال</button><button data-view="ai">اخبار هوش مصنوعی</button><button data-view="ai-chat">دستیار رادار</button><button data-view="weather">آب‌وهوا</button><button data-view="politics">سیاست</button><button data-view="economy">اقتصاد</button><button data-view="world">جهان و امنیت</button><button data-view="movies">سینما و فیلم</button><button data-view="anime">انیمه</button><button data-view="animation">انیمیشن</button><button data-view="sports">ورزش</button><button data-view="gaming">گیم</button><button data-view="memorial">یادبود جاویدنامان</button><button data-view="contact">ارتباط خصوصی</button><button data-view="all" class="all-btn">آرشیو همه خبرها ←</button></nav></div>
 <div class="ticker"><div class="shell ticker-inner"><span class="ticker-label">آخرین تیترها</span><div class="ticker-text" id="ticker-text">خبرها پس از دریافت خوراک‌ها در این نوار نمایش داده می‌شوند.</div></div></div>
 <main class="shell">
 <section class="section-view active" id="front">
@@ -97,17 +97,17 @@ html[data-theme="dark"] .weather-toolbar,html[data-theme="dark"] .weather-card,h
 <div class="section-heading"><h2>اخبار هوش مصنوعی</h2><p>آخرین خبرها و تحولات فناوری هوش مصنوعی</p></div>
 <div class="block-title"><h2>تازه‌ترین اخبار هوش مصنوعی</h2><a href="#" data-jump="all">آرشیو خبرها ←</a></div><div class="news-grid" id="ai-news-grid"><div class="empty">خبرهای هوش مصنوعی پس از اجرای گردآوری خودکار نمایش داده می‌شوند.</div></div>
 </section>
-<section class="section-view" id="radar-assistant" aria-label="دستیار هوشمند رادار خبر">
+<section class="section-view" id="ai-chat" aria-label="دستیار هوشمند رادار خبر">
  <div class="radar-assistant-privacy">حریم خصوصی: این دستیار به ایمیل، حساب مدیر، پیام‌های خصوصی یا اطلاعات ورود دسترسی ندارد. اطلاعات حساس ارسال نکنید.</div>
  <div class="radar-assistant-panel">
-  <div class="radar-assistant-messages" id="radar-assistant-messages" role="log" aria-live="polite" aria-relevant="additions">
+  <div class="radar-assistant-messages" id="ai-messages" role="log" aria-live="polite" aria-relevant="additions">
    <div class="radar-assistant-message assistant">سلام! من دستیار هوشمند رادار خبر هستم. پرسشت را بنویس تا درباره خبرهای عمومی، موضوعات روز و پرسش‌های عمومی کمکت کنم.</div>
   </div>
-  <form class="radar-assistant-form" id="radar-assistant-form">
-   <textarea id="radar-assistant-input" maxlength="1200" rows="2" placeholder="پیامت را بنویس… (حداکثر ۱۲۰۰ نویسه)" aria-label="پیام برای دستیار هوشمند" required></textarea>
-   <button id="radar-assistant-send" type="submit">ارسال</button>
+  <form class="radar-assistant-form" id="ai-form">
+   <textarea id="ai-question" maxlength="1200" rows="2" placeholder="پیامت را بنویس… (حداکثر ۱۲۰۰ نویسه)" aria-label="پیام برای دستیار هوشمند" required></textarea>
+   <button id="ai-send" type="submit">ارسال</button>
   </form>
-  <div class="radar-assistant-footer"><span id="radar-assistant-status" role="status">در حال اتصال به سرویس…</span><button id="radar-assistant-clear" type="button">گفت‌وگوی تازه</button></div>
+  <div class="radar-assistant-footer"><span id="ai-status" role="status">در حال اتصال به سرویس…</span><button id="ai-clear" type="button">گفت‌وگوی تازه</button></div>
  </div>
 </section>
 <section class="section-view" id="world"><div class="section-heading"><h2>جهان و امنیت</h2><p>ایران، منطقه و تحولات بین‌المللی مرتبط</p></div><div class="news-grid" id="world-grid"></div></section>
@@ -184,15 +184,13 @@ function showView(id){
   button.classList.toggle("active",active);
   button.setAttribute("aria-current",active?"page":"false");
  });
- if(id==="radar-assistant"){
+ if(id==="ai-chat"){
   target.style.minHeight="55vh";
   target.style.setProperty("display","block","important");
   target.style.setProperty("visibility","visible","important");
   const input=target.querySelector("#ai-question");
   const messages=target.querySelector("#ai-messages");
-  const shell=target.querySelector(".ai-shell");
-  [shell,messages,input].filter(Boolean).forEach(el=>el.style.setProperty("visibility","visible","important"));
-  if(messages)messages.style.setProperty("display","flex","important");
+  if(messages){messages.style.setProperty("display","flex","important");messages.style.setProperty("visibility","visible","important");}
   if(input){input.disabled=false;input.style.setProperty("display","block","important");}
  }
  try{window.scrollTo({top:0,left:0,behavior:"auto"});}catch(_){}
@@ -262,39 +260,59 @@ function fbOpenAdminThread(uid){radarSelectedThread=uid;$("fb-admin-chat").hidde
 async function fbAdminReply(){const textValue=$("fb-admin-reply").value.trim();if(!radarSelectedThread||!textValue)return;try{await radarDb.collection("threads").doc(radarSelectedThread).collection("messages").add({senderUid:radarCurrentUser.uid,text:textValue,createdAt:firebase.firestore.FieldValue.serverTimestamp()});await radarDb.collection("threads").doc(radarSelectedThread).update({updatedAt:firebase.firestore.FieldValue.serverTimestamp()});$("fb-admin-reply").value="";fbStatus("پاسخ برای کاربر ارسال شد.")}catch(e){fbStatus("ارسال پاسخ ناموفق بود: "+e.message,true)}}
 $("fb-register").addEventListener("click",fbRegister);$("fb-login").addEventListener("click",fbLogin);$("fb-logout").addEventListener("click",fbLogout);$("fb-send").addEventListener("click",fbSendUser);$("fb-admin-send").addEventListener("click",fbAdminReply);fbInit();
 
-/* Rebuilt Radar assistant client: isolated from navigation and private messaging. */
+/* Restored Radar AI chat flow using the original stable element IDs and Worker contract. */
 (function initRadarAssistant(){
  const endpoint="https://radar-khabar-ai.mo30manam.workers.dev";
- const form=document.getElementById("radar-assistant-form");
- const input=document.getElementById("radar-assistant-input");
- const send=document.getElementById("radar-assistant-send");
- const messages=document.getElementById("radar-assistant-messages");
- const status=document.getElementById("radar-assistant-status");
- const clear=document.getElementById("radar-assistant-clear");
+ const form=document.getElementById("ai-form");
+ const input=document.getElementById("ai-question");
+ const send=document.getElementById("ai-send");
+ const messages=document.getElementById("ai-messages");
+ const status=document.getElementById("ai-status");
+ const clear=document.getElementById("ai-clear");
  if(!form||!input||!send||!messages||!status||!clear)return;
  const history=[];
  const welcome="سلام! من دستیار هوشمند رادار خبر هستم. پرسشت را بنویس تا درباره خبرهای عمومی، موضوعات روز و پرسش‌های عمومی کمکت کنم.";
  function setStatus(message,isError=false){status.textContent=message;status.style.color=isError?"#bd3038":"";}
  function addMessage(role,text){const node=document.createElement("div");node.className="radar-assistant-message "+role;node.textContent=String(text);messages.appendChild(node);messages.scrollTop=messages.scrollHeight;}
- async function checkService(){try{const response=await fetch(endpoint,{method:"GET",cache:"no-store"});const data=await response.json();if(!response.ok||data.status!=="online")throw new Error("offline");setStatus(data.ai_binding?"سرویس آمادهٔ گفت‌وگو است.":"سرویس آنلاین است اما مدل هوش مصنوعی متصل نیست.",!data.ai_binding);}catch(_){setStatus("اتصال به سرویس برقرار نشد؛ بعداً دوباره تلاش کنید.",true);}}
+ async function checkService(){
+  try{const response=await fetch(endpoint,{method:"GET",cache:"no-store"});
+   const data=await response.json();
+   if(!response.ok||data.status!=="online")throw new Error("offline");
+   setStatus(data.ai_binding?"سرویس آمادهٔ گفت‌وگو است.":"Worker آنلاین است اما اتصال مدل هوش مصنوعی فعال نیست.",!data.ai_binding);
+  }catch(_){setStatus("بررسی اتصال ناموفق بود؛ ارسال پیام را هم می‌توانی امتحان کنی.",true);}
+ }
  function clearConversation(){history.length=0;messages.replaceChildren();addMessage("assistant",welcome);setStatus("گفت‌وگوی تازه آماده است.");input.focus();}
- async function submitQuestion(event){event.preventDefault();const question=input.value.trim();if(!question||send.disabled)return;if(!/^https:\/\//i.test(endpoint)){setStatus("نشانی سرویس امن معتبر نیست.",true);return;}
+ async function sendQuestion(event){
+  event.preventDefault();
+  const question=input.value.trim();
+  if(!question||send.disabled)return;
   addMessage("user",question);input.value="";send.disabled=true;setStatus("در حال دریافت پاسخ…");
-  const publicContext=(Array.isArray(allItems)?allItems.slice(0,12):[]).map(item=>({title:item.title||"",summary:item.summary||"",source:item.source||"",date:item.date||"",url:item.url||""}));
+  const publicContext=(Array.isArray(allItems)?allItems.slice(0,12):[]).map(n=>({title:n.title||"",summary:n.summary||"",source:n.source||"",date:n.date||"",url:n.url||""}));
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),45000);
-  try{const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,body:JSON.stringify({question,history:history.slice(-6),publicContext,website:""})});let data={};try{data=await response.json();}catch(_){}
+  try{
+   const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
+    body:JSON.stringify({question,history:history.slice(-6),publicContext,website:""})});
+   let data={};try{data=await response.json();}catch(_){}
    if(!response.ok){const error=new Error(data.error||"request_failed");error.status=response.status;throw error;}
    if(typeof data.answer!=="string"||!data.answer.trim())throw new Error("empty_answer");
-   addMessage("assistant",data.answer);history.push({role:"user",content:question},{role:"assistant",content:data.answer});if(history.length>12)history.splice(0,history.length-12);setStatus("پاسخ آماده است · اطلاعات مهم را با منابع اصلی بررسی کنید.");
-  }catch(error){let message="ارتباط با دستیار برقرار نشد؛ کمی بعد دوباره تلاش کنید.";if(error.name==="AbortError")message="زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کنید.";else if(error.status===403)message="درخواست از سوی سرویس رد شد؛ تنظیمات دسترسی دامنه باید بررسی شود.";else if(error.status===503)message="اتصال مدل هوش مصنوعی در سرویس فعال نیست.";else if(error.status===502)message="مدل هوش مصنوعی موقتاً پاسخ‌گو نیست.";setStatus(message,true);addMessage("assistant","متأسفانه پاسخ دریافت نشد. وضعیت اتصال را در پایین صفحه ببین.");}
-  finally{clearTimeout(timeout);send.disabled=false;input.focus();}
+   addMessage("assistant",data.answer);history.push({role:"user",content:question},{role:"assistant",content:data.answer});
+   if(history.length>12)history.splice(0,history.length-12);
+   setStatus("پاسخ آماده است · اطلاعات مهم را با منابع اصلی بررسی کن.");
+  }catch(error){
+   let message="ارتباط با دستیار برقرار نشد؛ کمی بعد دوباره تلاش کن.";
+   if(error.name==="AbortError")message="زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن.";
+   else if(error.status===403)message="درخواست از سوی Cloudflare رد شد؛ تنظیمات دامنه باید بررسی شود.";
+   else if(error.status===503)message="اتصال مدل هوش مصنوعی در Worker فعال نیست.";
+   else if(error.status===502)message="مدل هوش مصنوعی موقتاً پاسخ‌گو نیست.";
+   setStatus(message,true);addMessage("assistant","پاسخ دریافت نشد. وضعیت اتصال در پایین کادر توضیح داده شده است.");
+  }finally{clearTimeout(timeout);send.disabled=false;input.focus();}
  }
- form.addEventListener("submit",submitQuestion);
+ form.addEventListener("submit",sendQuestion);
  clear.addEventListener("click",clearConversation);
  input.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();form.requestSubmit();}});
  checkService();
 })();
-
+ 
 /* Persistent, touch-friendly display theme preference */
 (function(){
  const root=document.documentElement,meta=document.querySelector('meta[name="theme-color"]');
