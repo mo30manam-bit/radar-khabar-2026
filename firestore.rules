@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isOwner(threadId) {
+      return signedIn() && request.auth.uid == threadId;
+    }
+
+    match /admins/{adminUid} {
+      // Admin identity is provisioned manually in Firebase Console.
+      allow get: if signedIn() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /threads/{threadId} {
+      allow get, list: if isAdmin() || isOwner(threadId);
+
+      allow create: if isOwner(threadId)
+        && request.resource.data.userId == threadId
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAdmin()
+        || (isOwner(threadId)
+          && resource.data.userId == threadId
+          && request.resource.data.userId == threadId
+          && request.resource.data.updatedAt == request.time);
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get, list: if isAdmin() || isOwner(threadId);
+
+        allow create: if signedIn()
+          && (isAdmin() || (isOwner(threadId)
+            && request.resource.data.senderUid == threadId))
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 5000
+          && request.resource.data.createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Deny access to every collection not explicitly allowed above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
