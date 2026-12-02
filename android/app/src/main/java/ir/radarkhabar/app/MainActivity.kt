@@ -3,6 +3,18 @@ package ir.radarkhabar.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.app.AlertDialog
+import android.app.DownloadManager
+import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.widget.Button
+import android.widget.FrameLayout
+import android.view.Gravity
+import android.view.ViewGroup
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -58,6 +70,7 @@ class MainActivity : AppCompatActivity() {
             windowInsets
         }
         ViewCompat.requestApplyInsets(appRoot)
+        addUpdateButton(appRoot)
 
         swipeRefresh = findViewById(R.id.swipe_refresh)
         webView = findViewById(R.id.webview)
@@ -125,6 +138,93 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+
+    private fun addUpdateButton(root: FrameLayout) {
+        val updateButton = Button(this).apply {
+            text = "به‌روزرسانی"
+            textSize = 13f
+            isAllCaps = false
+            setOnClickListener { checkForAppUpdate() }
+        }
+        val params = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.END
+        ).apply {
+            val margin = (16 * resources.displayMetrics.density).toInt()
+            setMargins(margin, margin, margin, margin)
+        }
+        root.addView(updateButton, params)
+    }
+
+    private fun checkForAppUpdate() {
+        Toast.makeText(this, "در حال بررسی نسخهٔ جدید…", Toast.LENGTH_SHORT).show()
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("https://mo30manam-bit.github.io/radar-khabar-2026/app-version.json").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                    requestMethod = "GET"
+                    setRequestProperty("Cache-Control", "no-cache")
+                }
+                val data = connection.inputStream.bufferedReader().use { it.readText() }
+                val latest = JSONObject(data)
+                val latestCode = latest.getInt("versionCode")
+                val latestName = latest.getString("versionName")
+                val apkUrl = latest.getString("apkUrl")
+                val currentCode = if (Build.VERSION.SDK_INT >= 28) {
+                    packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
+                } else {
+                    @Suppress("DEPRECATION")
+                    packageManager.getPackageInfo(packageName, 0).versionCode
+                }
+                runOnUiThread {
+                    if (latestCode > currentCode) {
+                        AlertDialog.Builder(this)
+                            .setTitle("نسخهٔ جدید رادار خبر")
+                            .setMessage("نسخهٔ $latestName آمادهٔ دریافت است. دانلود فایل APK آغاز شود؟")
+                            .setNegativeButton("بعداً", null)
+                            .setPositiveButton("دانلود") { _, _ -> downloadUpdate(apkUrl, latestName) }
+                            .show()
+                    } else {
+                        AlertDialog.Builder(this)
+                            .setTitle("رادار خبر به‌روز است")
+                            .setMessage("نسخهٔ نصب‌شده: " + BuildConfig.VERSION_NAME)
+                            .setPositiveButton("باشه", null)
+                            .show()
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    AlertDialog.Builder(this)
+                        .setTitle("بررسی به‌روزرسانی ناموفق بود")
+                        .setMessage("اتصال به سرور نسخه‌ها برقرار نشد. اینترنت را بررسی و دوباره تلاش کن.")
+                        .setPositiveButton("باشه", null)
+                        .show()
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun downloadUpdate(apkUrl: String, versionName: String) {
+        try {
+            val request = DownloadManager.Request(Uri.parse(apkUrl))
+                .setTitle("رادار خبر $versionName")
+                .setDescription("در حال دریافت فایل نصب به‌روزرسانی")
+                .setMimeType("application/vnd.android.package-archive")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "radar-khabar-$versionName.apk")
+            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            manager.enqueue(request)
+            Toast.makeText(this, "دانلود آغاز شد؛ پس از تکمیل، فایل APK را از اعلان دانلود باز کن.", Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "شروع دانلود ممکن نشد. دوباره تلاش کن.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun askNotificationPermission() {
