@@ -41,7 +41,7 @@ footer{background:var(--navy);color:#c3ccd2;padding:30px 0}footer .foot{display:
 /* Light / dark theme */
 :root{color-scheme:light}
 html[data-theme="dark"]{color-scheme:dark;--ink:#e7edf1;--navy:#080f15;--navy2:#15232e;--paper:#101820;--white:#1b2935;--muted:#a6b2bb;--line:#344451;--red:#e05a62;--gold:#c9a66a;--soft:#293946;--green:#68a98a;--shadow:0 12px 35px #00000045}
-.theme-toggle{display:inline-flex;align-items:center;gap:7px;border:1px solid #71808a66;border-radius:20px;background:transparent;color:inherit;padding:5px 11px;font:inherit;font-size:10px;cursor:pointer;white-space:nowrap}
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;border:2px solid var(--gold);border-radius:999px;background:var(--navy);color:#fff;padding:6px 15px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 2px 9px #0002;position:relative;z-index:2;touch-action:manipulation}.theme-toggle:focus-visible{outline:3px solid var(--red);outline-offset:3px}.theme-toggle .theme-icon{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid currentColor;border-radius:50%;font-size:14px;line-height:1}.utility .shell{min-height:48px;height:auto;padding-top:5px;padding-bottom:5px;flex-wrap:wrap}.utility-left{flex-wrap:wrap;justify-content:flex-end;gap:8px}.utility{position:relative;z-index:21}
 .theme-toggle:hover{border-color:var(--gold);color:var(--gold)}
 .theme-icon{font-size:15px;line-height:1}
 html[data-theme="dark"] .ticker{background:#1b2935;border-color:var(--line)}
@@ -223,18 +223,31 @@ async function sendAiQuestion(){const input=$("ai-question"),button=$("ai-send")
 $("ai-send").addEventListener("click",sendAiQuestion);$("ai-question").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendAiQuestion();}});
 
 
-/* Persistent display theme preference */
+/* Persistent, touch-friendly display theme preference */
 (function(){
- const root=document.documentElement,button=document.getElementById("theme-toggle"),meta=document.querySelector('meta[name="theme-color"]');
+ const root=document.documentElement,meta=document.querySelector('meta[name="theme-color"]');
+ let button=document.getElementById("theme-toggle");
  function applyTheme(theme){
   const dark=theme==="dark";
   root.dataset.theme=dark?"dark":"light";
-  if(button){button.setAttribute("aria-pressed",String(dark));button.setAttribute("aria-label",dark?"فعال‌سازی تم روشن":"فعال‌سازی تم تاریک");button.innerHTML=dark?'<span class="theme-icon" aria-hidden="true">☀</span><span class="theme-label">تم روشن</span>':'<span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">تم تاریک</span>';}
+  if(button){
+   button.setAttribute("aria-pressed",String(dark));
+   button.setAttribute("aria-label",dark?"فعال‌سازی تم روشن":"فعال‌سازی تم تاریک");
+   button.innerHTML=dark?'<span class="theme-icon" aria-hidden="true">☀</span><span class="theme-label">تم روشن</span>':'<span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">تم تاریک</span>';
+  }
   if(meta)meta.setAttribute("content",dark?"#080f15":"#101820");
  }
- let saved="light";try{saved=localStorage.getItem("radar-theme")==="dark"?"dark":"light"}catch(e){}
+ let saved="light";
+ try{saved=localStorage.getItem("radar-theme")==="dark"?"dark":"light"}catch(e){}
  applyTheme(saved);
- if(button)button.addEventListener("click",()=>{const next=root.dataset.theme==="dark"?"light":"dark";applyTheme(next);try{localStorage.setItem("radar-theme",next)}catch(e){}});
+ document.addEventListener("click",function(event){
+  const target=event.target&&event.target.closest?event.target.closest("#theme-toggle"):null;
+  if(!target)return;
+  event.preventDefault();
+  const next=root.dataset.theme==="dark"?"light":"dark";
+  applyTheme(next);
+  try{localStorage.setItem("radar-theme",next)}catch(e){}
+ });
 })();
 
 load();
