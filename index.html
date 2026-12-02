@@ -37,10 +37,33 @@ footer{background:var(--navy);color:#c3ccd2;padding:30px 0}footer .foot{display:
 
 /* Radar AI assistant */
 .ai-shell{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,.65fr);gap:16px}.ai-chat{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);padding:16px}.ai-messages{height:430px;overflow:auto;border:1px solid var(--line);background:#faf9f6;padding:14px;display:flex;flex-direction:column;gap:12px}.ai-bubble{max-width:90%;padding:11px 13px;font-size:12px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}.ai-bubble.user{align-self:flex-start;background:#e9e5dc}.ai-bubble.assistant{align-self:flex-end;background:#172b3a;color:#fff}.ai-compose{display:flex;gap:8px;margin-top:10px}.ai-compose textarea{flex:1;min-width:0;min-height:54px;max-height:140px;resize:vertical;border:1px solid var(--line);padding:11px;font:inherit;font-size:12px}.ai-compose button{border:0;background:var(--red);color:#fff;padding:0 20px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}.ai-compose button:disabled{opacity:.5;cursor:not-allowed}.ai-side{background:#fff;border:1px solid var(--line);padding:17px;font-size:11px;line-height:2}.ai-side h3{margin:0 0 8px;font-size:14px}.ai-side ul{padding-right:18px;margin:6px 0}.ai-status{font-size:10px;color:var(--muted);margin:8px 0}.ai-privacy{background:#edf3ef;border-right:3px solid var(--green);padding:10px 12px;font-size:10px;line-height:2;margin-bottom:12px}@media(max-width:800px){.ai-shell{grid-template-columns:1fr}.ai-messages{height:360px}.ai-compose button{padding:0 14px}}
+
+/* Light / dark theme */
+:root{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark;--ink:#e7edf1;--navy:#080f15;--navy2:#15232e;--paper:#101820;--white:#1b2935;--muted:#a6b2bb;--line:#344451;--red:#e05a62;--gold:#c9a66a;--soft:#293946;--green:#68a98a;--shadow:0 12px 35px #00000045}
+.theme-toggle{display:inline-flex;align-items:center;gap:7px;border:1px solid #71808a66;border-radius:20px;background:transparent;color:inherit;padding:5px 11px;font:inherit;font-size:10px;cursor:pointer;white-space:nowrap}
+.theme-toggle:hover{border-color:var(--gold);color:var(--gold)}
+.theme-icon{font-size:15px;line-height:1}
+html[data-theme="dark"] .ticker{background:#1b2935;border-color:var(--line)}
+html[data-theme="dark"] .ticker-text,html[data-theme="dark"] .nav button{color:#c4cdd3}
+html[data-theme="dark"] .nav button:hover,html[data-theme="dark"] .nav button.active{color:#ff858b}
+html[data-theme="dark"] .news-card p,html[data-theme="dark"] .section-heading p,html[data-theme="dark"] .weather-condition{color:#b4c0c8}
+html[data-theme="dark"] .category-pill,html[data-theme="dark"] .filter-btn,html[data-theme="dark"] .site-search input,html[data-theme="dark"] .weather-toolbar input,html[data-theme="dark"] .contact-fields input,html[data-theme="dark"] .contact-fields textarea{background:#243541;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .search-pop,html[data-theme="dark"] .search-pop a{background:#1b2935;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .search-pop a:hover,html[data-theme="dark"] .home-memorial-card,html[data-theme="dark"] .market-item,html[data-theme="dark"] .weather-metric,html[data-theme="dark"] .weather-hour{background:#243541}
+html[data-theme="dark"] .notice{background:#302e29;color:#e2d7c3}
+html[data-theme="dark"] .ai-messages{background:#111c25}
+html[data-theme="dark"] .ai-bubble.user{background:#33434f;color:#f0f3f5}
+html[data-theme="dark"] .ai-privacy{background:#20372f;color:#d9eee3}
+html[data-theme="dark"] .memorial-card-photo,html[data-theme="dark"] .news-card-media,html[data-theme="dark"] .side-thumb{background:#263743}
+html[data-theme="dark"] .home-memorial-photo{background:linear-gradient(145deg,#0d1820,#263c4b 55%,#7d3037)}
+html[data-theme="dark"] .market-change.up{color:#73c99a}
+html[data-theme="dark"] .market-change.down{color:#ff858b}
+html[data-theme="dark"] .weather-toolbar,html[data-theme="dark"] .weather-card,html[data-theme="dark"] .contact-panel,html[data-theme="dark"] .ai-chat,html[data-theme="dark"] .ai-side,html[data-theme="dark"] .market-board,html[data-theme="dark"] .home-memorial,html[data-theme="dark"] .side-stack,html[data-theme="dark"] .source-panel,html[data-theme="dark"] .stat,html[data-theme="dark"] .news-card,html[data-theme="dark"] .memorial-card,html[data-theme="dark"] .empty{background:var(--white);color:var(--ink);border-color:var(--line)}
 </style>
 </head>
 <body>
-<div class="utility"><div class="shell"><div class="utility-right"><span><i class="live-dot"></i>پایش زنده منابع عمومی</span><span>نسخه دیجیتال</span></div><div class="utility-left"><span id="edition-date">در حال دریافت تاریخ…</span><span id="last-update">به‌روزرسانی: —</span></div></div></div>
+<div class="utility"><div class="shell"><div class="utility-right"><span><i class="live-dot"></i>پایش زنده منابع عمومی</span><span>نسخه دیجیتال</span></div><div class="utility-left"><button id="theme-toggle" class="theme-toggle" type="button" aria-label="فعال‌سازی تم تاریک" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">تم تاریک</span></button><span id="edition-date">در حال دریافت تاریخ…</span><span id="last-update">به‌روزرسانی: —</span></div></div></div>
 <header class="mast"><div class="shell mast-inner"><div class="brand-wrap"><div class="brand-mark">ر</div><div><div class="brand">رادار <span>خبر</span></div><div class="brand-sub">IRAN WATCH · NEWSROOM</div></div></div><div class="mast-note"><strong>روایت‌ها را کنار هم ببینید.</strong>پایش اخبار ایران، سرگرمی، ورزش و بازی‌های ویدیویی</div><div class="site-search-wrap"><div class="site-search"><input id="site-search-input" type="search" placeholder="جست‌وجو در همه خبرها…" autocomplete="off" aria-label="جست‌وجوی سراسری"><span>⌕</span></div><div class="search-pop" id="site-search-results" hidden></div></div></div></header>
 <div class="nav-wrap"><nav class="shell nav" aria-label="بخش‌های روزنامه"><button class="active" data-view="front">صفحه نخست</button><button data-view="behind">پشت‌پرده</button><button data-view="war">WAR ROOM</button><button data-view="iranintl">ایران اینترنشنال</button><button data-view="weather">آب‌وهوا</button><button data-view="ai">هوش مصنوعی</button><button data-view="politics">سیاست</button><button data-view="economy">اقتصاد</button><button data-view="world">جهان و امنیت</button><button data-view="movies">سینما و فیلم</button><button data-view="anime">انیمه</button><button data-view="animation">انیمیشن</button><button data-view="sports">ورزش</button><button data-view="gaming">گیم</button><button data-view="memorial">یادبود جاویدنامان</button><button data-view="contact">ارتباط خصوصی</button><button data-view="all" class="all-btn">آرشیو همه خبرها ←</button></nav></div>
 <div class="ticker"><div class="shell ticker-inner"><span class="ticker-label">آخرین تیترها</span><div class="ticker-text" id="ticker-text">خبرها پس از دریافت خوراک‌ها در این نوار نمایش داده می‌شوند.</div></div></div>
@@ -198,6 +221,21 @@ const aiHistory=[];
 function aiBubble(role,text){const el=document.createElement("div");el.className="ai-bubble "+role;el.textContent=text;$("ai-messages").appendChild(el);$("ai-messages").scrollTop=$("ai-messages").scrollHeight;}
 async function sendAiQuestion(){const input=$("ai-question"),button=$("ai-send"),status=$("ai-status"),question=input.value.trim();if(!question)return;if(!RADAR_AI_ENDPOINT){status.textContent="دستیار هنوز به سرویس امن سمت سرور متصل نشده است؛ برای جلوگیری از افشای کلید API، اتصال مستقیم از مرورگر فعال نشده.";return;}if(!/^https:\/\//i.test(RADAR_AI_ENDPOINT)){status.textContent="نشانی سرویس امن معتبر نیست.";return;}aiBubble("user",question);input.value="";button.disabled=true;status.textContent="در حال دریافت پاسخ…";const publicContext=allItems.slice(0,12).map(n=>({title:n.title,summary:n.summary||"",source:n.source||"",date:n.date||"",url:n.url||""}));try{const response=await fetch(RADAR_AI_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,history:aiHistory.slice(-4),publicContext,website:$("ai-website").value})});if(!response.ok)throw new Error("HTTP "+response.status);const data=await response.json();if(!data.answer)throw new Error("پاسخ خالی از سرویس دریافت شد");aiBubble("assistant",data.answer);aiHistory.push({role:"user",content:question},{role:"assistant",content:data.answer});status.textContent="پاسخ آماده است · پاسخ‌ها ممکن است نیازمند راستی‌آزمایی باشند.";}catch(e){status.textContent="ارتباط با دستیار برقرار نشد. کمی بعد دوباره تلاش کنید.";aiBubble("assistant","در حال حاضر نتوانستم پاسخ را دریافت کنم. لطفاً بعداً دوباره تلاش کنید.");}finally{button.disabled=false;}}
 $("ai-send").addEventListener("click",sendAiQuestion);$("ai-question").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendAiQuestion();}});
+
+
+/* Persistent display theme preference */
+(function(){
+ const root=document.documentElement,button=document.getElementById("theme-toggle"),meta=document.querySelector('meta[name="theme-color"]');
+ function applyTheme(theme){
+  const dark=theme==="dark";
+  root.dataset.theme=dark?"dark":"light";
+  if(button){button.setAttribute("aria-pressed",String(dark));button.setAttribute("aria-label",dark?"فعال‌سازی تم روشن":"فعال‌سازی تم تاریک");button.innerHTML=dark?'<span class="theme-icon" aria-hidden="true">☀</span><span class="theme-label">تم روشن</span>':'<span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">تم تاریک</span>';}
+  if(meta)meta.setAttribute("content",dark?"#080f15":"#101820");
+ }
+ let saved="light";try{saved=localStorage.getItem("radar-theme")==="dark"?"dark":"light"}catch(e){}
+ applyTheme(saved);
+ if(button)button.addEventListener("click",()=>{const next=root.dataset.theme==="dark"?"light":"dark";applyTheme(next);try{localStorage.setItem("radar-theme",next)}catch(e){}});
+})();
 
 load();
 loadMemorial();
