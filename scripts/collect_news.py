@@ -47,6 +47,8 @@ FEEDS = [
 
     # Animation
     ("Animation Magazine", "https://www.animationmagazine.net/feed/", False, "rss", "انیمیشن"),
+    ("Cartoon Brew", "https://www.cartoonbrew.com/feed", False, "rss", "انیمیشن"),
+    ("Animation World Network", "https://www.awn.com/rss.xml", False, "rss", "انیمیشن"),
 
     # Sports
     ("BBC Sport", "https://feeds.bbci.co.uk/sport/rss.xml", False, "rss", "ورزش"),
