@@ -312,8 +312,17 @@ def publisher_image(item):
         pass
     return item
 
+# Spread enrichment across categories so every news section can receive photos.
+image_candidates = []
+for category in ("سیاست", "اقتصاد", "جهان/امنیت", "جامعه/سایر", "سینما و فیلم", "انیمه", "انیمیشن", "ورزش", "گیم"):
+    image_candidates.extend([item for item in unique if item.get("category") == category and not item.get("image_url")][:25])
+# Keep the original story order and avoid processing the same item twice.
+candidate_ids = {item.get("id") for item in image_candidates}
+image_candidates = [item for item in unique if item.get("id") in candidate_ids]
 with ThreadPoolExecutor(max_workers=10) as pool:
-    unique = list(pool.map(publisher_image, unique[:180])) + unique[180:]
+    enriched = list(pool.map(publisher_image, image_candidates))
+enriched_by_id = {item.get("id"): item for item in enriched}
+unique = [enriched_by_id.get(item.get("id"), item) for item in unique]
 
 Path("data").mkdir(exist_ok=True)
 payload = {
