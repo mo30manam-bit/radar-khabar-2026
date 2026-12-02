@@ -16,6 +16,7 @@ export default {
  async fetch(request,env){
   const origin=request.headers.get("Origin")||"";
   const allowed=env.ALLOWED_ORIGIN||"https://mo30manam-bit.github.io";
+  if(request.method==="GET"&&!origin)return json({service:"radar-khabar-ai",status:"online",ai_binding:!!env.AI,model:env.MODEL||"@cf/meta/llama-3.1-8b-instruct-fast"},200,allowed);
   if(origin!==allowed)return json({error:"origin_not_allowed"},403,allowed);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":allowed,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}});
   if(request.method==="GET")return json({service:"radar-khabar-ai",status:"online",ai_binding:!!env.AI,model:env.MODEL||"@cf/meta/llama-3.1-8b-instruct-fast"},200,allowed);
