@@ -33,6 +33,30 @@ FEEDS = [
     ("France 24", "https://www.france24.com/en/rss", True),
     ("DW English", "https://rss.dw.com/rdf/rss-en-all", True),
     ("NPR", "https://feeds.npr.org/1004/rss.xml", True),
+
+    # Cinema and film
+    ("Variety | سینما", "https://variety.com/feed/", False, "rss", "سینما و فیلم"),
+    ("Deadline | سینما", "https://deadline.com/feed/", False, "rss", "سینما و فیلم"),
+    ("The Hollywood Reporter | سینما", "https://www.hollywoodreporter.com/feed/", False, "rss", "سینما و فیلم"),
+
+    # Anime
+    ("Anime News Network", "https://www.animenewsnetwork.com/news/rss.xml?ann-edition=us", False, "rss", "انیمه"),
+    ("Crunchyroll News", "https://cr-news-api-service.prd.crunchyrollsvc.com/v1/en-US/rss", False, "rss", "انیمه"),
+
+    # Animation
+    ("Animation Magazine", "https://www.animationmagazine.net/feed/", False, "rss", "انیمیشن"),
+
+    # Sports
+    ("BBC Sport", "https://feeds.bbci.co.uk/sport/rss.xml", False, "rss", "ورزش"),
+    ("The Guardian | Sport", "https://www.theguardian.com/uk/sport/rss", False, "rss", "ورزش"),
+    ("Sky Sports", "https://www.skysports.com/rss/11095", False, "rss", "ورزش"),
+    ("Formula 1", "https://www.formula1.com/en/latest/all.xml", False, "rss", "ورزش"),
+
+    # Video games
+    ("IGN | Gaming", "https://www.ign.com/rss/v2/articles/feed", False, "rss", "گیم"),
+    ("Eurogamer", "https://www.eurogamer.net/feed", False, "rss", "گیم"),
+    ("PC Gamer", "https://www.pcgamer.com/feeds.xml", False, "rss", "گیم"),
+    ("GameSpot", "https://www.gamespot.com/feeds/news/", False, "rss", "گیم"),
 ]
 IRAN_TERMS = [
     "iran", "iranian", "tehran", "persia", "persian", "irgc", "iran's",
@@ -154,6 +178,7 @@ all_items, statuses = [], []
 for feed in FEEDS:
     source, url, filter_iran = feed[:3]
     parser_type = feed[3] if len(feed) > 3 else "rss"
+    category_override = feed[4] if len(feed) > 4 else None
     try:
         req = Request(url, headers={
             "User-Agent": "RadarKhabar/1.1 (+https://github.com/mo30manam-bit/radar-khabar-2026)",
@@ -162,6 +187,9 @@ for feed in FEEDS:
         with urlopen(req, timeout=25) as response:
             raw = response.read(5000000)
         items = get_telegram_items(raw, source) if parser_type == "telegram" else get_items(ET.fromstring(raw), source, filter_iran)
+        if category_override:
+            for item in items:
+                item["category"] = category_override
         all_items.extend(items)
         statuses.append({"source": source, "ok": True, "items": len(items)})
     except Exception as exc:
@@ -190,12 +218,12 @@ unique = ordered + others
 Path("data").mkdir(exist_ok=True)
 payload = {
     "updated": datetime.now(timezone.utc).isoformat(),
-    "items": unique[:300],
+    "items": unique[:500],
     "feeds": statuses,
     "source_count": len(FEEDS),
     "successful_sources": sum(1 for status in statuses if status["ok"])
 }
 Path("data/news.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-print("Collected", len(unique), "unique Iran-related stories from", payload["successful_sources"], "of", len(FEEDS), "feeds")
+print("Collected", len(unique), "unique stories across Iran, entertainment, sports and gaming from", payload["successful_sources"], "of", len(FEEDS), "feeds")
 if not unique:
     raise SystemExit("No RSS stories collected; refusing to publish an empty edition.")
