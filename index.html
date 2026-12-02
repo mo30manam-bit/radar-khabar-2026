@@ -16,7 +16,7 @@
 .mast{background:var(--white);border-bottom:1px solid var(--line)}.mast-inner{min-height:112px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand-wrap{display:flex;align-items:center;gap:15px}.brand-mark{width:54px;height:54px;background:var(--red);color:white;display:grid;place-items:center;font-size:27px;font-weight:900;clip-path:polygon(0 0,100% 0,100% 78%,78% 100%,0 100%)}.brand{font-size:38px;line-height:1;font-weight:900;letter-spacing:-2px}.brand span{color:var(--red)}.brand-sub{font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:8px;direction:ltr;text-align:right}.mast-note{text-align:left;color:var(--muted);font-size:11px;line-height:2}.mast-note strong{display:block;color:var(--ink);font-size:13px}
 .nav-wrap{background:var(--white);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}.nav{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{white-space:nowrap;border:0;border-bottom:3px solid transparent;background:transparent;color:#59636c;padding:15px 14px 12px;font-size:12px;cursor:pointer}.nav button:hover,.nav button.active{color:var(--red);border-bottom-color:var(--red);font-weight:800}.nav .all-btn{margin-right:auto;color:var(--red)}
 .ticker{background:#e9e5dc;border-bottom:1px solid #ddd7ca}.ticker-inner{display:flex;align-items:center;gap:14px;min-height:43px;overflow:hidden}.ticker-label{background:var(--red);color:#fff;font-size:11px;font-weight:800;padding:6px 12px;white-space:nowrap}.ticker-text{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ticker-text a:hover{color:var(--red)}
-main{padding-top:25px;padding-bottom:60px}.section-view{display:none}.section-view.active{display:block}.section-view[hidden]{display:none!important}#ai.section-view.active{display:block!important;min-height:55vh}.section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:12px;margin:0 0 20px}.section-heading h2{margin:0;font-size:24px;font-weight:900}.section-heading p{margin:0;color:var(--muted);font-size:11px}
+main{padding-top:25px;padding-bottom:60px}.section-view{display:none}.section-view.active{display:block}.section-view[hidden]{display:none!important}#ai.section-view.active{display:block!important;min-height:55vh}#ai-chat.section-view.active{display:block!important;visibility:visible!important;min-height:55vh}#ai-chat .ai-shell,#ai-chat .ai-chat,#ai-chat .ai-side{visibility:visible!important}.section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:12px;margin:0 0 20px}.section-heading h2{margin:0;font-size:24px;font-weight:900}.section-heading p{margin:0;color:var(--muted);font-size:11px}
 .front-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.85fr);gap:22px}.hero{background:var(--navy);color:#fff;min-height:390px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:end;padding:34px}.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 10%,#ffffff18,transparent 36%),linear-gradient(140deg,transparent 35%,#bd303833)}.hero:after{content:"RADAR / IRAN";position:absolute;left:22px;top:20px;font-size:10px;letter-spacing:3px;color:#ffffff66;direction:ltr}.hero>*{position:relative}.eyebrow{display:flex;align-items:center;gap:8px;font-size:11px;color:#e8b7b7;font-weight:700}.eyebrow:before{content:"";width:20px;height:2px;background:var(--red)}.hero h1{font-size:clamp(25px,3.3vw,42px);line-height:1.55;margin:13px 0;font-weight:900;max-width:850px}.hero p{color:#d1d9df;font-size:13px;line-height:2;max-width:760px;margin:0 0 18px}.hero-meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:#aab7c0;font-size:10px}.hero-link{display:inline-flex;align-items:center;gap:8px;margin-top:18px;background:var(--red);color:#fff;padding:10px 16px;font-size:11px;font-weight:800;width:max-content}
 .side-stack{background:#fff;border:1px solid var(--line);padding:17px 19px;box-shadow:var(--shadow)}.side-title{font-size:14px;font-weight:900;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:3px}.side-item{padding:13px 0;border-bottom:1px solid var(--line)}.side-item:last-child{border-bottom:0}.side-item h3{font-size:13px;line-height:1.8;margin:5px 0 7px}.side-item .meta{font-size:10px;color:var(--muted)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}.stat{background:#fff;border:1px solid var(--line);padding:13px 16px;display:flex;align-items:center;justify-content:space-between}.stat small{display:block;color:var(--muted);font-size:10px}.stat strong{font-size:22px;font-weight:900}.stat-icon{width:34px;height:34px;background:var(--soft);display:grid;place-items:center;color:var(--red);font-size:17px}
@@ -153,7 +153,31 @@ function renderGrid(id,items,limit){const el=$(id);if(!el)return;const list=type
 function miniList(id,items){const el=$(id);if(!el)return;el.innerHTML=items.length?items.slice(0,4).map(n=>'<div class="mini"><a href="'+esc(n.url||"#")+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a></div>').join(""):'<div class="mini">هنوز موردی دریافت نشده است.</div>'}
 function sourceItems(name){return allItems.filter(n=>n.source===name)}
 function setupNav(){document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));document.querySelectorAll("[data-jump]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();showView(a.dataset.jump)}))}
-function showView(id){const target=$(id);if(!target||!target.classList.contains("section-view")){console.warn("Radar view not found:",id);return}document.querySelectorAll(".section-view").forEach(section=>{const active=section===target;section.classList.toggle("active",active);section.hidden=!active;section.style.display=active?"block":"none";section.setAttribute("aria-hidden",String(!active))});document.querySelectorAll(".nav button[data-view]").forEach(button=>{const active=button.dataset.view===id;button.classList.toggle("active",active);button.setAttribute("aria-current",active?"page":"false")});if(id==="ai-chat"){const input=$("ai-question");if(input){input.setAttribute("aria-label","پرسش از دستیار هوشمند رادار خبر");input.disabled=false}const messages=$("ai-messages");if(messages)messages.style.visibility="visible"}window.scrollTo({top:0,left:0,behavior:"instant"})}
+function showView(id){
+ const target=$(id);
+ if(!target||!target.classList.contains("section-view")){console.warn("Radar view not found:",id);return}
+ document.querySelectorAll(".section-view").forEach(section=>{
+  const active=section===target;
+  section.classList.toggle("active",active);
+  if(active)section.removeAttribute("hidden");else section.setAttribute("hidden","");
+  section.style.setProperty("display",active?"block":"none","important");
+  section.style.setProperty("visibility",active?"visible":"hidden","important");
+  section.setAttribute("aria-hidden",String(!active));
+ });
+ document.querySelectorAll(".nav button[data-view]").forEach(button=>{
+  const active=button.dataset.view===id;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-current",active?"page":"false");
+ });
+ if(id==="ai-chat"){
+  const input=$("ai-question");
+  if(input){input.setAttribute("aria-label","پرسش از دستیار هوشمند رادار خبر");input.disabled=false}
+  const messages=$("ai-messages");
+  if(messages){messages.style.visibility="visible";messages.style.display="flex"}
+  target.style.minHeight="55vh";
+ }
+ window.scrollTo({top:0,left:0,behavior:"instant"});
+}
 function renderAll(){const amin=sourceItems("امین فردین | پشت پرده"),yashar=sourceItems("یاشار | WAR ROOM"),iran=sourceItems("ایران اینترنشنال");const dateText=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(new Date());$("edition-date").textContent=dateText;$("last-update").textContent="به‌روزرسانی: "+niceDate(window.radarUpdated);$("total-count").textContent=allItems.length.toLocaleString("fa-IR");$("source-count").textContent=String(window.radarSuccess??"—").toLocaleString("fa-IR");$("source-total").textContent=String(window.radarSources??"—").toLocaleString("fa-IR");
 const lead=allItems[0];if(lead){$("hero").classList.toggle("has-photo",!!lead.image_url);$("hero").style.backgroundImage=lead.image_url?'linear-gradient(0deg,#101820e8,#10182055),url("'+esc(lead.image_url)+'")':"";$("hero").innerHTML='<div class="eyebrow">تیتر منتخب رادار خبر</div><h1>'+esc(lead.title)+'</h1><p>'+esc(lead.summary||"برای مطالعه جزئیات و متن کامل، گزارش را در منبع اصلی دنبال کنید.")+'</p><div class="hero-meta"><span>'+esc(lead.source)+'</span><span>•</span><span>'+esc(niceDate(lead.date))+'</span></div><a class="hero-link" href="'+esc(lead.url)+'" target="_blank" rel="noopener noreferrer">مطالعه گزارش اصلی ↗</a>'}
 const side=allItems.slice(1,6);$("front-side").innerHTML=side.length?side.map(n=>'<div class="side-item">'+(n.image_url?'<img class="side-thumb" src="'+esc(n.image_url)+'" alt="" loading="lazy">':"")+'<div class="meta">'+esc(n.source)+' · '+esc(niceDate(n.date))+'</div><h3><a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a></h3></div>').join(""):'<div class="empty">خبر دیگری موجود نیست.</div>';
@@ -255,6 +279,14 @@ $("ai-send").addEventListener("click",sendAiQuestion);$("ai-question").addEventL
   try{localStorage.setItem("radar-theme",next)}catch(e){}
  });
 })();
+
+/* Delegated navigation fallback: keep every section, including AI chat, reachable. */
+document.addEventListener("click",function(event){
+ const button=event.target&&event.target.closest?event.target.closest(".nav button[data-view]"):null;
+ if(!button)return;
+ event.preventDefault();
+ showView(button.dataset.view);
+});
 
 load();
 loadMemorial();
