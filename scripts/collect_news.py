@@ -14,7 +14,7 @@ FEEDS = [
     ("ایرنا", "https://www.irna.ir/rss", False),
     ("ایسنا", "https://www.isna.ir/rss", False),
     ("مهر", "https://www.mehrnews.com/rss", False),
-    ("تسنیم", "https://www.tasnimnews.com/fa/rss/feed/0/8/0/مهمترین-اخبار-ایران-و-جهان", False),
+    ("تسنیم", "https://www.tasnimnews.com/fa/rss/feed/0/8/0/%D9%85%D9%87%D9%85%D8%AA%D8%B1%DB%8C%D9%86-%D8%A7%D8%AE%D8%A8%D8%A7%D8%B1-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86-%D9%88-%D8%AC%D9%87%D8%A7%D9%86", False),
     ("باشگاه خبرنگاران جوان", "https://www.yjc.ir/fa/rss/allnews", False),
     ("تابناک", "https://www.tabnak.ir/fa/rss/allnews", False),
     ("خبرآنلاین", "https://www.khabaronline.ir/rss", False),
