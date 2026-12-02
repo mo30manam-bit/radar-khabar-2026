@@ -151,10 +151,18 @@ def get_items(root, source, filter_iran):
     for node in root.iter():
         if local(node.tag) not in ("item", "entry"):
             continue
-        title = link = summary = date = ""
+        title = link = summary = date = image_url = ""
         for el in node:
             tag = local(el.tag)
             val = clean(el.text)
+            candidate = el.attrib.get("url", "") or el.attrib.get("href", "")
+            mime = (el.attrib.get("type", "") or "").lower()
+            if tag in ("content", "thumbnail", "enclosure", "image") and candidate.startswith(("http://", "https://")) and (not mime or "image" in mime or tag != "enclosure") and not image_url:
+                image_url = candidate
+            if tag in ("description", "summary", "encoded", "content") and not image_url:
+                match = re.search(r'<img[^>]+(?:src|data-src)=["\']([^"\']+)', el.text or "", re.I)
+                if match and match.group(1).startswith(("http://", "https://")):
+                    image_url = html.unescape(match.group(1))
             if tag == "title" and not title:
                 title = val
             elif tag == "link" and not link:
@@ -172,7 +180,7 @@ def get_items(root, source, filter_iran):
             continue
         found.append({
             "title": title, "url": link, "summary": summary[:420], "date": date,
-            "source": source, "category": classify(title, summary)
+            "source": source, "category": classify(title, summary), "image_url": image_url
         })
     return found
 
@@ -276,6 +284,37 @@ for source_name in priority:
 others = [item for item in unique if item.get("source") not in priority]
 others.sort(key=lambda item: item.get("date", ""), reverse=True)
 unique = ordered + others
+
+# Enrich image-less stories with the publisher's own Open Graph image.
+# This uses article metadata only; it does not copy article text or fabricate documentary photos.
+def publisher_image(item):
+    if item.get("image_url") or not item.get("url", "").startswith(("http://", "https://")):
+        return item
+    try:
+        req = Request(item["url"], headers={"User-Agent": "Mozilla/5.0 (compatible; RadarKhabar/1.2)", "Accept": "text/html"})
+        with urlopen(req, timeout=7) as response:
+            raw = response.read(350000).decode("utf-8", errors="replace")
+        patterns = [
+            r"<meta[^>]+property=[\"']og:image[\"'][^>]+content=[\"']([^\"']+)",
+            r"<meta[^>]+content=[\"']([^\"']+)[\"'][^>]+property=[\"']og:image[\"']",
+            r"<meta[^>]+name=[\"']twitter:image[\"'][^>]+content=[\"']([^\"']+)",
+        ]
+        for pattern in patterns:
+            match = re.search(pattern, raw, re.I)
+            if match:
+                image = html.unescape(match.group(1)).strip()
+                if image.startswith("//"):
+                    image = "https:" + image
+                if image.startswith(("http://", "https://")):
+                    item["image_url"] = image
+                    break
+    except Exception:
+        pass
+    return item
+
+with ThreadPoolExecutor(max_workers=10) as pool:
+    unique = list(pool.map(publisher_image, unique[:180])) + unique[180:]
+
 Path("data").mkdir(exist_ok=True)
 payload = {
     "updated": datetime.now(timezone.utc).isoformat(),
