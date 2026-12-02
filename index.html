@@ -45,6 +45,16 @@ footer{background:var(--navy);color:#c3ccd2;padding:30px 0}footer .foot{display:
 #ai-chat #ai-send{display:block!important;visibility:visible!important;flex:0 0 auto!important;min-width:66px!important;min-height:58px!important;opacity:1!important;z-index:2!important}
 @media(max-width:600px){#ai-chat #ai-form{display:flex!important;flex-wrap:nowrap!important}#ai-chat #ai-question{flex:1 1 auto!important;min-width:0!important}#ai-chat #ai-send{min-width:62px!important;padding:0 12px!important}}
  
+/* Mobile chat usability: keep the composer reachable and let the page scroll */
+@media(max-width:700px){
+ #ai-chat{padding-bottom:env(safe-area-inset-bottom,0px)!important}
+ #ai-chat .radar-assistant-panel{display:flex!important;flex-direction:column!important;min-height:0!important;padding-bottom:8px!important}
+ #ai-chat .radar-assistant-messages{height:34vh!important;max-height:300px!important;min-height:170px!important;overflow-y:auto!important;overscroll-behavior:auto!important;touch-action:pan-y!important}
+ #ai-chat #ai-form{position:sticky!important;bottom:0!important;z-index:50!important;background:var(--white)!important;padding:9px 0!important;margin-top:8px!important;box-shadow:0 -5px 12px #00000012!important}
+ #ai-chat .radar-assistant-footer{padding-bottom:env(safe-area-inset-bottom,0px)!important}
+ main{overflow:visible!important}
+}
+
 /* Light / dark theme */
 :root{color-scheme:light}
 html[data-theme="dark"]{color-scheme:dark;--ink:#e7edf1;--navy:#080f15;--navy2:#15232e;--paper:#101820;--white:#1b2935;--muted:#a6b2bb;--line:#344451;--red:#e05a62;--gold:#c9a66a;--soft:#293946;--green:#68a98a;--shadow:0 12px 35px #00000045}
