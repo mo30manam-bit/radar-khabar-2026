@@ -16,7 +16,6 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -57,7 +56,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         // Keep the WebView below the status bar and camera/display cutout.
-        val appRoot = findViewById<View>(R.id.app_root)
+        val appRoot = findViewById<FrameLayout>(R.id.app_root)
         ViewCompat.setOnApplyWindowInsetsListener(appRoot) { view, windowInsets ->
             val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             val cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
