@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Collect Iran-related news from public RSS/Atom feeds into the static edition."""
-import json, re, hashlib, html
+import json, re, hashlib, html, time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
 from html.parser import HTMLParser
@@ -225,13 +225,21 @@ def translate_to_persian(value):
         "https://translate.googleapis.com/translate_a/single?" + query,
         headers={"User-Agent": "Mozilla/5.0 (compatible; RadarKhabar/1.2)"}
     )
-    with urlopen(request, timeout=18) as response:
-        translated = json.loads(response.read().decode("utf-8"))
-    parts = translated[0] if translated and translated[0] else []
-    result = "".join(part[0] for part in parts if part and part[0]).strip()
-    if not result:
-        raise ValueError("Translation service returned an empty result")
-    return result
+    last_error = None
+    for attempt in range(4):
+        try:
+            with urlopen(request, timeout=18) as response:
+                translated = json.loads(response.read().decode("utf-8"))
+            parts = translated[0] if translated and translated[0] else []
+            result = "".join(part[0] for part in parts if part and part[0]).strip()
+            if not result:
+                raise ValueError("Translation service returned an empty result")
+            return result
+        except Exception as exc:
+            last_error = exc
+            if attempt < 3:
+                time.sleep(2 ** (attempt + 1))
+    raise last_error
 
 def translate_item(item):
     title = item.get("title", "")
@@ -250,19 +258,23 @@ def translate_item(item):
         item["translated"] = changed
         return item, False
     except Exception as exc:
-        print("Skipping untranslated story:", item.get("url", ""), str(exc)[:120])
-        return None, True
+        # Never discard a valid story because the translation provider is rate-limiting.
+        # Keep the original headline and source link; the site can still show the story.
+        print("Translation unavailable; retaining original story:", item.get("url", ""), str(exc)[:120])
+        item["language"] = "en" if needs_persian_translation(title) else "fa"
+        item["translated"] = False
+        return item, True
 
 translation_failures = 0
 translated_items = []
-with ThreadPoolExecutor(max_workers=4) as pool:
+with ThreadPoolExecutor(max_workers=2) as pool:
     for translated_item, failed in pool.map(translate_item, all_items):
         if failed:
             translation_failures += 1
         elif translated_item:
             translated_items.append(translated_item)
 all_items = translated_items
-print("Persian edition:", len(all_items), "stories; translation failures:", translation_failures)
+print("News edition:", len(all_items), "stories retained; translation failures:", translation_failures)
 
 seen, unique = set(), []
 for item in all_items:
