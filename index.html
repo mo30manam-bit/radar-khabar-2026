@@ -154,15 +154,22 @@ function miniList(id,items){const el=$(id);if(!el)return;el.innerHTML=items.leng
 function sourceItems(name){return allItems.filter(n=>n.source===name)}
 function setupNav(){document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));document.querySelectorAll("[data-jump]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();showView(a.dataset.jump)}))}
 function showView(id){
- const target=$(id);
+ const target=document.getElementById(id);
  if(!target||!target.classList.contains("section-view")){console.warn("Radar view not found:",id);return}
- document.querySelectorAll(".section-view").forEach(section=>{
-  const active=section===target;
-  section.classList.toggle("active",active);
-  if(active)section.removeAttribute("hidden");else section.setAttribute("hidden","");
-  section.style.setProperty("display",active?"block":"none","important");
-  section.style.setProperty("visibility",active?"visible":"hidden","important");
-  section.setAttribute("aria-hidden",String(!active));
+ const sections=document.querySelectorAll("main .section-view");
+ // Reveal the destination first so a navigation transition can never leave a blank page.
+ target.removeAttribute("hidden");
+ target.classList.add("active");
+ target.style.setProperty("display","block","important");
+ target.style.setProperty("visibility","visible","important");
+ target.setAttribute("aria-hidden","false");
+ sections.forEach(section=>{
+  if(section===target)return;
+  section.classList.remove("active");
+  section.setAttribute("hidden","");
+  section.style.setProperty("display","none","important");
+  section.style.setProperty("visibility","hidden","important");
+  section.setAttribute("aria-hidden","true");
  });
  document.querySelectorAll(".nav button[data-view]").forEach(button=>{
   const active=button.dataset.view===id;
@@ -170,13 +177,17 @@ function showView(id){
   button.setAttribute("aria-current",active?"page":"false");
  });
  if(id==="ai-chat"){
-  const input=$("ai-question");
-  if(input){input.setAttribute("aria-label","پرسش از دستیار هوشمند رادار خبر");input.disabled=false}
-  const messages=$("ai-messages");
-  if(messages){messages.style.visibility="visible";messages.style.display="flex"}
   target.style.minHeight="55vh";
+  const input=document.getElementById("ai-question");
+  const messages=document.getElementById("ai-messages");
+  const chat=target.querySelector(".ai-shell");
+  [target,chat,messages].filter(Boolean).forEach(el=>{
+   el.style.setProperty("visibility","visible","important");
+   el.style.setProperty("display",el===messages?"flex":"block","important");
+  });
+  if(input){input.disabled=false;input.style.setProperty("display","block","important");input.focus({preventScroll:true});}
  }
- window.scrollTo({top:0,left:0,behavior:"instant"});
+ try{window.scrollTo({top:0,left:0,behavior:"auto"});}catch(_){}
 }
 function renderAll(){const amin=sourceItems("امین فردین | پشت پرده"),yashar=sourceItems("یاشار | WAR ROOM"),iran=sourceItems("ایران اینترنشنال");const dateText=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(new Date());$("edition-date").textContent=dateText;$("last-update").textContent="به‌روزرسانی: "+niceDate(window.radarUpdated);$("total-count").textContent=allItems.length.toLocaleString("fa-IR");$("source-count").textContent=String(window.radarSuccess??"—").toLocaleString("fa-IR");$("source-total").textContent=String(window.radarSources??"—").toLocaleString("fa-IR");
 const lead=allItems[0];if(lead){$("hero").classList.toggle("has-photo",!!lead.image_url);$("hero").style.backgroundImage=lead.image_url?'linear-gradient(0deg,#101820e8,#10182055),url("'+esc(lead.image_url)+'")':"";$("hero").innerHTML='<div class="eyebrow">تیتر منتخب رادار خبر</div><h1>'+esc(lead.title)+'</h1><p>'+esc(lead.summary||"برای مطالعه جزئیات و متن کامل، گزارش را در منبع اصلی دنبال کنید.")+'</p><div class="hero-meta"><span>'+esc(lead.source)+'</span><span>•</span><span>'+esc(niceDate(lead.date))+'</span></div><a class="hero-link" href="'+esc(lead.url)+'" target="_blank" rel="noopener noreferrer">مطالعه گزارش اصلی ↗</a>'}
