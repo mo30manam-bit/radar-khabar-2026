@@ -34,7 +34,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          for attempt in 1 2 3; do
+          for attempt in $(seq 1 10); do
             git add data/news.json
 
             if git diff --cached --quiet; then
@@ -49,8 +49,8 @@ jobs:
               exit 0
             fi
 
-            if [ "$attempt" -eq 3 ]; then
-              echo "Push failed after 3 attempts."
+            if [ "$attempt" -eq 10 ]; then
+              echo "Push failed after 10 attempts."
               exit 1
             fi
 
