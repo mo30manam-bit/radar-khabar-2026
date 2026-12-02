@@ -1,47 +1,123 @@
 #!/usr/bin/env python3
-"""Collect public RSS/Atom feeds and write a static JSON edition."""
-import json, re, hashlib
+"""Collect Iran-related news from public RSS/Atom feeds into the static edition."""
+import json, re, hashlib, html
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree as ET
 from pathlib import Path
-FEEDS=[("ایران اینترنشنال","https://www.iranintl.com/feed"),("ایرنا","https://www.irna.ir/rss"),("ایسنا","https://www.isna.ir/rss")]
-KEYWORDS={"سیاست":["دولت","مجلس","رئیس‌جمهور","رئیس جمهور","انتخابات","سیاسی","وزیر","وزارت","حکومت","رهبر","پارلمان","قوه قضاییه","سپاه","تحریم","اعتراض","زندانی سیاسی"],"اقتصاد":["اقتصاد","تورم","دلار","ارز","بورس","نفت","بنزین","قیمت","بازار","بانک","معیشت","بودجه","صادرات","واردات","طلا","سکه"],"جهان/امنیت":["اسرائیل","آمریکا","روسیه","چین","اروپا","عراق","افغانستان","پاکستان","جنگ","حمله","موشک","هسته‌ای","هسته ای","امنیتی","نظامی","خاورمیانه","غزه","لبنان","سوریه"]}
-def local(tag): return tag.rsplit("}",1)[-1]
-def classify(title,summary):
- t=(title+" "+summary).lower()
- for cat,words in KEYWORDS.items():
-  if any(w.lower() in t for w in words): return cat
- return "جامعه/سایر"
-def get_items(root,source):
- out=[]
- for node in root.iter():
-  if local(node.tag) not in ("item","entry"): continue
-  title=""; link=""; summary=""; date=""
-  for el in node:
-   tag=local(el.tag); val=(el.text or "").strip()
-   if tag=="title" and not title: title=val
-   elif tag=="link" and not link: link=el.attrib.get("href","") or val
-   elif tag in ("description","summary","content","encoded") and not summary and val: summary=re.sub(r"\s+"," ",re.sub(r"<[^>]+>"," ",val)).strip()
-   elif tag in ("pubDate","published","updated","date") and not date and val:
-    try: date=parsedate_to_datetime(val).astimezone(timezone.utc).isoformat()
-    except Exception: date=val
-  if title and link.startswith("http"): out.append({"title":title,"url":link,"summary":summary[:360],"date":date,"source":source,"category":classify(title,summary)})
- return out
-all_items=[]; statuses=[]
-for source,url in FEEDS:
- try:
-  req=Request(url,headers={"User-Agent":"RadarKhabar/1.0","Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml"})
-  with urlopen(req,timeout=25) as response: raw=response.read(5000000)
-  found=get_items(ET.fromstring(raw),source); all_items.extend(found); statuses.append({"source":source,"ok":True,"items":len(found)})
- except Exception as e: statuses.append({"source":source,"ok":False,"error":str(e)[:180]})
-seen=set(); unique=[]
+
+# Domestic Iranian outlets are collected in full; international feeds are filtered
+# for Iran-related coverage to avoid filling the edition with unrelated world news.
+FEEDS = [
+    ("ایران اینترنشنال", "https://www.iranintl.com/feed", False),
+    ("ایرنا", "https://www.irna.ir/rss", False),
+    ("ایسنا", "https://www.isna.ir/rss", False),
+    ("مهر", "https://www.mehrnews.com/rss", False),
+    ("تسنیم", "https://www.tasnimnews.com/fa/rss/feed/0/8/0/مهمترین-اخبار-ایران-و-جهان", False),
+    ("باشگاه خبرنگاران جوان", "https://www.yjc.ir/fa/rss/allnews", False),
+    ("تابناک", "https://www.tabnak.ir/fa/rss/allnews", False),
+    ("خبرآنلاین", "https://www.khabaronline.ir/rss", False),
+    ("عصر ایران", "https://www.asriran.com/fa/rss/allnews", False),
+    ("BBC فارسی", "https://feeds.bbci.co.uk/persian/rss.xml", False),
+    ("رادیو فردا", "https://www.radiofarda.com/api/zrqiteuuir", False),
+    ("صدای آمریکا فارسی", "https://ir.voanews.com/api/zrqiteuuir", False),
+    ("دویچه‌وله فارسی", "https://rss.dw.com/rdf/rss-fa-all", False),
+    ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", True),
+    ("The Guardian", "https://www.theguardian.com/world/iran/rss", True),
+    ("BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml", True),
+    ("Reuters", "https://www.reutersagency.com/feed/?best-topics=world-news&post_type=best", True),
+    ("France 24", "https://www.france24.com/en/rss", True),
+    ("DW English", "https://rss.dw.com/rdf/rss-en-all", True),
+    ("NPR", "https://feeds.npr.org/1004/rss.xml", True),
+]
+IRAN_TERMS = [
+    "iran", "iranian", "tehran", "persia", "persian", "irgc", "iran's",
+    "ایران", "ایرانی", "تهران", "جمهوری اسلامی", "سپاه پاسداران", "فارس",
+    "اصفهان", "شیراز", "تبریز", "مشهد", "اهواز", "کرمانشاه", "بلوچستان",
+    "کردستان", "خوزستان", "قشم", "بندرعباس", "هرمزگان", "دریای عمان",
+    "تنگه هرمز", "برجام", "غنی‌سازی", "غنی سازی", "نطنز", "فردو",
+    "خامنه‌ای", "خامنه ای", "پزشکیان", "وزارت خارجه ایران"
+]
+KEYWORDS = {
+    "سیاست": ["دولت","مجلس","رئیس‌جمهور","رئیس جمهور","انتخابات","سیاسی","وزیر","وزارت","حکومت","رهبر","پارلمان","قوه قضاییه","سپاه","تحریم","اعتراض","زندانی سیاسی","parliament","government","election","president","sanctions","politics"],
+    "اقتصاد": ["اقتصاد","تورم","دلار","ارز","بورس","نفت","بنزین","قیمت","بازار","بانک","معیشت","بودجه","صادرات","واردات","طلا","سکه","economy","inflation","currency","oil","market","trade"],
+    "جهان/امنیت": ["اسرائیل","آمریکا","روسیه","چین","اروپا","عراق","افغانستان","پاکستان","جنگ","حمله","موشک","هسته‌ای","هسته ای","امنیتی","نظامی","خاورمیانه","غزه","لبنان","سوریه","israel","united states","military","missile","nuclear","war","middle east","gulf"]
+}
+def local(tag):
+    return tag.rsplit("}", 1)[-1].lower()
+def clean(value):
+    value = html.unescape(value or "")
+    value = re.sub(r"<[^>]+>", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
+def classify(title, summary):
+    text = (title + " " + summary).lower()
+    for category, words in KEYWORDS.items():
+        if any(word.lower() in text for word in words):
+            return category
+    return "جامعه/سایر"
+def get_items(root, source, filter_iran):
+    found = []
+    for node in root.iter():
+        if local(node.tag) not in ("item", "entry"):
+            continue
+        title = link = summary = date = ""
+        for el in node:
+            tag = local(el.tag)
+            val = clean(el.text)
+            if tag == "title" and not title:
+                title = val
+            elif tag == "link" and not link:
+                link = el.attrib.get("href", "") or val
+            elif tag in ("description", "summary", "content", "encoded") and not summary and val:
+                summary = val
+            elif tag in ("pubdate", "published", "updated", "date") and not date and val:
+                try:
+                    date = parsedate_to_datetime(val).astimezone(timezone.utc).isoformat()
+                except Exception:
+                    date = val
+        if not title or not link.startswith("http"):
+            continue
+        if filter_iran and not any(term.lower() in (title + " " + summary).lower() for term in IRAN_TERMS):
+            continue
+        found.append({
+            "title": title, "url": link, "summary": summary[:420], "date": date,
+            "source": source, "category": classify(title, summary)
+        })
+    return found
+
+all_items, statuses = [], []
+for source, url, filter_iran in FEEDS:
+    try:
+        req = Request(url, headers={
+            "User-Agent": "RadarKhabar/1.1 (+https://github.com/mo30manam-bit/radar-khabar-2026)",
+            "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"
+        })
+        with urlopen(req, timeout=25) as response:
+            raw = response.read(5000000)
+        items = get_items(ET.fromstring(raw), source, filter_iran)
+        all_items.extend(items)
+        statuses.append({"source": source, "ok": True, "items": len(items)})
+    except Exception as exc:
+        statuses.append({"source": source, "ok": False, "items": 0, "error": str(exc)[:180]})
+
+seen, unique = set(), []
 for item in all_items:
- key=hashlib.sha256(item["url"].encode("utf-8")).hexdigest()
- if key not in seen: seen.add(key); item["id"]=key[:16]; unique.append(item)
-unique.sort(key=lambda x:x.get("date",""),reverse=True)
+    key = hashlib.sha256(item["url"].split("#")[0].encode("utf-8")).hexdigest()
+    if key not in seen:
+        seen.add(key)
+        item["id"] = key[:16]
+        unique.append(item)
+unique.sort(key=lambda item: item.get("date", ""), reverse=True)
 Path("data").mkdir(exist_ok=True)
-Path("data/news.json").write_text(json.dumps({"updated":datetime.now(timezone.utc).isoformat(),"items":unique[:120],"feeds":statuses},ensure_ascii=False,indent=2),encoding="utf-8")
-print("Collected",len(unique),"unique stories; feed statuses:",statuses)
-if not unique: raise SystemExit("No RSS stories collected; refusing to publish an empty edition.")
+payload = {
+    "updated": datetime.now(timezone.utc).isoformat(),
+    "items": unique[:300],
+    "feeds": statuses,
+    "source_count": len(FEEDS),
+    "successful_sources": sum(1 for status in statuses if status["ok"])
+}
+Path("data/news.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+print("Collected", len(unique), "unique Iran-related stories from", payload["successful_sources"], "of", len(FEEDS), "feeds")
+if not unique:
+    raise SystemExit("No RSS stories collected; refusing to publish an empty edition.")
