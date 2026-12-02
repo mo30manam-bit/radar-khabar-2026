@@ -63,7 +63,7 @@ footer{background:var(--navy);color:#c3ccd2;padding:30px 0}footer .foot{display:
 <div class="memorial-grid" id="memorial-day-18"></div>
 <div class="block-title"><h2>۱۹ دی ۱۴۰۴</h2><a href="https://yarmahmoodi.com/namha/rokhdad/%DA%A9%D8%B4%D8%AA%D8%A7%D8%B1-%DB%B1%DB%B8-%D9%88-%DB%B1%۹-%D8%AF%DB%8C/6/" target="_blank" rel="noopener">مشاهده فهرست منبع ↗</a></div>
 <div class="memorial-grid" id="memorial-day-19"></div>
-<div class="notice" id="memorial-note">این فهرست کامل نیست. نام‌ها، سن و شهر بر اساس منابع عمومی ثبت شده‌اند و در صورت انتشار اطلاعات معتبرتر اصلاح می‌شوند. درج نام در این بخش به معنی ادعای کامل بودن آمار نیست.</div>
+<div class="notice" id="memorial-monitor">بررسی روزانه منابع یادبود پس از اجرای گردش‌کار خودکار نمایش داده می‌شود.</div><div class="notice" id="memorial-note">این فهرست کامل نیست و نام‌ها با پیوند مستقیم به منبع ثبت می‌شوند.</div>
 <div class="memorial-sources" id="memorial-sources"></div>
 </section>
 <section class="section-view" id="all"><div class="section-heading"><h2>آرشیو خبرها</h2><p>جست‌وجو در تمام موارد گردآوری‌شده</p></div><div class="toolbar"><div class="search"><input id="search-input" type="search" placeholder="جست‌وجو در تیتر، منبع یا خلاصه خبر…" autocomplete="off"></div><button class="filter-btn active" data-filter="همه">همه</button><button class="filter-btn" data-filter="سیاست">سیاست</button><button class="filter-btn" data-filter="اقتصاد">اقتصاد</button><button class="filter-btn" data-filter="جهان/امنیت">جهان و امنیت</button><button class="filter-btn" data-filter="سینما و فیلم">سینما و فیلم</button><button class="filter-btn" data-filter="انیمه">انیمه</button><button class="filter-btn" data-filter="انیمیشن">انیمیشن</button><button class="filter-btn" data-filter="ورزش">ورزش</button><button class="filter-btn" data-filter="گیم">گیم</button><span class="results-count" id="results-count"></span></div><div class="news-grid" id="all-grid"></div></section>
@@ -101,13 +101,13 @@ const all=(memorialData.days||[]).flatMap(d=>(d.people||[]).map(p=>({...p,day:d.
 const dayNo=Math.floor(Date.now()/86400000);
 const picks=all.length?Array.from({length:Math.min(3,all.length)},(_,i)=>all[(dayNo*3+i)%all.length]):[];
 $("memorial-today").textContent=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(new Date());
-const itemCard=p=>'<article class="memorial-card"><h3>'+esc(p.name)+'</h3><p>'+(p.age?'سن ثبت‌شده: '+esc(p.age)+' سال · ':'')+(p.city?'شهر: '+esc(p.city)+' · ':'')+esc(p.day)+'</p></article>';
+const itemCard=p=>'<article class="memorial-card"><h3>'+(p.source_url?'<a href="'+esc(p.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(p.name)+' ↗</a>':esc(p.name))+'</h3><p>'+(p.age?'سن ثبت‌شده: '+esc(p.age)+' سال · ':'')+(p.city?'شهر: '+esc(p.city)+' · ':'')+esc(p.day)+'</p>'+(p.evidence_level?'<p>سطح مستندات: '+esc(p.evidence_level)+'</p>':'')+'</article>';
 $("memorial-picks").innerHTML=picks.length?picks.map(itemCard).join(""):'<div class="empty">هنوز نامی در فهرست ثبت نشده است.</div>';
 const day18=memorialData.days.find(d=>d.date==="۱۸ دی ۱۴۰۴");
 const day19=memorialData.days.find(d=>d.date==="۱۹ دی ۱۴۰۴");
 $("memorial-day-18").innerHTML=day18?.people?.length?day18.people.map(p=>itemCard({...p,day:day18.date})).join(""):'<div class="empty">موردی ثبت نشده است.</div>';
 $("memorial-day-19").innerHTML=day19?.people?.length?day19.people.map(p=>itemCard({...p,day:day19.date})).join(""):'<div class="empty">موردی ثبت نشده است.</div>';
-$("memorial-note").textContent=memorialData.note||"این فهرست کامل نیست و بر اساس منابع عمومی به‌روزرسانی می‌شود.";
+$("memorial-note").textContent=memorialData.note||"این فهرست کامل نیست و بر اساس منابع عمومی به‌روزرسانی می‌شود.";const a=memorialData.archive||{};const monitor=$("memorial-monitor");if(monitor)monitor.textContent=(a.last_checked||memorialData.last_checked)?"آخرین بررسی خودکار: "+niceDate(a.last_checked||memorialData.last_checked)+" · پرونده‌های سطح A/B/C در فهرست عمومی: "+Number(a.public_records_found||0).toLocaleString("fa-IR")+" · موارد نیازمند بررسی: "+Number(a.review_records_found||0).toLocaleString("fa-IR"):"بررسی روزانه پس از اجرای گردش‌کار خودکار نمایش داده می‌شود.";
 $("memorial-sources").innerHTML=(memorialData.sources||[]).map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.name)+' ↗</a>').join("");
 }
 async function loadMemorial(){try{const r=await fetch("data/memorial.json?"+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("memorial");memorialData=await r.json();renderMemorial()}catch(e){$("memorial-picks").innerHTML='<div class="empty">دریافت فهرست یادبود ممکن نشد؛ کمی بعد دوباره تلاش کنید.</div>'}}
