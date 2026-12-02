@@ -68,6 +68,8 @@ class MainActivity : AppCompatActivity() {
         }
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
+        // Always fetch the latest GitHub Pages HTML/JS instead of showing a stale cached page.
+        webView.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
         webView.settings.databaseEnabled = true
         webView.settings.loadsImagesAutomatically = true
         webView.settings.javaScriptCanOpenWindowsAutomatically = false
