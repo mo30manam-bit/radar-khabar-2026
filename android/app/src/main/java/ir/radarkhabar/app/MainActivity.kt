@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.widget.Toast
 import android.graphics.Color
 import android.view.View
 import androidx.core.view.ViewCompat
@@ -27,6 +29,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
+    private var lastBackPressedAt = 0L
 
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -100,7 +103,24 @@ class MainActivity : AppCompatActivity() {
         initializePush()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) webView.goBack() else finish()
+                if (webView.canGoBack()) {
+                    // One Back press returns to the previous page/menu in WebView history.
+                    lastBackPressedAt = 0L
+                    webView.goBack()
+                } else {
+                    // At the home screen, require two Back presses within 2 seconds to exit.
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastBackPressedAt < 2000L) {
+                        finish()
+                    } else {
+                        lastBackPressedAt = now
+                        Toast.makeText(
+                            this@MainActivity,
+                            "برای خروج، دوباره دکمه بازگشت را بزنید",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
             }
         })
     }
