@@ -100,7 +100,7 @@ function renderMemorial(){
 if(!memorialData)return;
 const all=(memorialData.days||[]).flatMap(d=>(d.people||[]).map(p=>({...p,day:d.date,source:d.source,source_url:p.source_url||d.source})));
 const dayNo=Math.floor(Date.now()/86400000);
-const picks=all.length?Array.from({length:Math.min(3,all.length)},(_,i)=>all[(dayNo*3+i)%all.length]):[];
+const picks=all.length?Array.from({length:Math.min(8,all.length)},(_,i)=>all[(dayNo*8+i)%all.length]):[];
 $("memorial-today").textContent=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(new Date());
 const itemCard=p=>'<article class="memorial-card"><h3>'+(p.source_url?'<a href="'+esc(p.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(p.name)+' ↗</a>':esc(p.name))+'</h3><p>'+(p.age?'سن ثبت‌شده: '+esc(p.age)+' سال · ':'')+(p.city?'شهر: '+esc(p.city)+' · ':'')+esc(p.day)+'</p>'+(p.evidence_level?'<p>سطح مستندات: '+esc(p.evidence_level)+'</p>':'')+'</article>';
 const homeCard=p=>'<article class="home-memorial-card"><div class="home-memorial-photo">'+(p.image_url?'<img src="'+esc(p.image_url)+'" alt="تصویر مستند '+esc(p.name)+'" loading="lazy">':'<span class="photo-mark">✦</span>')+'</div><div class="home-memorial-info"><h3>'+esc(p.name)+'</h3><p>'+(p.city?esc(p.city)+' · ':'')+esc(p.day)+'</p><a href="'+esc(p.source_url||p.source||"#")+'" target="_blank" rel="noopener noreferrer">مشاهده منبع ↗</a></div></article>'
