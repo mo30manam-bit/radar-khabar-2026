@@ -71,7 +71,8 @@ footer{background:var(--navy);color:#c3ccd2;padding:30px 0}footer .foot{display:
 <footer><div class="shell foot"><div><strong>رادار خبر</strong><p>پایش چندمنبعی اخبار ایران · گردآوری خودکار از خوراک‌ها و صفحات عمومی<br>برای تحلیل و راستی‌آزمایی، بررسی مستقل منابع ضروری است.</p></div><div class="foot-links"><a href="https://t.me/s/poshtehpardehtv" target="_blank" rel="noopener">پشت‌پرده</a><a href="https://t.me/s/warroom" target="_blank" rel="noopener">WAR ROOM</a><a href="https://www.iranintl.com/" target="_blank" rel="noopener">ایران اینترنشنال</a><a href="https://github.com/mo30manam-bit/radar-khabar-2026" target="_blank" rel="noopener">کد و پروژه</a></div></div></footer>
 <script>
 const $=id=>document.getElementById(id);
-let allItems=[];\nlet memorialData=null;
+let allItems=[];
+let memorialData=null;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function niceDate(value){if(!value)return "زمان نامشخص";const d=new Date(value);if(Number.isNaN(d.getTime()))return String(value);return new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(d)}
 function meta(n){return '<div class="card-meta"><span class="source-name">'+esc(n.source||"منبع نامشخص")+'</span><span class="category-pill">'+esc(n.category||"خبر")+'</span><span>'+esc(niceDate(n.date))+'</span></div>'}
@@ -113,7 +114,8 @@ async function loadMemorial(){try{const r=await fetch("data/memorial.json?"+Date
 function renderArchive(){const q=($("search-input")?.value||"").trim().toLowerCase();const found=allItems.filter(n=>(activeFilter==="همه"||n.category===activeFilter)&&[n.title,n.summary,n.source,n.category].join(" ").toLowerCase().includes(q));$("results-count").textContent=found.length.toLocaleString("fa-IR")+" نتیجه";renderGrid("all-grid",found)}
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{activeFilter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));renderArchive()}));$("search-input").addEventListener("input",renderArchive);
 async function load(){setupNav();try{const r=await fetch("data/news.json?"+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("feed");const d=await r.json();allItems=d.items||[];window.radarUpdated=d.updated;window.radarSuccess=d.successful_sources;window.radarSources=d.source_count;renderAll()}catch(e){$("ticker-text").textContent="دریافت خبرها ناموفق بود؛ پس از اجرای بعدی گردآوری دوباره تلاش کنید.";["front-side","priority-amin","priority-yashar","priority-iranintl","latest-grid","behind-grid","war-grid","iranintl-grid","politics-grid","economy-grid","world-grid","movies-grid","anime-grid","animation-grid","sports-grid","gaming-grid","all-grid"].forEach(id=>{const el=$(id);if(el)el.innerHTML='<div class="empty">اتصال به فایل خبرها برقرار نشد. کمی بعد دوباره صفحه را تازه‌سازی کنید.</div>'})}}
-load();\nloadMemorial();
+load();
+loadMemorial();
 </script>
 </body>
 </html>
