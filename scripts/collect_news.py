@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Collect Iran-related news from public RSS/Atom feeds into the static edition."""
 import json, re, hashlib, html
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlencode
 from html.parser import HTMLParser
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -195,6 +197,65 @@ for feed in FEEDS:
     except Exception as exc:
         statuses.append({"source": source, "ok": False, "items": 0, "error": str(exc)[:180]})
 
+
+# Translate non-Persian headlines and summaries before publishing.
+# Original text is retained in the JSON for transparency and source verification.
+def needs_persian_translation(value):
+    value = value or ""
+    latin = len(re.findall(r"[A-Za-z]", value))
+    persian = len(re.findall(r"[\\u0600-\\u06FF]", value))
+    return latin >= 8 and persian < max(4, (latin + persian) * 0.25)
+
+def translate_to_persian(value):
+    if not value or not needs_persian_translation(value):
+        return value
+    query = urlencode({
+        "client": "gtx", "sl": "auto", "tl": "fa",
+        "dt": "t", "q": value
+    })
+    request = Request(
+        "https://translate.googleapis.com/translate_a/single?" + query,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; RadarKhabar/1.2)"}
+    )
+    with urlopen(request, timeout=18) as response:
+        translated = json.loads(response.read().decode("utf-8"))
+    parts = translated[0] if translated and translated[0] else []
+    result = "".join(part[0] for part in parts if part and part[0]).strip()
+    if not result:
+        raise ValueError("Translation service returned an empty result")
+    return result
+
+def translate_item(item):
+    title = item.get("title", "")
+    summary = item.get("summary", "")
+    try:
+        translated_title = translate_to_persian(title)
+        translated_summary = translate_to_persian(summary)
+        changed = translated_title != title or translated_summary != summary
+        if changed:
+            item["original_title"] = title
+            if summary:
+                item["original_summary"] = summary
+            item["title"] = translated_title
+            item["summary"] = translated_summary
+        item["language"] = "fa"
+        item["translated"] = changed
+        return item, False
+    except Exception as exc:
+        print("Skipping untranslated story:", item.get("url", ""), str(exc)[:120])
+        return None, True
+
+translation_failures = 0
+translated_items = []
+with ThreadPoolExecutor(max_workers=4) as pool:
+    for translated_item, failed in pool.map(translate_item, all_items):
+        if failed:
+            translation_failures += 1
+        elif translated_item:
+            translated_items.append(translated_item)
+all_items = translated_items
+print("Persian edition:", len(all_items), "stories; translation failures:", translation_failures)
+
 seen, unique = set(), []
 for item in all_items:
     key = hashlib.sha256(item["url"].split("#")[0].encode("utf-8")).hexdigest()
@@ -221,7 +282,9 @@ payload = {
     "items": unique[:500],
     "feeds": statuses,
     "source_count": len(FEEDS),
-    "successful_sources": sum(1 for status in statuses if status["ok"])
+    "successful_sources": sum(1 for status in statuses if status["ok"]),
+    "translation_failures": translation_failures,
+    "language": "fa"
 }
 Path("data/news.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 print("Collected", len(unique), "unique stories across Iran, entertainment, sports and gaming from", payload["successful_sources"], "of", len(FEEDS), "feeds")
