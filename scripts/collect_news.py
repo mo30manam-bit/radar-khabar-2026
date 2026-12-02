@@ -203,7 +203,7 @@ for feed in FEEDS:
 def needs_persian_translation(value):
     value = value or ""
     latin = len(re.findall(r"[A-Za-z]", value))
-    persian = len(re.findall(r"[\\u0600-\\u06FF]", value))
+    persian = sum(1 for char in value if chr(0x0600) <= char <= chr(0x06FF))
     return latin >= 8 and persian < max(4, (latin + persian) * 0.25)
 
 def translate_to_persian(value):
