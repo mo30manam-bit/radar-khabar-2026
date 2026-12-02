@@ -108,8 +108,8 @@ $("home-memorial-picks").innerHTML=picks.length?picks.map(homeCard).join(""):'<d
 $("memorial-picks").innerHTML=picks.length?picks.map(itemCard).join(""):'<div class="empty">هنوز نامی در فهرست ثبت نشده است.</div>';
 const day18=memorialData.days.find(d=>d.date==="۱۸ دی ۱۴۰۴");
 const day19=memorialData.days.find(d=>d.date==="۱۹ دی ۱۴۰۴");
-$("memorial-day-18").innerHTML=day18?.people?.length?day18.people.map(p=>itemCard({...p,day:day18.date})).join(""):'<div class="empty">موردی ثبت نشده است.</div>';
-$("memorial-day-19").innerHTML=day19?.people?.length?day19.people.map(p=>itemCard({...p,day:day19.date})).join(""):'<div class="empty">موردی ثبت نشده است.</div>';
+$("memorial-day-18").innerHTML=day18?.people?.length?day18.people.map(p=>itemCard({...p,day:day18.date,source_url:p.source_url||day18.source})).join(""):'<div class="empty">موردی ثبت نشده است.</div>';
+$("memorial-day-19").innerHTML=day19?.people?.length?day19.people.map(p=>itemCard({...p,day:day19.date,source_url:p.source_url||day19.source})).join(""):'<div class="empty">موردی ثبت نشده است.</div>';
 $("memorial-note").textContent=memorialData.note||"این فهرست کامل نیست و بر اساس منابع عمومی به‌روزرسانی می‌شود.";const a=memorialData.archive||{};const monitor=$("memorial-monitor");if(monitor)monitor.textContent=(a.last_checked||memorialData.last_checked)?"آخرین بررسی خودکار: "+niceDate(a.last_checked||memorialData.last_checked)+" · پرونده‌های سطح A/B/C در فهرست عمومی: "+Number(a.public_records_found||0).toLocaleString("fa-IR")+" · موارد نیازمند بررسی: "+Number(a.review_records_found||0).toLocaleString("fa-IR"):"بررسی روزانه پس از اجرای گردش‌کار خودکار نمایش داده می‌شود.";
 $("memorial-sources").innerHTML=(memorialData.sources||[]).map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.name)+' ↗</a>').join("");
 }
