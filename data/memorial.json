@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-02",
-  "note": "این فهرست اولیه و در حال تکمیل است؛ نام‌ها و جزئیات بر اساس منبع عمومی زیر ثبت شده‌اند و ممکن است با انتشار مستندات تازه اصلاح شوند.",
+  "note": "این فهرست در حال تکمیل است. نام‌ها و جزئیات با ارجاع به منابع عمومی ثبت شده‌اند. گزارش سازمان حقوق بشر ایران برای افزودن موارد دارای تاریخ و سن مشخص به کار رفته است. ویدئوی مراد ویسی با عنوان «اسامی ۱۰۴۴ فرزند ایران و جان‌فدای میهن» نیز به‌عنوان منبع تکمیلی برای یافتن سرنخ و تطبیق اسامی نگهداری می‌شود؛ چون متن کامل/رونوشت قابل جست‌وجوی ویدئو در دسترس نیست، هیچ نامی صرفاً بر پایه آن ویدئو تأییدشده تلقی نشده است. در صورت اختلاف منابع، اطلاعات تا بررسی بیشتر نیازمند بازبینی است.",
   "sources": [
     {
       "name": "اندیشکده یارمحمودی – فهرست ۱۸ و ۱۹ دی ۱۴۰۴",
@@ -9,6 +9,14 @@
     {
       "name": "گزارش سازمان حقوق بشر ایران درباره کشتارهای ژانویه ۲۰۲۶ (PDF)",
       "url": "https://everycasualty.org/wp-content/uploads/2026/11/EN-The_January_2026_Protest_Killings_in_Iran-.pdf"
+    },
+    {
+      "name": "مراد ویسی – ویدئوی «اسامی ۱۰۴۴ فرزند ایران و جان‌فدای میهن»؛ منبع تکمیلی برای تطبیق و یافتن سرنخ‌ها",
+      "url": "https://www.youtube.com/watch?v=7BwktrY7gXE"
+    },
+    {
+      "name": "سازمان حقوق بشر ایران – گزارش «بحران حق حیات کودکان در ایران» و جدول اسامی کودکان کشته‌شده در دی ۱۴۰۴",
+      "url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf"
     }
   ],
   "days": [
@@ -55,6 +63,216 @@
           "name": "ابوالفضل اسماعیلی",
           "age": "۱۹",
           "city": "مشهد"
+        },
+        {
+          "name": "امیرحسین موید",
+          "age": "۱۷",
+          "city": "لرستان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیررضا شعبانی شاندیز",
+          "age": "۱۷",
+          "city": "خراسان رضوی",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی پهلوان‌زاده الله",
+          "age": "۱۵",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی حیدری جعفرآبادی",
+          "age": "۱۷",
+          "city": "کرمانشاه",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی دارابی",
+          "age": "۱۷",
+          "city": "مازندران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی طاهری",
+          "age": "۱۶",
+          "city": "اصفهان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی فلاح‌پور",
+          "age": "کودک",
+          "city": "البرز",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی منصفی",
+          "age": "۱۶",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی موذنی",
+          "age": "۱۷",
+          "city": "اصفهان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرمحمد اربابی‌پور",
+          "age": "۱۵",
+          "city": "کرمانشاه",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرمحمد سنگند (معتمدی)",
+          "age": "۱۷",
+          "city": "لرستان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرمحمد شاه‌کرمی",
+          "age": "۱۴",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرمحمد شریفی",
+          "age": "۱۵",
+          "city": "فارس",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرمحمد صفری",
+          "age": "۱۵",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرمهدی شکبیا",
+          "age": "۱۵",
+          "city": "بوشهر",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امین سلیمانی",
+          "age": "۱۶",
+          "city": "کرمان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "ایلیا علیخانی فرادبه",
+          "age": "۱۷",
+          "city": "اصفهان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "ایلیا قدسی همپا",
+          "age": "۱۷",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "ایمن ناصری",
+          "age": "۱۷",
+          "city": "خوزستان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "باربد علی طهرانی (تهرانی)",
+          "age": "۱۷",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "بنیامین اقدامی",
+          "age": "۱۷",
+          "city": "البرز",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "بنیامین محمدی",
+          "age": "۱۵",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "پارسا لرستانی بیرانوند",
+          "age": "۱۶",
+          "city": "لرستان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "پارسا معدنچیان",
+          "age": "۱۷",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "پریا اکبری",
+          "age": "۱۷",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "پویا جعفری",
+          "age": "۱۵",
+          "city": "فارس",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "پویا درخشان",
+          "age": "۱۷",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "جاوید رضایی",
+          "age": "۱۷",
+          "city": "زنجان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "جواد کاظمی",
+          "age": "۱۳",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "حسنا شهدوستی",
+          "age": "۱۴",
+          "city": "هرمزگان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
         }
       ]
     },
@@ -101,6 +319,216 @@
           "name": "نازنین تقوا",
           "age": "۳۴",
           "city": "رشت"
+        },
+        {
+          "name": "امیرحسین محمدی عبدوند",
+          "age": "۱۶",
+          "city": "اصفهان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرحسین مرادی",
+          "age": "۱۶",
+          "city": "خراسان رضوی",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرحسین نصرتی",
+          "age": "۱۶",
+          "city": "خراسان رضوی",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیررضا ابراهیمی",
+          "age": "۱۷",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی پرویزی",
+          "age": "۱۷",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی حیدری",
+          "age": "۱۶",
+          "city": "خراسان رضوی",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی شارعی",
+          "age": "۱۶",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی صیامی",
+          "age": "۱۷",
+          "city": "خراسان رضوی",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرعلی قنبری‌زاده نوشق",
+          "age": "۱۶",
+          "city": "البرز",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "امیرمهدی کشاورز سپاهیوش",
+          "age": "۱۷",
+          "city": "قزوین",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "بهاره شاه‌مهری",
+          "age": "۱۷",
+          "city": "خراسان رضوی",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "پدرام خالوقی",
+          "age": "۱۵",
+          "city": "اصفهان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "پرییان دیبری آبکناری",
+          "age": "۱۶",
+          "city": "تهران",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "پویا کریمی",
+          "age": "۱۷",
+          "city": "خراسان شمالی",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "تبسم صالحی",
+          "age": "۱۷",
+          "city": "هرمزگان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "ثنا توسنگی",
+          "age": "۱۲",
+          "city": "البرز",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "جبار پناهی آزاد",
+          "age": "۱۵",
+          "city": "فارس",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "جواد حیدری",
+          "age": "۱۷",
+          "city": "اصفهان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "حسام شومالی",
+          "age": "۱۶",
+          "city": "اصفهان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "دانیال قمر شمشری",
+          "age": "۱۷",
+          "city": "خوزستان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "زهرا محمودی زرنق",
+          "age": "۱۷",
+          "city": "البرز",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "سام افشاری",
+          "age": "۱۷",
+          "city": "البرز",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "سجاد خالق‌زاده",
+          "age": "کودک",
+          "city": "البرز",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "سجاد صمدی نوقابی",
+          "age": "۱۷",
+          "city": "خراسان رضوی",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "سروش اسحقی یزدآبادی",
+          "age": "۱۷",
+          "city": "اصفهان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "سعید رضائی برزانی",
+          "age": "۱۷",
+          "city": "اصفهان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "سهیل فتوحی",
+          "age": "۱۷",
+          "city": "گیلان",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "سودا اکرم‌فرد اسپرورشان",
+          "age": "۱۶",
+          "city": "البرز",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "نازنین‌زهرا صالحی",
+          "age": "۱۳",
+          "city": "کرمانشاه",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
+        },
+        {
+          "name": "نیما جعفری",
+          "age": "۱۶",
+          "city": "البرز",
+          "source_url": "https://iranhr.net/media/files/Childrens_Report_2026_Fa.pdf",
+          "source_name": "سازمان حقوق بشر ایران – گزارش کودکان دی ۱۴۰۴"
         }
       ]
     }
