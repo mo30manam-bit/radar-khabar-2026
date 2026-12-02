@@ -56,6 +56,13 @@ FEEDS = [
     ("Sky Sports", "https://www.skysports.com/rss/11095", False, "rss", "ورزش"),
     ("Formula 1", "https://www.formula1.com/en/latest/all.xml", False, "rss", "ورزش"),
 
+    # Artificial intelligence
+    ("OpenAI News", "https://openai.com/news/rss.xml", False, "rss", "هوش مصنوعی"),
+    ("Google AI Blog", "https://blog.google/technology/ai/rss/", False, "rss", "هوش مصنوعی"),
+    ("The Verge | AI", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", False, "rss", "هوش مصنوعی"),
+    ("TechCrunch | AI", "https://techcrunch.com/category/artificial-intelligence/feed/", False, "rss", "هوش مصنوعی"),
+    ("MIT Technology Review", "https://www.technologyreview.com/feed/", False, "rss", "هوش مصنوعی"),
+
     # Video games
     ("IGN | Gaming", "https://www.ign.com/rss/v2/articles/feed", False, "rss", "گیم"),
     ("Eurogamer", "https://www.eurogamer.net/feed", False, "rss", "گیم"),
