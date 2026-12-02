@@ -270,11 +270,13 @@ def translate_item(item):
 translation_failures = 0
 translated_items = []
 with ThreadPoolExecutor(max_workers=2) as pool:
-    for translated_item, failed in pool.map(translate_item, all_items):
+    for news_item, failed in pool.map(translate_item, all_items):
         if failed:
             translation_failures += 1
-        elif translated_item:
-            translated_items.append(translated_item)
+        # Prefer the Persian translation whenever it succeeds. If translation
+        # is unavailable, publish the original-language story instead of dropping it.
+        if news_item:
+            translated_items.append(news_item)
 all_items = translated_items
 print("News edition:", len(all_items), "stories retained; translation failures:", translation_failures)
 
