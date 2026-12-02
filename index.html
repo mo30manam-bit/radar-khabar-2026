@@ -152,7 +152,7 @@ function card(n){const photo=n.image_url?'<img class="news-card-media" src="'+es
 function renderGrid(id,items,limit){const el=$(id);if(!el)return;const list=typeof limit==="number"?items.slice(0,limit):items;el.innerHTML=list.length?list.map(card).join(""):'<div class="empty">در حال حاضر خبری در این بخش دریافت نشده است.</div>'}
 function miniList(id,items){const el=$(id);if(!el)return;el.innerHTML=items.length?items.slice(0,4).map(n=>'<div class="mini"><a href="'+esc(n.url||"#")+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a></div>').join(""):'<div class="mini">هنوز موردی دریافت نشده است.</div>'}
 function sourceItems(name){return allItems.filter(n=>n.source===name)}
-function setupNav(){document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));document.querySelectorAll("[data-jump]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();showView(a.dataset.jump)}))}
+function setupNav(){const nav=document.querySelector(".nav");if(nav&&!nav.dataset.radarBound){nav.dataset.radarBound="1";nav.addEventListener("click",event=>{const button=event.target.closest("button[data-view]");if(!button||!nav.contains(button))return;event.preventDefault();showView(button.dataset.view)})}document.querySelectorAll("[data-jump]").forEach(a=>{if(a.dataset.radarBound)return;a.dataset.radarBound="1";a.addEventListener("click",e=>{e.preventDefault();showView(a.dataset.jump)})})}
 function showView(id){
  const target=document.getElementById(id);
  if(!target||!target.classList.contains("section-view")){console.warn("Radar view not found:",id);return}
@@ -178,14 +178,14 @@ function showView(id){
  });
  if(id==="ai-chat"){
   target.style.minHeight="55vh";
-  const input=document.getElementById("ai-question");
-  const messages=document.getElementById("ai-messages");
-  const chat=target.querySelector(".ai-shell");
-  [target,chat,messages].filter(Boolean).forEach(el=>{
-   el.style.setProperty("visibility","visible","important");
-   el.style.setProperty("display",el===messages?"flex":"block","important");
-  });
-  if(input){input.disabled=false;input.style.setProperty("display","block","important");input.focus({preventScroll:true});}
+  target.style.setProperty("display","block","important");
+  target.style.setProperty("visibility","visible","important");
+  const input=target.querySelector("#ai-question");
+  const messages=target.querySelector("#ai-messages");
+  const shell=target.querySelector(".ai-shell");
+  [shell,messages,input].filter(Boolean).forEach(el=>el.style.setProperty("visibility","visible","important"));
+  if(messages)messages.style.setProperty("display","flex","important");
+  if(input){input.disabled=false;input.style.setProperty("display","block","important");}
  }
  try{window.scrollTo({top:0,left:0,behavior:"auto"});}catch(_){}
 }
@@ -290,14 +290,6 @@ $("ai-send").addEventListener("click",sendAiQuestion);$("ai-question").addEventL
   try{localStorage.setItem("radar-theme",next)}catch(e){}
  });
 })();
-
-/* Delegated navigation fallback: keep every section, including AI chat, reachable. */
-document.addEventListener("click",function(event){
- const button=event.target&&event.target.closest?event.target.closest(".nav button[data-view]"):null;
- if(!button)return;
- event.preventDefault();
- showView(button.dataset.view);
-});
 
 load();
 loadMemorial();
