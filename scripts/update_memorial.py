@@ -93,11 +93,48 @@ def parse_person(link):
         "source_name": "بایگانی کشتار ایران"
     }
 
+def profile_image(profile_url):
+    """Return a portrait URL only from an explicitly linked individual profile page."""
+    if not profile_url or not profile_url.startswith("https://javidaniran.org/children/"):
+        return ""
+    try:
+        req = Request(profile_url, headers={**HEADERS, "Accept": "text/html"})
+        with urlopen(req, timeout=15) as response:
+            raw = response.read(2_000_000).decode("utf-8", errors="replace")
+        patterns = [
+            r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)',
+            r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']',
+            r'(["\'])(https://javidaniran\.org/media/memorial/profiles/[^"\']+\.(?:jpg|jpeg|png|webp)(?:\?[^"\']*)?)\1'
+        ]
+        for pattern in patterns:
+            match = re.search(pattern, raw, re.I)
+            if match:
+                candidate = match.group(2) if len(match.groups()) > 1 and match.group(2) else match.group(1)
+                if candidate.startswith("https://javidaniran.org/media/memorial/profiles/"):
+                    return candidate
+    except Exception as exc:
+        print("Portrait lookup unavailable:", profile_url, str(exc)[:100])
+    return ""
+
 def main():
     OUT.parent.mkdir(exist_ok=True)
     if not OUT.exists():
         raise SystemExit("data/memorial.json is missing; refusing to create an empty memorial.")
     memorial = json.loads(OUT.read_text(encoding="utf-8"))
+    # Fill portraits only where an individual profile URL was already vetted
+    # and explicitly recorded; never guess a person's image from their name.
+    portraits_added = 0
+    for day in memorial.get("days", []):
+        for person in day.get("people", []):
+            if person.get("image_url") or not person.get("javidan_url"):
+                continue
+            portrait = profile_image(person["javidan_url"])
+            if portrait:
+                person["image_url"] = portrait
+                person["image_credit"] = "جاویدان ایران"
+                person["image_source_url"] = person["javidan_url"]
+                portraits_added += 1
+    print(f"Added {portraits_added} sourced portraits from linked profiles.")
     first_links = fetch_page(1)
     max_page = 1
     for link in first_links:
