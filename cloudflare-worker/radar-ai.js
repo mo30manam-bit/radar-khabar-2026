@@ -17,7 +17,8 @@ export default {
   const origin=request.headers.get("Origin")||"";
   const allowed=env.ALLOWED_ORIGIN||"https://mo30manam-bit.github.io";
   if(origin!==allowed)return json({error:"origin_not_allowed"},403,allowed);
-  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":allowed,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}});
+  if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":allowed,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type","Vary":"Origin"}});
+  if(request.method==="GET")return json({service:"radar-khabar-ai",status:"online",ai_binding:!!env.AI,model:env.MODEL||"@cf/meta/llama-3.1-8b-instruct-fast"},200,allowed);
   if(request.method!=="POST")return json({error:"method_not_allowed"},405,allowed);
   if(!env.AI)return json({error:"ai_binding_missing"},503,allowed);
   const length=Number(request.headers.get("Content-Length")||0);
@@ -36,6 +37,6 @@ export default {
    const answer=result?.response||result?.choices?.[0]?.message?.content;
    if(typeof answer!=="string"||!answer.trim())throw new Error("empty_model_response");
    return json({answer:answer.trim().slice(0,7000)},200,allowed);
-  }catch(e){return json({error:"model_unavailable"},502,allowed)}
+  }catch(e){console.error("Radar AI model request failed:",e?.message||e);return json({error:"model_unavailable"},502,allowed)}
  }
 };
