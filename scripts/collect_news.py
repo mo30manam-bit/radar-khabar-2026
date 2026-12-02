@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Collect Iran-related news from public RSS/Atom feeds into the static edition."""
 import json, re, hashlib, html
+from html.parser import HTMLParser
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from urllib.request import Request, urlopen
@@ -10,6 +11,8 @@ from pathlib import Path
 # Domestic Iranian outlets are collected in full; international feeds are filtered
 # for Iran-related coverage to avoid filling the edition with unrelated world news.
 FEEDS = [
+    ("امین فردین | پشت پرده", "https://t.me/s/poshtehpardehtv", False, "telegram"),
+    ("یاشار | WAR ROOM", "https://t.me/s/warroom", False, "telegram"),
     ("ایران اینترنشنال", "https://www.iranintl.com/feed", False),
     ("ایرنا", "https://www.irna.ir/rss", False),
     ("ایسنا", "https://www.isna.ir/rss", False),
@@ -56,6 +59,67 @@ def classify(title, summary):
         if any(word.lower() in text for word in words):
             return category
     return "جامعه/سایر"
+class TelegramParser(HTMLParser):
+    """Extract public posts from Telegram's channel preview page."""
+    def __init__(self):
+        super().__init__()
+        self.stack = []
+        self.current = None
+        self.capture_text = False
+        self.text_depth = 0
+        self.message_depth = 0
+        self.items = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        classes = attrs.get("class", "").split()
+        depth = len(self.stack) + 1
+        if tag == "div" and "tgme_widget_message" in classes and "tgme_widget_message_wrap" not in classes:
+            self.current = {"title": "", "url": "", "summary": "", "date": "", "source": ""}
+            self.message_depth = depth
+            post = attrs.get("data-post", "")
+            if post:
+                self.current["url"] = "https://t.me/" + post
+        if self.current and tag == "div" and "tgme_widget_message_text" in classes:
+            self.capture_text = True
+            self.text_depth = depth
+        if self.current and tag == "a" and "tgme_widget_message_date" in classes:
+            self.current["url"] = attrs.get("href", self.current["url"])
+        if self.current and tag == "time" and attrs.get("datetime"):
+            self.current["date"] = attrs["datetime"]
+        if tag not in ("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"):
+            self.stack.append(tag)
+
+    def handle_data(self, data):
+        if self.current and self.capture_text and data.strip():
+            self.current["summary"] += data.strip() + " "
+
+    def handle_endtag(self, tag):
+        if self.capture_text and tag == "div" and len(self.stack) == self.text_depth:
+            self.capture_text = False
+        if self.current and tag == "div" and len(self.stack) == self.message_depth:
+            summary = clean(self.current.get("summary", ""))
+            link = self.current.get("url", "")
+            if summary and link.startswith("http"):
+                self.current["title"] = summary[:180]
+                self.current["summary"] = summary[:420]
+                self.items.append(self.current)
+            self.current = None
+        if self.stack:
+            self.stack.pop()
+
+
+def get_telegram_items(raw, source):
+    parser = TelegramParser()
+    parser.feed(raw.decode("utf-8", errors="replace"))
+    results = []
+    for item in parser.items:
+        item["source"] = source
+        item["category"] = classify(item["title"], item["summary"])
+        results.append(item)
+    return results[-50:]
+
+
 def get_items(root, source, filter_iran):
     found = []
     for node in root.iter():
@@ -87,7 +151,9 @@ def get_items(root, source, filter_iran):
     return found
 
 all_items, statuses = [], []
-for source, url, filter_iran in FEEDS:
+for feed in FEEDS:
+    source, url, filter_iran = feed[:3]
+    parser_type = feed[3] if len(feed) > 3 else "rss"
     try:
         req = Request(url, headers={
             "User-Agent": "RadarKhabar/1.1 (+https://github.com/mo30manam-bit/radar-khabar-2026)",
@@ -95,7 +161,7 @@ for source, url, filter_iran in FEEDS:
         })
         with urlopen(req, timeout=25) as response:
             raw = response.read(5000000)
-        items = get_items(ET.fromstring(raw), source, filter_iran)
+        items = get_telegram_items(raw, source) if parser_type == "telegram" else get_items(ET.fromstring(raw), source, filter_iran)
         all_items.extend(items)
         statuses.append({"source": source, "ok": True, "items": len(items)})
     except Exception as exc:
@@ -108,7 +174,19 @@ for item in all_items:
         seen.add(key)
         item["id"] = key[:16]
         unique.append(item)
-unique.sort(key=lambda item: item.get("date", ""), reverse=True)
+priority = [
+    "امین فردین | پشت پرده",
+    "یاشار | WAR ROOM",
+    "ایران اینترنشنال",
+]
+ordered = []
+for source_name in priority:
+    group = [item for item in unique if item.get("source") == source_name]
+    group.sort(key=lambda item: item.get("date", ""), reverse=True)
+    ordered.extend(group)
+others = [item for item in unique if item.get("source") not in priority]
+others.sort(key=lambda item: item.get("date", ""), reverse=True)
+unique = ordered + others
 Path("data").mkdir(exist_ok=True)
 payload = {
     "updated": datetime.now(timezone.utc).isoformat(),
