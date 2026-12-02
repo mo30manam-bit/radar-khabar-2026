@@ -20,11 +20,13 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
+    private lateinit var swipeRefresh: SwipeRefreshLayout
 
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -54,7 +56,13 @@ class MainActivity : AppCompatActivity() {
         }
         ViewCompat.requestApplyInsets(appRoot)
 
+        swipeRefresh = findViewById(R.id.swipe_refresh)
         webView = findViewById(R.id.webview)
+        swipeRefresh.setColorSchemeColors(Color.rgb(189, 48, 56), Color.rgb(189, 150, 84))
+        swipeRefresh.setOnChildScrollUpCallback { _, _ -> webView.scrollY > 0 }
+        swipeRefresh.setOnRefreshListener {
+            webView.reload()
+        }
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.settings.databaseEnabled = true
@@ -62,6 +70,18 @@ class MainActivity : AppCompatActivity() {
         webView.settings.javaScriptCanOpenWindowsAutomatically = false
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) {
+                swipeRefresh.isRefreshing = false
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: android.webkit.WebResourceError
+            ) {
+                if (request.isForMainFrame) swipeRefresh.isRefreshing = false
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 val host = uri.host ?: return true
