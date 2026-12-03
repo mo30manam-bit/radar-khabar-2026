@@ -351,13 +351,15 @@ public class MainActivity extends Activity {
         if(backupRunning||db==null)return false;backupRunning=true;
         File archive=null;
         try{
-            archive=createBackupArchive();
+            db.getWritableDatabase();
+            Cursor checkpoint=db.getWritableDatabase().rawQuery("PRAGMA wal_checkpoint(FULL)",null);while(checkpoint.moveToNext()){}checkpoint.close();
             File database=getDatabasePath("qrsaver.db");File images=new File(getFilesDir(),"qr-images");
             String signature=databaseSignature(database,images);
             android.content.SharedPreferences prefs=getSharedPreferences("qrsaver_backup",MODE_PRIVATE);
             String old=prefs.getString("signature","");
             long last=prefs.getLong("last_backup",0L);
-            if(!force&&signature.equals(old)&&System.currentTimeMillis()-last<86400000L){archive.delete();updateBackupStatus("پشتیبان خودکار فعال است · آخرین نسخه: "+new java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm",new Locale("fa")).format(new Date(last)));return true;}
+            if(!force&&signature.equals(old)&&System.currentTimeMillis()-last<86400000L){updateBackupStatus("پشتیبان خودکار فعال است · آخرین نسخه: "+new java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm",new Locale("fa")).format(new Date(last)));return true;}
+            archive=createBackupArchive();
             File saved=new File(backupDirectory(),"QC-Man-Backup-"+System.currentTimeMillis()+".qcbak");
             copyFile(archive,saved);rotateInternalBackups();copyBackupToDownloads(saved);
             prefs.edit().putString("signature",signature).putLong("last_backup",System.currentTimeMillis()).putString("last_file",saved.getName()).apply();
