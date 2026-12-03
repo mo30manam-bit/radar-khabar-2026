@@ -18,7 +18,7 @@ function isAdmin(request,env){const auth=request.headers.get("Authorization")||"
 const VIDEO_KEY="shorts:items";
 const FEED_KEY="shorts:feeds";
 async function shaKey(value){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,32)}
-function videoProvider(raw){try{const u=new URL(raw);if(u.protocol!=="https:")return null;let m;if(/(^|\\.)youtu\\.be$|(^|\\.)youtube\\.com$/.test(u.hostname)){m=u.pathname.match(/\\/(?:shorts|embed|live)\\/([\\w-]{6,})/);const id=m?.[1]||u.searchParams.get("v");if(id)return{provider:"youtube",videoId:id}}if(/(^|\\.)tiktok\\.com$/.test(u.hostname)){m=u.pathname.match(/\\/video\\/(\\d+)/);if(m)return{provider:"tiktok",videoId:m[1]}}if(/(^|\\.)instagram\\.com$/.test(u.hostname)){m=u.pathname.match(/\\/(?:reel|reels|p)\\/([\\w-]+)/);if(m)return{provider:"instagram",videoId:m[1]}}if(/\\.mp4$/i.test(u.pathname))return{provider:"mp4",videoId:u.href}}catch(_){}return null}
+function videoProvider(raw){try{const u=new URL(raw);if(u.protocol!=="https:")return null;let m;if(/(^|\.)youtu\.be$|(^|\.)youtube\.com$/.test(u.hostname)){m=u.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{6,})/);const id=m?.[1]||u.searchParams.get("v");if(id)return{provider:"youtube",videoId:id}}if(/(^|\.)tiktok\.com$/.test(u.hostname)){m=u.pathname.match(/\/video\/(\d+)/);if(m)return{provider:"tiktok",videoId:m[1]}}if(/(^|\.)instagram\.com$/.test(u.hostname)){m=u.pathname.match(/\/(?:reel|reels|p)\/([\w-]+)/);if(m)return{provider:"instagram",videoId:m[1]}}if(/\.mp4$/i.test(u.pathname))return{provider:"mp4",videoId:u.href}}catch(_){}return null}
 async function analyticsRoutes(request,env,allowed){
  const url=new URL(request.url),kv=env.RADAR_NOTIFICATIONS;
  if(!url.pathname.startsWith("/analytics/"))return null;
@@ -75,7 +75,7 @@ async function shortsRoutes(request,env,allowed){
  }
  return json({error:"not_found"},404,allowed);
 }
-function xmlText(block,tag){const re=new RegExp("<"+tag+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+tag+">","i"),m=block.match(re);return m?m[1].replace(/<!\\[CDATA\\[|\\]\\]>/g,"").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim():""}
+function xmlText(block,tag){const re=new RegExp("<"+tag+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+tag+">","i"),m=block.match(re);return m?m[1].replace(/<!\[CDATA\[|\]\]>/g,"").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim():""}
 async function collectShortFeeds(env){
  const kv=env.RADAR_NOTIFICATIONS;if(!kv)return;
  const feeds=(await kv.get(FEED_KEY,"json"))||[],items=(await kv.get(VIDEO_KEY,"json"))||[],known=new Set(items.map(x=>x.url));
@@ -83,9 +83,9 @@ async function collectShortFeeds(env){
   try{
    const response=await fetch(feed.url,{headers:{"User-Agent":"RadarKhabar/1.0 (+public RSS reader)","Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml"},signal:AbortSignal.timeout(10000)});
    if(!response.ok)continue;const xml=await response.text();if(xml.length>1500000)continue;
-   const blocks=xml.match(/<(?:item|entry)(?:\\s[^>]*)?>[\\s\\S]*?<\\/(?:item|entry)>/gi)||[];
+   const blocks=xml.match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)>/gi)||[];
    for(const block of blocks.slice(0,60)){
-    let link=xmlText(block,"link");const href=block.match(/<link\\b[^>]*href=["']([^"']+)["']/i);if(href)link=href[1];
+    let link=xmlText(block,"link");const href=block.match(/<link\b[^>]*href=["']([^"']+)["']/i);if(href)link=href[1];
     const yt=xmlText(block,"yt:videoId");if(yt)link="https://www.youtube.com/watch?v="+yt;
     const info=videoProvider(link);if(!info||known.has(link))continue;
     const title=xmlText(block,"title")||"ویدیوی کوتاه";items.unshift({id:crypto.randomUUID(),url:link,provider:info.provider,videoId:info.videoId,title:title.slice(0,180),category:"عمومی",source:feed.name,createdAt:new Date().toISOString()});known.add(link);
@@ -125,6 +125,10 @@ export default {
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":allowed,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Vary":"Origin"}});
   const notificationResponse=await notificationRoutes(request,env,origin,allowed);
   if(notificationResponse)return notificationResponse;
+  const analyticsResponse=await analyticsRoutes(request,env,allowed);
+  if(analyticsResponse)return analyticsResponse;
+  const shortsResponse=await shortsRoutes(request,env,allowed);
+  if(shortsResponse)return shortsResponse;
   if(request.method==="GET")return json({service:"radar-khabar-ai",status:"online",ai_binding:!!env.AI,notification_storage:!!env.RADAR_NOTIFICATIONS,model:env.MODEL||"@cf/meta/llama-3.1-8b-instruct-fast"},200,allowed);
   if(request.method!=="POST")return json({error:"method_not_allowed"},405,allowed);
   if(!env.AI)return json({error:"ai_binding_missing"},503,allowed);
@@ -146,4 +150,5 @@ export default {
    return json({answer:answer.trim().slice(0,7000)},200,allowed);
   }catch(e){console.error("Radar AI model request failed:",e?.message||e);return json({error:"model_unavailable"},502,allowed)}
  }
+ ,async scheduled(event,env,ctx){ctx.waitUntil(collectShortFeeds(env));}
 };
