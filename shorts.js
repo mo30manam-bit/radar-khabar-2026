@@ -5,6 +5,14 @@ const $=id=>document.getElementById(id);
 let adminToken="",videos=[],filteredVideos=[],visitorId="";
 try{visitorId=localStorage.getItem("radar-visitor-id")||"";if(!visitorId){visitorId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());localStorage.setItem("radar-visitor-id",visitorId)}}catch(_){visitorId="session-"+Math.random().toString(36).slice(2)}
 const faNumber=n=>Number(n||0).toLocaleString("fa-IR");
+const BUILTIN_SHORTS=[
+ {id:"iranintl-bh3cc3jog8u",url:"https://www.youtube.com/shorts/BH3CC3JoG8U",provider:"youtube",videoId:"BH3CC3JoG8U",title:"مخبر: قطعا نه تنگه هرمز باز می‌شود و نه محاصره باقی خواهد ماند",category:"ایران",source:"ایران اینترنشنال"},
+ {id:"iranintl-hmwxtwrnua8",url:"https://www.youtube.com/shorts/hMwxTWRNuA8",provider:"youtube",videoId:"hMwxTWRNuA8",title:"نقش‌ونگارهای شگفت‌انگیز روی آب‌های یخ‌زده دریای اختسک روسیه",category:"جهان",source:"ایران اینترنشنال"},
+ {id:"iranintl-hzouxevyxxy",url:"https://www.youtube.com/shorts/hzouxEVyxXY",provider:"youtube",videoId:"hzouxEVyxXY",title:"جاری شدن فاضلاب در خیابان‌های چابهار",category:"ایران",source:"ایران اینترنشنال"},
+ {id:"iranintl-9rv6wk00cl0",url:"https://www.youtube.com/shorts/9rv6wk00Cl0",provider:"youtube",videoId:"9rv6wk00Cl0",title:"طوفان‌های شدید در آمریکا؛ لغو صدها پرواز و قطع برق",category:"جهان",source:"ایران اینترنشنال"},
+ {id:"iranintl-pk1nubk6y0i",url:"https://www.youtube.com/shorts/pk1NUbK6Y0I",provider:"youtube",videoId:"pk1NUbK6Y0I",title:"سیلاب شدید خیابان‌های شهر پیورا در پرو را فرا گرفت",category:"جهان",source:"ایران اینترنشنال"}
+];
+
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(path,options={}){const headers={"Content-Type":"application/json",...(options.headers||{})};if(adminToken)headers.Authorization="Bearer "+adminToken;const r=await fetch(API+path,{...options,headers});let data={};try{data=await r.json()}catch(_){}if(!r.ok)throw Error(data.error||("HTTP "+r.status));return data}
 function updateTotal(n){const el=$("total-views");if(el&&Number.isFinite(Number(n)))el.textContent=faNumber(n)}
@@ -37,7 +45,7 @@ function renderVideos(){
  }),{threshold:[.0,.6]});
  slides.forEach(slide=>io.observe(slide));
 }
-async function loadShorts(){const status=$("shorts-status");try{const d=await api("/shorts/list");videos=Array.isArray(d.items)?d.items:[];if(status)status.textContent=videos.length?faNumber(videos.length)+" ویدیو در فید":"فید ویدیو هنوز خالی است";renderVideos()}catch(e){if(status)status.textContent="اتصال ویدیوها آماده نیست؛ پس از به‌روزرسانی Cloudflare دوباره تلاش کن";const root=$("shorts-feed");if(root)root.innerHTML='<div class="shorts-empty">سرویس ویدیو هنوز روی Cloudflare فعال نشده است.<br>پس از انتشار نسخهٔ جدید Worker، ویدیوها اینجا نمایش داده می‌شوند.</div>'}}
+async function loadShorts(){const status=$("shorts-status");try{const d=await api("/shorts/list");videos=Array.isArray(d.items)&&d.items.length?d.items:BUILTIN_SHORTS.slice();if(status)status.textContent=faNumber(videos.length)+" ویدیو در فید"+(d.source==="built-in"?" · نسخهٔ پایه":"");renderVideos()}catch(e){videos=BUILTIN_SHORTS.slice();if(status)status.textContent=faNumber(videos.length)+" ویدیوی آماده · اتصال خودکار پس از فعال‌سازی Worker";renderVideos()}}
 function setAdminStatus(t,error=false){const el=$("shorts-admin-status");if(el){el.textContent=t;el.style.color=error?"#d44":"var(--green)"}}
 async function loadAdminStats(){const el=$("shorts-admin-stats-list");if(!el)return;try{const d=await api("/analytics/stats");updateTotal(d.total);el.innerHTML="<strong>مجموع بازدیدها: "+faNumber(d.total)+"</strong><ol>"+(d.items||[]).slice(0,10).map(x=>"<li>"+safe(x.title||"محتوای بدون عنوان")+" — "+faNumber(x.count)+" بازدید</li>").join("")+"</ol>"}catch(e){el.textContent="دریافت آمار ناموفق بود: "+e.message}}
 $("shorts-search")?.addEventListener("input",renderVideos);
