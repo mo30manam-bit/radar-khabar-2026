@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
         try { IntentIntegrator i=new IntentIntegrator(this);i.setCaptureActivity(QRScanActivity.class);i.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE);i.setPrompt("کد QR را مقابل دوربین بگیرید");i.setBeepEnabled(false);i.setOrientationLocked(false);i.initiateScan(); }
         catch(Exception e){toast("اسکنر اجرا نشد: "+e.getMessage());}
     }
-    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else toast("برای اسکن QR باید دسترسی دوربین را فعال کنی");}}
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else new AlertDialog.Builder(this).setTitle("دسترسی دوربین لازم است").setMessage("برای اسکن QR، مجوز دوربین را از تنظیمات برنامه فعال کن.").setPositiveButton("متوجه شدم",null).show();}}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
