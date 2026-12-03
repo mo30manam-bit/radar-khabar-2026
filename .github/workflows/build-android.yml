@@ -86,6 +86,6 @@ jobs:
           git add app-version.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish Android app version $APP_VERSION_NAME"
-            git pull --rebase origin main
+            git pull --rebase -X theirs origin main
             git push
           fi
