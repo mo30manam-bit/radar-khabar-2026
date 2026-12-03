@@ -17,7 +17,7 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    # GitHub's maximum job timeout is 6 hours; allow the retry loop to keep trying.
+    # GitHub enforces a hard maximum of 6 hours per job.
     timeout-minutes: 360
     permissions:
       contents: write
@@ -28,23 +28,24 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Collect and publish news (up to 100 automatic attempts)
+      - name: Keep retrying collection and publishing until successful
         shell: bash
         run: |
           set -uo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          attempt=0
 
-          for attempt in $(seq 1 100); do
-            echo "News refresh attempt $attempt of 100"
+          while true; do
+            attempt=$((attempt + 1))
+            echo "News refresh attempt $attempt (continuous retry)"
 
-            # Start each retry from the latest published branch to avoid stale commits.
             if ! git fetch origin main || ! git reset --hard origin/main; then
               echo "Could not sync main; will retry."
             elif python scripts/collect_news.py; then
               git add data/news.json
 
-              # A successful feed run with no new items is still a healthy run.
+              # No new articles is not a failure: collection completed successfully.
               if git diff --cached --quiet; then
                 echo "Collector succeeded; no new feed items to publish."
                 exit 0
@@ -55,15 +56,10 @@ jobs:
                 exit 0
               fi
 
-              echo "Publish failed (likely a concurrent update); next attempt will sync and recollect."
+              echo "Publish failed; syncing and retrying."
             else
-              echo "Feed collection failed; next attempt will retry."
+              echo "Feed collection failed; retrying."
             fi
 
-            if [ "$attempt" -lt 100 ]; then
-              sleep 30
-            fi
+            sleep 30
           done
-
-          echo "All 100 attempts failed. The next scheduled run will automatically try again."
-          exit 1
