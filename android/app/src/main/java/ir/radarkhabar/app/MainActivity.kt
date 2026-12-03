@@ -19,6 +19,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import android.graphics.Color
 import android.view.View
@@ -42,6 +44,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private var lastBackPressedAt = 0L
+    private val updateEnforcementHandler = Handler(Looper.getMainLooper())
+    private val updateEnforcementCheck = object : Runnable {
+        override fun run() {
+            checkForAppUpdate(showUpToDate = false)
+            updateEnforcementHandler.postDelayed(this, 30 * 60 * 1000L)
+        }
+    }
 
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -118,6 +127,7 @@ class MainActivity : AppCompatActivity() {
         initializePush()
         // Silently check for a newer APK on every app launch; Android still asks the user to install it.
         checkForAppUpdate(showUpToDate = false)
+        updateEnforcementHandler.postDelayed(updateEnforcementCheck, 30 * 60 * 1000L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) {
@@ -166,6 +176,15 @@ class MainActivity : AppCompatActivity() {
                 val latestCode = latest.getInt("versionCode")
                 val latestName = latest.getString("versionName")
                 val apkUrl = latest.getString("apkUrl")
+            val publishedAt = latest.optString("publishedAt", "")
+            val graceHours = latest.optInt("requiredUpdateAfterHours", 24).coerceIn(0, 24)
+            val releaseMillis = try {
+                java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply {
+                    timeZone = java.util.TimeZone.getTimeZone("UTC")
+                }.parse(publishedAt)?.time
+            } catch (_: Exception) { null }
+            val mandatory = releaseMillis != null &&
+                System.currentTimeMillis() - releaseMillis >= graceHours * 60L * 60L * 1000L
                 val currentCode = if (Build.VERSION.SDK_INT >= 28) {
                     packageManager.getPackageInfo(packageName, 0).longVersionCode.toInt()
                 } else {
@@ -174,12 +193,16 @@ class MainActivity : AppCompatActivity() {
                 }
                 runOnUiThread {
                     if (latestCode > currentCode) {
-                        AlertDialog.Builder(this)
-                            .setTitle("نسخهٔ جدید رادار خبر")
-                            .setMessage("نسخهٔ $latestName آمادهٔ دریافت است. دانلود فایل APK آغاز شود؟")
-                            .setNegativeButton("بعداً", null)
-                            .setPositiveButton("دانلود") { _, _ -> downloadUpdate(apkUrl, latestName) }
-                            .show()
+                        val builder = AlertDialog.Builder(this)
+                            .setTitle(if (mandatory) "به‌روزرسانی اجباری رادار خبر" else "نسخهٔ جدید رادار خبر")
+                            .setMessage(if (mandatory) "مهلت ۲۴ ساعتهٔ این نسخه تمام شده است. برای ادامهٔ استفاده باید نسخهٔ $latestName را دریافت و نصب کنی." else "نسخهٔ $latestName آمادهٔ دریافت است. تا پایان مهلت ۲۴ ساعته می‌توانی بعداً به‌روزرسانی کنی.")
+                            .setPositiveButton("دانلود آپدیت") { _, _ -> downloadUpdate(apkUrl, latestName) }
+                        if (!mandatory) builder.setNegativeButton("بعداً", null)
+                        val updateDialog = builder.create()
+                        updateDialog.setCancelable(!mandatory)
+                        updateDialog.setCanceledOnTouchOutside(!mandatory)
+                        updateDialog.show()
+                        if (mandatory) updateDialog.setOnKeyListener { _, _, _ -> true }
                     } else if (showUpToDate) {
                         AlertDialog.Builder(this)
                             .setTitle("رادار خبر به‌روز است")
@@ -229,6 +252,11 @@ class MainActivity : AppCompatActivity() {
         if (FirebaseApp.getApps(this).isNotEmpty()) {
             FirebaseMessaging.getInstance().subscribeToTopic("breaking-news")
         }
+    }
+
+    override fun onDestroy() {
+        updateEnforcementHandler.removeCallbacks(updateEnforcementCheck)
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
