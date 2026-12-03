@@ -24,7 +24,7 @@ import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 public class MainActivity extends Activity {
-    DB db; LinearLayout list; EditText search; long replaceId=-1;
+    DB db; LinearLayout list; EditText search; long replaceId=-1; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate="";
     final int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2;
     static final int CAMERA_REQ=77;
 
@@ -46,6 +46,9 @@ public class MainActivity extends Activity {
         LinearLayout row=new LinearLayout(this);row.setOrientation(0);row.setPadding(0,8,0,0);
         Button image=btn("ورود از تصویر",false);image.setOnClickListener(v->pickImage());LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,-2,1);half.rightMargin=5;row.addView(image,half);
         Button folder=btn("ورود از پوشه",false);folder.setOnClickListener(v->pickFolder());LinearLayout.LayoutParams half2=new LinearLayout.LayoutParams(0,-2,1);half2.leftMargin=5;row.addView(folder,half2);actions.addView(row);
+        LinearLayout row2=new LinearLayout(this);row2.setOrientation(0);row2.setPadding(0,8,0,0);
+        Button makeFolder=btn("ساخت پوشه",false);makeFolder.setOnClickListener(v->createFolder());row2.addView(makeFolder,new LinearLayout.LayoutParams(0,-2,1));
+        Button templates=btn("قالب‌ها",false);templates.setOnClickListener(v->showTemplates());LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=8;row2.addView(templates,tp);actions.addView(row2);
         LinearLayout.LayoutParams actionp=new LinearLayout.LayoutParams(-1,-2);actionp.topMargin=18;page.addView(actions,actionp);
         TextView savedTitle=label("کدهای ذخیره‌شده",18,ink);savedTitle.setTypeface(null,1);LinearLayout.LayoutParams st=new LinearLayout.LayoutParams(-1,-2);st.topMargin=24;st.bottomMargin=10;page.addView(savedTitle,st);
         search=new EditText(this);search.setSingleLine(true);search.setTextColor(ink);search.setHintTextColor(muted);search.setHint("جست‌وجو در نام، محتوا یا پوشه");search.setTextSize(14);search.setPadding(16,12,16,12);search.setBackground(rounded(panel,16));page.addView(search,new LinearLayout.LayoutParams(-1,-2));
@@ -63,7 +66,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode,resultCode,data);
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) { acceptValue(result.getContents()); return; }
-        if(resultCode==RESULT_OK && data!=null && data.getData()!=null) { if(requestCode==10) importImage(data.getData(),""); else if(requestCode==11) importTree(data.getData()); }
+        if(resultCode==RESULT_OK && data!=null && data.getData()!=null) { if(requestCode==10) importImage(data.getData(),""); else if(requestCode==11) importTree(data.getData()); else if(requestCode==12) writeTemplate(data.getData()); else if(requestCode==13) readTemplate(data.getData()); }
     }
     void acceptValue(String value){
         if(replaceId>=0){db.replaceValue(replaceId,value);replaceId=-1;refresh();toast("QR جایگزین شد؛ نام و پوشه حفظ شدند");return;}
@@ -136,30 +139,53 @@ public class MainActivity extends Activity {
         return null;
     }
     String displayName(Uri u){String n="QR";try(Cursor c=getContentResolver().query(u,null,null,null,null)){if(c!=null&&c.moveToFirst()){int x=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(x>=0)n=c.getString(x);}}catch(Exception e){}return n;}
-    void importTree(Uri tree){try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception e){}int n=walk(tree,DocumentsContract.getTreeDocumentId(tree),"");refresh();toast(n+" تصویر QR وارد شد");}
-    int walk(Uri tree,String docId,String parent){int count=0;Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,docId);try(Cursor c=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){while(c!=null&&c.moveToNext()){String id=c.getString(0),name=c.getString(1),mime=c.getString(2);if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime))count+=walk(tree,id,parent.isEmpty()?name:parent+"/"+name);else if(mime!=null&&mime.startsWith("image/")){int before=db.count();Uri u=DocumentsContract.buildDocumentUriUsingTree(tree,id);importImage(u,parent);if(db.count()>before)count++;}}}catch(Exception e){}return count;}
+    void importTree(Uri tree){try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception e){}String rootName=displayName(DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree)));if(rootName==null||rootName.isEmpty())rootName="پوشه واردشده";db.addFolder(rootName);int n=walk(tree,DocumentsContract.getTreeDocumentId(tree),rootName);refresh();toast(n+" تصویر QR وارد شد");}
+    int walk(Uri tree,String docId,String parent){int count=0;Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,docId);try(Cursor c=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){while(c!=null&&c.moveToNext()){String id=c.getString(0),name=c.getString(1),mime=c.getString(2);if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)){String child=parent.isEmpty()?name:parent+"/"+name;db.addFolder(child);count+=walk(tree,id,child);}else if(mime!=null&&mime.startsWith("image/")){int before=db.count();Uri u=DocumentsContract.buildDocumentUriUsingTree(tree,id);importImage(u,parent);if(db.count()>before)count++;}}}catch(Exception e){}return count;}
     void refresh(){
-        if(list==null)return;list.removeAllViews();Cursor c=db.search(search==null?"":search.getText().toString());
+        if(list==null)return;list.removeAllViews();
+        LinearLayout bulk=new LinearLayout(this);bulk.setGravity(Gravity.RIGHT);
+        Button all=small("انتخاب همه");all.setOnClickListener(v->{Cursor x=db.search(search==null?"":search.getText().toString());while(x.moveToNext())selectedIds.add(x.getLong(0));x.close();refresh();});bulk.addView(all);
+        Button none=small("لغو انتخاب");none.setOnClickListener(v->{selectedIds.clear();refresh();});bulk.addView(none);
+        Button delMany=small("حذف انتخاب‌شده‌ها");delMany.setOnClickListener(v->{if(selectedIds.isEmpty()){toast("موردی انتخاب نشده");return;}new AlertDialog.Builder(this).setMessage("موارد انتخاب‌شده حذف شوند؟").setNegativeButton("انصراف",null).setPositiveButton("حذف",(d,w)->{db.deleteMany(selectedIds);selectedIds.clear();refresh();}).show();});bulk.addView(delMany);list.addView(bulk);
+        Cursor fc=db.folders();while(fc.moveToNext()){String fp=fc.getString(0);LinearLayout fr=new LinearLayout(this);fr.setPadding(12,7,12,7);fr.setGravity(Gravity.CENTER_VERTICAL);fr.setBackground(rounded(panel2,14));LinearLayout.LayoutParams fpp=new LinearLayout.LayoutParams(-1,-2);fpp.bottomMargin=6;list.addView(fr,fpp);TextView ft=label("📁  "+fp,13,cyan);fr.addView(ft,new LinearLayout.LayoutParams(0,-2,1));Button rn=small("تغییرنام");rn.setOnClickListener(v->renameFolder(fp));fr.addView(rn);}fc.close();
+        Cursor c=db.search(search==null?"":search.getText().toString());
         if(c.getCount()==0){TextView empty=label("هنوز کدی ذخیره نشده است.\nبرای شروع، QR را اسکن یا از تصویر وارد کن.",14,muted);empty.setGravity(Gravity.CENTER);empty.setPadding(18,30,18,30);empty.setBackground(rounded(panel,18));list.addView(empty);}
         while(c.moveToNext()){
             long id=c.getLong(0);String name=c.getString(1),value=c.getString(2),folder=c.getString(3);
             LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(15,14,15,12);card.setBackground(rounded(panel,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=10;list.addView(card,lp);
+            CheckBox chosen=new CheckBox(this);chosen.setText("انتخاب");chosen.setTextColor(muted);chosen.setChecked(selectedIds.contains(id));chosen.setOnCheckedChangeListener((v,checked)->{if(checked)selectedIds.add(id);else selectedIds.remove(id);});card.addView(chosen);
             TextView nm=label("▦  "+name,17,ink);nm.setTypeface(null,1);card.addView(nm);
             if(!folder.isEmpty())card.addView(label("پوشه: "+folder,12,cyan));
             TextView val=label(value,12,muted);val.setMaxLines(2);val.setPadding(0,7,0,5);card.addView(val);
             LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.RIGHT);
+            Button rename=small("تغییر نام");rename.setOnClickListener(v->renameQr(id,name));actions.addView(rename);
+            if(!folder.isEmpty()){Button rf=small("تغییرنام پوشه");rf.setOnClickListener(v->renameFolder(folder));actions.addView(rf);}
             Button copy=small("کپی");copy.setOnClickListener(v->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("QR",value));toast("کپی شد");});actions.addView(copy);
             Button rep=small("جایگزینی");rep.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("QR جدید را اسکن کن؛ نام و پوشه قبلی حفظ می‌شوند.").setNegativeButton("انصراف",null).setPositiveButton("شروع اسکن",(d,w)->{replaceId=id;startScan();}).show());actions.addView(rep);
             Button del=small("حذف");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("این QR حذف شود؟").setNegativeButton("انصراف",null).setPositiveButton("حذف",(d,w)->{db.delete(id);refresh();}).show());actions.addView(del);card.addView(actions);
         }c.close();
     }
+    void createFolder(){EditText e=new EditText(this);e.setSingleLine(true);e.setHint("نام پوشه");new AlertDialog.Builder(this).setTitle("ساخت پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ساخت",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.addFolder(n);refresh();}}).show();}
+    void renameQr(long id,String old){EditText e=new EditText(this);e.setSingleLine(true);e.setText(old);new AlertDialog.Builder(this).setTitle("تغییر نام QR").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.renameQr(id,n);refresh();}}).show();}
+    void renameFolder(String old){EditText e=new EditText(this);e.setSingleLine(true);e.setText(old.substring(old.lastIndexOf('/')+1));new AlertDialog.Builder(this).setTitle("تغییر نام پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.renameFolder(old,n);refresh();}}).show();}
+    void showTemplates(){String[] a={"ذخیره آرشیو فعلی به‌عنوان قالب پیش‌فرض","خروجی قالب برای گوشی دیگر","وارد کردن قالب از فایل"};new AlertDialog.Builder(this).setTitle("قالب پوشه و QR").setItems(a,(d,w)->{if(w==0){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putString("default_template",db.exportJson()).apply();toast("قالب پیش‌فرض ذخیره شد");}else if(w==1){pendingTemplate=db.exportJson();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"qr-folder-template.json");startActivityForResult(i,12);}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,13);}}).show();}
+    void writeTemplate(Uri u){try(OutputStream o=getContentResolver().openOutputStream(u)){o.write(pendingTemplate.getBytes("UTF-8"));toast("فایل قالب آماده شد");}catch(Exception e){toast("ذخیره قالب ناموفق بود");}}
+    void readTemplate(Uri u){try(InputStream in=getContentResolver().openInputStream(u)){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[8192];int n;while((n=in.read(z))>0)b.write(z,0,n);db.importJson(new String(b.toByteArray(),"UTF-8"));refresh();toast("قالب وارد شد");}catch(Exception e){toast("فایل قالب معتبر نیست");}}
     Button small(String s){Button b=new Button(this);b.setText(s);b.setTextSize(11);b.setTextColor(blue);b.setAllCaps(false);b.setBackgroundColor(0x00000000);return b;}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     static class DB extends SQLiteOpenHelper{
-        DB(Context c){super(c,"qrsaver.db",null,1);}
-        public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE qr(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,value TEXT NOT NULL,folder TEXT NOT NULL DEFAULT '')");}
-        public void onUpgrade(SQLiteDatabase d,int oldV,int newV){}
-        void add(String n,String v,String f){ContentValues x=new ContentValues();x.put("name",n);x.put("value",v);x.put("folder",f);getWritableDatabase().insert("qr",null,x);}
+        DB(Context c){super(c,"qrsaver.db",null,2);}
+        public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE qr(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,value TEXT NOT NULL,folder TEXT NOT NULL DEFAULT '')");d.execSQL("CREATE TABLE folders(path TEXT PRIMARY KEY)");}
+        public void onUpgrade(SQLiteDatabase d,int oldV,int newV){if(oldV<2)d.execSQL("CREATE TABLE IF NOT EXISTS folders(path TEXT PRIMARY KEY)");}
+        void add(String n,String v,String f){ContentValues x=new ContentValues();x.put("name",n);x.put("value",v);x.put("folder",f);getWritableDatabase().insert("qr",null,x);addFolderPath(f);}
+        void addFolder(String p){addFolderPath(p);}
+        void addFolderPath(String p){if(p==null||p.trim().isEmpty())return;String cur="";for(String part:p.split("/")){if(part.isEmpty())continue;cur=cur.isEmpty()?part:cur+"/"+part;ContentValues x=new ContentValues();x.put("path",cur);getWritableDatabase().insertWithOnConflict("folders",null,x,SQLiteDatabase.CONFLICT_IGNORE);}}
+        Cursor folders(){return getReadableDatabase().rawQuery("SELECT path FROM folders ORDER BY path",null);}
+        void renameQr(long id,String n){ContentValues x=new ContentValues();x.put("name",n);getWritableDatabase().update("qr",x,"id=?",new String[]{String.valueOf(id)});}
+        void deleteMany(Set<Long> ids){for(Long id:ids)delete(id);}
+        void renameFolder(String old,String name){String next=old.contains("/")?old.substring(0,old.lastIndexOf('/')+1)+name:name;SQLiteDatabase d=getWritableDatabase();d.beginTransaction();try{ContentValues x=new ContentValues();x.put("folder",next);d.update("qr",x,"folder=?",new String[]{old});d.update("qr",x,"folder LIKE ?",new String[]{old+"/%"});Cursor c=d.rawQuery("SELECT path FROM folders WHERE path=? OR path LIKE ?",new String[]{old,old+"/%"});ArrayList<String> ps=new ArrayList<>();while(c.moveToNext())ps.add(c.getString(0));c.close();d.delete("folders","path=? OR path LIKE ?",new String[]{old,old+"/%"});for(String p:ps){ContentValues z=new ContentValues();z.put("path",next+p.substring(old.length()));d.insertWithOnConflict("folders",null,z,SQLiteDatabase.CONFLICT_REPLACE);}d.setTransactionSuccessful();}finally{d.endTransaction();}}
+        String exportJson(){try{org.json.JSONObject root=new org.json.JSONObject();org.json.JSONArray rows=new org.json.JSONArray(),dirs=new org.json.JSONArray();Cursor c=getReadableDatabase().rawQuery("SELECT name,value,folder FROM qr ORDER BY id",null);while(c.moveToNext()){org.json.JSONObject o=new org.json.JSONObject();o.put("name",c.getString(0));o.put("value",c.getString(1));o.put("folder",c.getString(2));rows.put(o);}c.close();Cursor f=folders();while(f.moveToNext())dirs.put(f.getString(0));f.close();root.put("format","qrsaver-template-v1");root.put("items",rows);root.put("folders",dirs);return root.toString(2);}catch(Exception e){return "{}";}}
+        void importJson(String json)throws Exception{org.json.JSONObject root=new org.json.JSONObject(json);if(!"qrsaver-template-v1".equals(root.optString("format")))throw new Exception("Invalid template");SQLiteDatabase d=getWritableDatabase();d.beginTransaction();try{org.json.JSONArray dirs=root.optJSONArray("folders");if(dirs!=null)for(int i=0;i<dirs.length();i++)addFolderPath(dirs.getString(i));org.json.JSONArray rows=root.optJSONArray("items");if(rows!=null)for(int i=0;i<rows.length();i++){org.json.JSONObject o=rows.getJSONObject(i);String v=o.optString("value","");if(!v.isEmpty())add(o.optString("name","QR"),v,o.optString("folder",""));}d.setTransactionSuccessful();}finally{d.endTransaction();}}
         void replaceValue(long id,String v){ContentValues x=new ContentValues();x.put("value",v);getWritableDatabase().update("qr",x,"id=?",new String[]{String.valueOf(id)});}
         void delete(long id){getWritableDatabase().delete("qr","id=?",new String[]{String.valueOf(id)});}
         Cursor search(String q){return getReadableDatabase().rawQuery("SELECT id,name,value,folder FROM qr WHERE name LIKE ? OR value LIKE ? OR folder LIKE ? ORDER BY id DESC",new String[]{"%"+q+"%","%"+q+"%","%"+q+"%"});}
