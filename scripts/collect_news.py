@@ -222,85 +222,18 @@ for items, status in results:
     statuses.append(status)
 print("Feed collection:", sum(1 for status in statuses if status["ok"]), "of", len(FEEDS), "sources succeeded")
 
-# Translate non-Persian headlines and summaries before publishing.
-# Original text is retained in the JSON for transparency and source verification.
-def needs_persian_translation(value):
-    value = value or ""
-    latin = len(re.findall(r"[A-Za-z]", value))
-    persian = sum(1 for char in value if chr(0x0600) <= char <= chr(0x06FF))
-    return latin >= 8 and persian < max(4, (latin + persian) * 0.25)
-
-def translate_to_persian(value):
-    if not value or not needs_persian_translation(value):
-        return value
-    query = urlencode({
-        "client": "gtx", "sl": "auto", "tl": "fa",
-        "dt": "t", "q": value
-    })
-    request = Request(
-        "https://translate.googleapis.com/translate_a/single?" + query,
-        headers={"User-Agent": "Mozilla/5.0 (compatible; RadarKhabar/1.2)"}
-    )
-    last_error = None
-    for attempt in range(3):
-        try:
-            with urlopen(request, timeout=10) as response:
-                translated = json.loads(response.read().decode("utf-8"))
-            parts = translated[0] if translated and translated[0] else []
-            result = "".join(part[0] for part in parts if part and part[0]).strip()
-            if not result:
-                raise ValueError("Translation service returned an empty result")
-            return result
-        except Exception as exc:
-            last_error = exc
-            if attempt < 2:
-                time.sleep(2 ** (attempt + 1))
-    raise last_error
-
-def translate_item(item):
-    title = item.get("title", "")
-    summary = item.get("summary", "")
-    try:
-        translated_title = translate_to_persian(title)
-        translated_summary = translate_to_persian(summary)
-        changed = translated_title != title or translated_summary != summary
-        if changed:
-            item["original_title"] = title
-            if summary:
-                item["original_summary"] = summary
-            item["title"] = translated_title
-            item["summary"] = translated_summary
-        item["language"] = "fa"
-        item["translated"] = changed
-        return item, False
-    except Exception as exc:
-        # Never discard a valid story because the translation provider is rate-limiting.
-        # Keep the original headline and source link; the site can still show the story.
-        print("Translation unavailable; retaining original story:", item.get("url", ""), str(exc)[:120])
-        item["language"] = "en" if needs_persian_translation(title) else "fa"
-        item["translated"] = False
-        return item, True
-
-translation_failures = 0
-translated_items = []
-with ThreadPoolExecutor(max_workers=8) as pool:
-    for news_item, failed in pool.map(translate_item, all_items):
-        if failed:
-            translation_failures += 1
-        # Prefer the Persian translation whenever it succeeds. If translation
-        # is unavailable, publish the original-language story instead of dropping it.
-        if news_item:
-            translated_items.append(news_item)
-all_items = translated_items
-print("News edition:", len(all_items), "stories retained; translation failures:", translation_failures)
-
+# Deduplicate before translation so repeated feed entries never trigger duplicate requests.
 seen, unique = set(), []
 for item in all_items:
-    key = hashlib.sha256(item["url"].split("#")[0].encode("utf-8")).hexdigest()
+    url = item.get("url", "")
+    if not url:
+        continue
+    key = hashlib.sha256(url.split("#")[0].encode("utf-8")).hexdigest()
     if key not in seen:
         seen.add(key)
         item["id"] = key[:16]
         unique.append(item)
+
 priority = [
     "امین فردین | پشت پرده",
     "یاشار | WAR ROOM",
@@ -315,6 +248,64 @@ others = [item for item in unique if item.get("source") not in priority]
 others.sort(key=lambda item: item.get("date", ""), reverse=True)
 unique = ordered + others
 
+# Translate a bounded number of headlines only. News publishing must never wait
+# on a third-party translation service for every title and summary in every feed.
+def needs_persian_translation(value):
+    value = value or ""
+    latin = len(re.findall(r"[A-Za-z]", value))
+    persian = sum(1 for char in value if chr(0x0600) <= char <= chr(0x06FF))
+    return latin >= 8 and persian < max(4, (latin + persian) * 0.25)
+
+def translate_to_persian(value):
+    query = urlencode({"client": "gtx", "sl": "auto", "tl": "fa", "dt": "t", "q": value})
+    request = Request(
+        "https://translate.googleapis.com/translate_a/single?" + query,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; RadarKhabar/1.2)"}
+    )
+    with urlopen(request, timeout=5) as response:
+        translated = json.loads(response.read().decode("utf-8"))
+    parts = translated[0] if translated and translated[0] else []
+    result = "".join(part[0] for part in parts if part and part[0]).strip()
+    if not result:
+        raise ValueError("Translation service returned an empty result")
+    return result
+
+def translate_item(item):
+    title = item.get("title", "")
+    if not needs_persian_translation(title):
+        item["language"] = "fa"
+        item["translated"] = False
+        return item, False
+    try:
+        translated_title = translate_to_persian(title)
+        if translated_title != title:
+            item["original_title"] = title
+            item["title"] = translated_title
+        item["language"] = "fa"
+        item["translated"] = translated_title != title
+        return item, False
+    except Exception as exc:
+        # Keep valid source headlines and links even when translation is unavailable.
+        print("Translation unavailable; retaining original headline:", item.get("url", ""), str(exc)[:100])
+        item["language"] = "en"
+        item["translated"] = False
+        return item, True
+
+translation_limit = 160
+translation_targets = unique[:translation_limit]
+translation_failures = 0
+with ThreadPoolExecutor(max_workers=12) as pool:
+    translated_results = list(pool.map(translate_item, translation_targets))
+for index, (news_item, failed) in enumerate(translated_results):
+    unique[index] = news_item
+    if failed:
+        translation_failures += 1
+for item in unique[translation_limit:]:
+    item["language"] = "en" if needs_persian_translation(item.get("title", "")) else "fa"
+    item["translated"] = False
+print("News edition:", len(unique), "stories retained; translated at most", min(len(unique), translation_limit),
+      "headlines; translation failures:", translation_failures)
+
 # Enrich image-less stories with the publisher's own Open Graph image.
 # This uses article metadata only; it does not copy article text or fabricate documentary photos.
 def publisher_image(item):
@@ -322,7 +313,7 @@ def publisher_image(item):
         return item
     try:
         req = Request(item["url"], headers={"User-Agent": "Mozilla/5.0 (compatible; RadarKhabar/1.2)", "Accept": "text/html"})
-        with urlopen(req, timeout=7) as response:
+        with urlopen(req, timeout=4) as response:
             raw = response.read(350000).decode("utf-8", errors="replace")
         patterns = [
             r"<meta[^>]+property=[\"']og:image[\"'][^>]+content=[\"']([^\"']+)",
@@ -345,7 +336,7 @@ def publisher_image(item):
 # Spread enrichment across categories so every news section can receive photos.
 image_candidates = []
 for category in ("سیاست", "اقتصاد", "جهان/امنیت", "جامعه/سایر", "سینما و فیلم", "انیمه", "انیمیشن", "ورزش", "گیم"):
-    image_candidates.extend([item for item in unique if item.get("category") == category and not item.get("image_url")][:25])
+    image_candidates.extend([item for item in unique if item.get("category") == category and not item.get("image_url")][:5])
 # Keep the original story order and avoid processing the same item twice.
 candidate_ids = {item.get("id") for item in image_candidates}
 image_candidates = [item for item in unique if item.get("id") in candidate_ids]
