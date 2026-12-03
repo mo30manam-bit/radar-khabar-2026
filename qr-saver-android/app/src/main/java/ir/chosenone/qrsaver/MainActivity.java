@@ -29,7 +29,7 @@ import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 public class MainActivity extends Activity {
-    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; long replaceId=-1; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1;
+    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription=""; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1;
     final int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2;
     static final int CAMERA_REQ=77;
 
@@ -177,13 +177,13 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode,resultCode,data);
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) { String f=result.getFormatName(); acceptValue(result.getContents(),f==null?"QR_CODE":f); return; }
-        if(resultCode==RESULT_OK && data!=null && data.getData()!=null) { if(requestCode==10) importImage(data.getData(),""); else if(requestCode==11) importTree(data.getData()); else if(requestCode==12) writeTemplate(data.getData()); else if(requestCode==13) readTemplate(data.getData()); else if(requestCode==14) exportQrImage(data.getData()); }
+        if(resultCode==RESULT_OK && data!=null && data.getData()!=null) { if(requestCode==10) importImage(data.getData(),""); else if(requestCode==11) importTree(data.getData()); else if(requestCode==12) writeTemplate(data.getData()); else if(requestCode==13) readTemplate(data.getData()); else if(requestCode==14) exportQrImage(data.getData()); else if(requestCode==15) importImageForPending(data.getData()); }
     }
     void acceptValue(String value){acceptValue(value,"QR_CODE");}
     String formatTitle(String f){if(f==null)return "QR";switch(f){case "QR_CODE":return "QR";case "CODE_128":return "Code 128";case "CODE_39":return "Code 39";case "EAN_13":return "EAN-13";case "EAN_8":return "EAN-8";case "UPC_A":return "UPC-A";case "UPC_E":return "UPC-E";case "ITF":return "ITF";case "CODABAR":return "Codabar";case "PDF_417":return "PDF417";case "DATA_MATRIX":return "Data Matrix";case "AZTEC":return "Aztec";default:return f;}}
     void acceptValue(String value,String format){
         if(format==null||format.trim().isEmpty())format="QR_CODE";final String f=format;
-        if(replaceId>=0){db.replaceValue(replaceId,value,f);saveCodeImage(replaceId,value,f);replaceId=-1;refresh();toast("کد جایگزین شد و تصویر جدید ساخته شد");return;}
+        if(pendingRecordId>=0){long id=pendingRecordId;db.updateRecord(id,pendingRecordName,pendingRecordDescription,value,f);saveCodeImage(id,value,f);pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";replaceId=-1;refresh();toast("نام، توضیحات و محتوای کد به‌روزرسانی شد");return;} if(replaceId>=0){db.replaceValue(replaceId,value,f);saveCodeImage(replaceId,value,f);replaceId=-1;refresh();toast("کد جایگزین شد و تصویر جدید ساخته شد");return;}
         EditText name=new EditText(this);name.setSingleLine(true);name.setHint("نام دلخواه کد");
         LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setPadding(18,14,18,14);frame.setBackground(rounded(0xff123b50,18));
         TextView heading=label("✓  کد شناسایی شد  ·  "+formatTitle(f),14,0xff8fe9e0);frame.addView(heading);name.setTextSize(14);frame.addView(name);
@@ -292,12 +292,12 @@ public class MainActivity extends Activity {
         Cursor c=db.search(search==null?"":search.getText().toString());
         if(c.getCount()==0 && db.folderCount()==0){TextView empty=label("هنوز کدی ذخیره نشده است.\nبرای شروع، QR را اسکن یا از تصویر وارد کن.",14,muted);empty.setGravity(Gravity.CENTER);empty.setPadding(18,30,18,30);empty.setBackground(rounded(panel,18));list.addView(empty);}
         while(c.moveToNext()){
-            long id=c.getLong(0);String name=c.getString(1),value=c.getString(2),folder=c.getString(3);int marked=c.getInt(4);String format=c.getString(5);if(!folder.equals(currentFolder))continue;ensureCodeImage(id,value,format);
+            long id=c.getLong(0);String name=c.getString(1),value=c.getString(2),folder=c.getString(3);int marked=c.getInt(4);String format=c.getString(5),description=c.getString(6);if(!folder.equals(currentFolder))continue;ensureCodeImage(id,value,format);
             LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(15,14,15,12);card.setBackground(rounded(panel,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=10;list.addView(card,lp);
             CheckBox chosen=new CheckBox(this);chosen.setText("انتخاب");chosen.setTextColor(muted);chosen.setChecked(selectedIds.contains(id));chosen.setOnCheckedChangeListener((v,checked)->{if(checked)selectedIds.add(id);else selectedIds.remove(id);});card.addView(chosen);
             ImageView qrPreview=new ImageView(this);qrPreview.setAdjustViewBounds(true);qrPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams qrp=new LinearLayout.LayoutParams(190,190);qrp.gravity=Gravity.CENTER;qrp.bottomMargin=8;card.addView(qrPreview,qrp);File qrFile=qrImageFile(id);Bitmap preview=BitmapFactory.decodeFile(qrFile.getAbsolutePath());if(preview!=null)qrPreview.setImageBitmap(preview);qrPreview.setOnClickListener(v->showCodeImage(id,value,format));
             TextView mainTitle=label(value,15,ink);mainTitle.setTypeface(null,1);mainTitle.setMaxLines(4);mainTitle.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("محتوای QR").setMessage(value).setPositiveButton("بستن",null).show());card.addView(mainTitle);
-            TextView nm=label("توضیحات: "+name+"  ·  "+formatTitle(format),11,muted);nm.setPadding(0,5,0,3);card.addView(nm);
+            TextView nm=label("نام: "+name+"  ·  "+formatTitle(format),11,muted);nm.setPadding(0,5,0,3);card.addView(nm);if(description!=null&&!description.trim().isEmpty()){TextView ds=label("توضیحات: "+description,11,muted);ds.setPadding(0,0,0,5);card.addView(ds);}
             if(!folder.isEmpty())card.addView(label("پوشه: "+folder,11,cyan));
             LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.RIGHT);
             Button mark=small(marked==1?"برداشتن نشان":"نشان‌دار کردن");mark.setOnClickListener(v->{db.setMarked(id,marked!=1);refresh();});actions.addView(mark);
@@ -305,7 +305,7 @@ public class MainActivity extends Activity {
             if(!folder.isEmpty()){Button rf=small("تغییرنام پوشه");rf.setOnClickListener(v->renameFolder(folder));actions.addView(rf);}
             Button exportImage=small("خروجی PNG");exportImage.setOnClickListener(v->chooseQrImageExport(id,name));actions.addView(exportImage);
             Button copy=small("کپی");copy.setOnClickListener(v->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("QR",value));toast("کپی شد");});actions.addView(copy);
-            Button rep=small("جایگزینی");rep.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("QR جدید را اسکن کن؛ نام و پوشه قبلی حفظ می‌شوند.").setNegativeButton("انصراف",null).setPositiveButton("شروع اسکن",(d,w)->{replaceId=id;startScan();}).show());actions.addView(rep);
+            Button edit=small("ویرایش کامل");edit.setOnClickListener(v->editRecord(id,name,description,value,format));actions.addView(edit); Button rep=small("جایگزینی");rep.setOnClickListener(v->editRecord(id,name,description,value,format));actions.addView(rep);
             Button del=small("حذف");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("این QR حذف شود؟").setNegativeButton("انصراف",null).setPositiveButton("حذف",(d,w)->{deleteQrImage(id);db.delete(id);refresh();}).show());actions.addView(del);card.addView(actions);
         }c.close();
     }
@@ -313,7 +313,27 @@ public class MainActivity extends Activity {
     void createFolder(){EditText e=new EditText(this);e.setSingleLine(true);e.setHint("نام پوشه");new AlertDialog.Builder(this).setTitle("ساخت پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ساخت",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.addFolder(currentFolder.isEmpty()?n:currentFolder+"/"+n);refresh();}}).show();}
     void createSubFolder(){createFolder();}
     String parentFolder(String path){int i=path.lastIndexOf('/');return i<0?"":path.substring(0,i);}
-    void renameQr(long id,String old){EditText e=new EditText(this);e.setSingleLine(true);e.setText(old);new AlertDialog.Builder(this).setTitle("تغییر نام QR").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.renameQr(id,n);refresh();}}).show();}
+    void renameQr(long id,String old){editRecord(id,old,"","","QR_CODE");}
+    void editRecord(long id,String oldName,String oldDescription,String oldValue,String oldFormat){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,4,12,4);
+        EditText name=new EditText(this);name.setSingleLine(true);name.setHint("نام کد (مثلاً کارت بانکی یا لینک سایت)");name.setText(oldName==null?"":oldName);box.addView(name);
+        EditText description=new EditText(this);description.setHint("توضیحات دلخواه");description.setMinLines(2);description.setGravity(Gravity.TOP|Gravity.RIGHT);description.setText(oldDescription==null?"":oldDescription);box.addView(description);
+        EditText value=new EditText(this);value.setHint("محتوای کد (قابل ویرایش دستی)");value.setMinLines(2);value.setGravity(Gravity.TOP|Gravity.RIGHT);value.setText(oldValue==null?"":oldValue);box.addView(value);
+        final AlertDialog dialog=new AlertDialog.Builder(this).setTitle(id<0?"افزودن کد با مشخصات دلخواه":"ویرایش اطلاعات و کد").setView(box).setNegativeButton("بستن",null).setNeutralButton("ذخیره دستی",null).create();
+        dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(w->{
+            String n=name.getText().toString().trim(),desc=description.getText().toString().trim(),val=value.getText().toString().trim();
+            if(n.isEmpty()){toast("نام کد را وارد کن");return;}if(val.isEmpty()){toast("محتوای کد را وارد کن یا از دوربین/گالری بگیر");return;}
+            String fmt=oldFormat==null||oldFormat.isEmpty()?"QR_CODE":oldFormat;
+            try{if(id<0){long newId=db.add(n,val,desc,currentFolder,fmt);saveCodeImage(newId,val,fmt);}else{db.updateRecord(id,n,desc,val,fmt);saveCodeImage(id,val,fmt);}dialog.dismiss();refresh();toast("اطلاعات و محتوای کد ذخیره شد");}catch(Exception e){toast("ذخیره انجام نشد: "+e.getMessage());}
+        }));
+        dialog.setButton(AlertDialog.BUTTON_POSITIVE,"اسکن با دوربین",(d,w)->{});
+        dialog.setButton(AlertDialog.BUTTON_NEGATIVE,"انتخاب از گالری",(d,w)->{});
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{pendingRecordId=id;pendingRecordName=name.getText().toString().trim();pendingRecordDescription=description.getText().toString().trim();if(pendingRecordName.isEmpty()){toast("ابتدا نام کد را وارد کن");return;}dialog.dismiss();startScan();});
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{pendingRecordId=id;pendingRecordName=name.getText().toString().trim();pendingRecordDescription=description.getText().toString().trim();if(pendingRecordName.isEmpty()){toast("ابتدا نام کد را وارد کن");return;}dialog.dismiss();Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,15);});
+    }
+    void importImageForPending(Uri uri){ProgressDialog pd=new ProgressDialog(this);pd.setMessage("در حال خواندن کد از تصویر…");pd.setCancelable(false);pd.show();new AsyncTask<Void,Void,Result>(){protected Result doInBackground(Void...v){try{BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,o);}int sample=1;while(Math.max(o.outWidth/sample,o.outHeight/sample)>3000)sample*=2;Bitmap b;try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.Options x=new BitmapFactory.Options();x.inSampleSize=sample;b=BitmapFactory.decodeStream(in,null,x);}if(b==null)return null;Result[] found=decodeResultsFromImage(b);b.recycle();return found.length>0?found[0]:null;}catch(Exception e){return null;}}protected void onPostExecute(Result found){if(pd.isShowing())pd.dismiss();if(found==null){pendingRecordId=-1;toast("کدی در تصویر پیدا نشد");return;}acceptValue(found.getText(),found.getBarcodeFormat().name());}}.execute();
+    }
     void renameFolder(String old){EditText e=new EditText(this);e.setSingleLine(true);e.setText(old.substring(old.lastIndexOf('/')+1));new AlertDialog.Builder(this).setTitle("تغییر نام پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.renameFolder(old,n);refresh();}}).show();}
     void chooseManualFormat(){String[] names={"QR","Code 128","Code 39","EAN-13","EAN-8","UPC-A","UPC-E","ITF","Codabar","PDF417","Data Matrix","Aztec"};String[] codes={"QR_CODE","CODE_128","CODE_39","EAN_13","EAN_8","UPC_A","UPC_E","ITF","CODABAR","PDF_417","DATA_MATRIX","AZTEC"};new AlertDialog.Builder(this).setTitle("نوع کد برای ساخت").setItems(names,(d,w)->manualCodeDialog(codes[w])).show();}
     void manualQrDialog(){manualCodeDialog("QR_CODE");}
@@ -335,11 +355,13 @@ public class MainActivity extends Activity {
     Button small(String s){Button b=new Button(this);b.setText(s);b.setTextSize(11);b.setTextColor(cyan);b.setAllCaps(false);b.setTypeface(uiFont!=null?uiFont:Typeface.create("sans-serif",Typeface.NORMAL));b.setPadding(10,6,10,6);b.setMinHeight(0);b.setStateListAnimator(null);b.setBackground(rounded(panel2,14));return b;}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     static class DB extends SQLiteOpenHelper{
-        DB(Context c){super(c,"qrsaver.db",null,4);}
-        public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE qr(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,value TEXT NOT NULL,folder TEXT NOT NULL DEFAULT '')");d.execSQL("CREATE TABLE folders(path TEXT PRIMARY KEY)");d.execSQL("ALTER TABLE qr ADD COLUMN marked INTEGER NOT NULL DEFAULT 0");d.execSQL("ALTER TABLE qr ADD COLUMN format TEXT NOT NULL DEFAULT 'QR_CODE'");}
-        public void onUpgrade(SQLiteDatabase d,int oldV,int newV){if(oldV<2){d.execSQL("CREATE TABLE IF NOT EXISTS folders(path TEXT PRIMARY KEY)");Cursor c=d.rawQuery("SELECT DISTINCT folder FROM qr WHERE folder<>''",null);while(c.moveToNext()){String path=c.getString(0),cur="";for(String part:path.split("/")){if(part.isEmpty())continue;cur=cur.isEmpty()?part:cur+"/"+part;ContentValues x=new ContentValues();x.put("path",cur);d.insertWithOnConflict("folders",null,x,SQLiteDatabase.CONFLICT_IGNORE);}}c.close();}if(oldV<3)d.execSQL("ALTER TABLE qr ADD COLUMN marked INTEGER NOT NULL DEFAULT 0");if(oldV<4)d.execSQL("ALTER TABLE qr ADD COLUMN format TEXT NOT NULL DEFAULT 'QR_CODE'");}
-        long add(String n,String v,String f){return add(n,v,f,"QR_CODE");}
-        long add(String n,String v,String f,String format){ContentValues x=new ContentValues();x.put("name",n);x.put("value",v);x.put("folder",f);x.put("format",format);long id=getWritableDatabase().insert("qr",null,x);addFolderPath(f);return id;}
+        DB(Context c){super(c,"qrsaver.db",null,5);}
+        public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE qr(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,value TEXT NOT NULL,folder TEXT NOT NULL DEFAULT '',description TEXT NOT NULL DEFAULT '')");d.execSQL("CREATE TABLE folders(path TEXT PRIMARY KEY)");d.execSQL("ALTER TABLE qr ADD COLUMN marked INTEGER NOT NULL DEFAULT 0");d.execSQL("ALTER TABLE qr ADD COLUMN format TEXT NOT NULL DEFAULT 'QR_CODE'");}
+        public void onUpgrade(SQLiteDatabase d,int oldV,int newV){if(oldV<2){d.execSQL("CREATE TABLE IF NOT EXISTS folders(path TEXT PRIMARY KEY)");Cursor c=d.rawQuery("SELECT DISTINCT folder FROM qr WHERE folder<>''",null);while(c.moveToNext()){String path=c.getString(0),cur="";for(String part:path.split("/")){if(part.isEmpty())continue;cur=cur.isEmpty()?part:cur+"/"+part;ContentValues x=new ContentValues();x.put("path",cur);d.insertWithOnConflict("folders",null,x,SQLiteDatabase.CONFLICT_IGNORE);}}c.close();}if(oldV<3)d.execSQL("ALTER TABLE qr ADD COLUMN marked INTEGER NOT NULL DEFAULT 0");if(oldV<4)d.execSQL("ALTER TABLE qr ADD COLUMN format TEXT NOT NULL DEFAULT 'QR_CODE'");if(oldV<5)d.execSQL("ALTER TABLE qr ADD COLUMN description TEXT NOT NULL DEFAULT ''");}
+        long add(String n,String v,String f){return add(n,v,"",f,"QR_CODE");}
+        long add(String n,String v,String f,String format){return add(n,v,"",f,format);}
+        long add(String n,String v,String description,String f,String format){ContentValues x=new ContentValues();x.put("name",n);x.put("value",v);x.put("description",description);x.put("folder",f);x.put("format",format);long id=getWritableDatabase().insert("qr",null,x);addFolderPath(f);return id;}
+        void updateRecord(long id,String n,String description,String value,String format){ContentValues x=new ContentValues();x.put("name",n);x.put("description",description);x.put("value",value);x.put("format",format);getWritableDatabase().update("qr",x,"id=?",new String[]{String.valueOf(id)});}
         void setMarked(long id,boolean marked){ContentValues x=new ContentValues();x.put("marked",marked?1:0);getWritableDatabase().update("qr",x,"id=?",new String[]{String.valueOf(id)});}
         void addFolder(String p){addFolderPath(p);}
         int deleteEmptyFolder(String path){SQLiteDatabase d=getWritableDatabase();Cursor q=d.rawQuery("SELECT COUNT(*) FROM qr WHERE folder=?",new String[]{path});q.moveToFirst();int records=q.getInt(0);q.close();if(records>0)return 0;Cursor f=d.rawQuery("SELECT COUNT(*) FROM folders WHERE path LIKE ?",new String[]{path+"/%"});f.moveToFirst();int children=f.getInt(0);f.close();if(children>0)return -1;return d.delete("folders","path=?",new String[]{path})>0?1:0;}
@@ -354,7 +376,7 @@ public class MainActivity extends Activity {
         void replaceValue(long id,String v){replaceValue(id,v,"QR_CODE");}
         void replaceValue(long id,String v,String format){ContentValues x=new ContentValues();x.put("value",v);x.put("format",format);getWritableDatabase().update("qr",x,"id=?",new String[]{String.valueOf(id)});}
         void delete(long id){getWritableDatabase().delete("qr","id=?",new String[]{String.valueOf(id)});}
-        Cursor search(String q){return getReadableDatabase().rawQuery("SELECT id,name,value,folder,marked,format FROM qr WHERE name LIKE ? OR value LIKE ? OR folder LIKE ? ORDER BY id DESC",new String[]{"%"+q+"%","%"+q+"%","%"+q+"%"});}
+        Cursor search(String q){return getReadableDatabase().rawQuery("SELECT id,name,value,folder,marked,format,description FROM qr WHERE name LIKE ? OR value LIKE ? OR folder LIKE ? OR description LIKE ? ORDER BY id DESC",new String[]{"%"+q+"%","%"+q+"%","%"+q+"%","%"+q+"%"});}
         int count(){Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM qr",null);c.moveToFirst();int n=c.getInt(0);c.close();return n;}
     }
 }
