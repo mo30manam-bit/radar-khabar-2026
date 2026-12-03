@@ -94,7 +94,7 @@ async function shortsRoutes(request,env,allowed){
  }
  return json({error:"not_found"},404,allowed);
 }
-function xmlText(block,tag){const re=new RegExp("<"+tag+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+tag+">","i"),m=block.match(re);return m?m[1].replace(/<!\[CDATA\[|\]\]>/g,"").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim():""}
+function xmlText(block,tag){const re=new RegExp("<"+tag+"(?:\s[^>]*)?>([\s\S]*?)</"+tag+">","i"),m=block.match(re);return m?m[1].replace(/<!\[CDATA\[|\]\]>/g,"").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim():""}
 async function collectShortFeeds(env){
  const kv=env.RADAR_NOTIFICATIONS;if(!kv)return;
  const storedFeeds=(await kv.get(FEED_KEY,"json"))||[];
@@ -104,7 +104,7 @@ async function collectShortFeeds(env){
   try{
    const response=await fetch(feed.url,{headers:{"User-Agent":"RadarKhabar/1.0 (+public RSS reader)","Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml"},signal:AbortSignal.timeout(10000)});
    if(!response.ok)continue;const xml=await response.text();if(xml.length>1500000)continue;
-   const blocks=xml.match(/<(?:item|entry)(?:\\s[^>]*)?>[\\s\\S]*?<\\/(?:item|entry)>/gi)||[];
+   const blocks=xml.match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)>/gi)||[];
    for(const block of blocks.slice(0,60)){
     let link=xmlText(block,"link");const href=block.match(/<link\\b[^>]*href=["']([^"']+)["']/i);if(href)link=href[1];
     const yt=xmlText(block,"yt:videoId");if(yt)link="https://www.youtube.com/watch?v="+yt;
