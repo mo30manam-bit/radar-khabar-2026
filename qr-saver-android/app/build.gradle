@@ -1,5 +1,18 @@
 plugins { id 'com.android.application' }
 android {
+    signingConfigs {
+        debug {
+            storeFile rootProject.file("app/debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+    }
     namespace 'ir.chosenone.qrsaver'
     compileSdk 35
     defaultConfig {
