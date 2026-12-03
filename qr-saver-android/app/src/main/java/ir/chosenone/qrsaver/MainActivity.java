@@ -682,7 +682,7 @@ public class MainActivity extends Activity {
             .setTitle(formatTitle(format)+" · تصویر و محتوای کد")
             .setView(content)
             .setPositiveButton("کپی محتوا",(d,w)->{
-                ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Code",value==null?"":value));
+                ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Code",value==null?"":value));
                 toast("محتوای کد کپی شد");
             })
             .setNegativeButton("بستن",null)
