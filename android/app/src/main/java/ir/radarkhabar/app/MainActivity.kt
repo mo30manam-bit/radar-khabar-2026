@@ -115,6 +115,8 @@ class MainActivity : AppCompatActivity() {
 
         askNotificationPermission()
         initializePush()
+        // Silently check for a newer APK on every app launch; Android still asks the user to install it.
+        checkForAppUpdate(showUpToDate = false)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) {
@@ -158,7 +160,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(updateButton, params)
     }
 
-    private fun checkForAppUpdate() {
+    private fun checkForAppUpdate(showUpToDate: Boolean = true) {
         Toast.makeText(this, "در حال بررسی نسخهٔ جدید…", Toast.LENGTH_SHORT).show()
         Thread {
             var connection: HttpURLConnection? = null
@@ -188,7 +190,7 @@ class MainActivity : AppCompatActivity() {
                             .setNegativeButton("بعداً", null)
                             .setPositiveButton("دانلود") { _, _ -> downloadUpdate(apkUrl, latestName) }
                             .show()
-                    } else {
+                    } else if (showUpToDate) {
                         AlertDialog.Builder(this)
                             .setTitle("رادار خبر به‌روز است")
                             .setMessage("نسخهٔ نصب‌شده: " + BuildConfig.VERSION_NAME)
@@ -197,7 +199,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             } catch (e: Exception) {
-                runOnUiThread {
+                if (showUpToDate) runOnUiThread {
                     AlertDialog.Builder(this)
                         .setTitle("بررسی به‌روزرسانی ناموفق بود")
                         .setMessage("اتصال به سرور نسخه‌ها برقرار نشد. اینترنت را بررسی و دوباره تلاش کن.")
