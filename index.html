@@ -483,17 +483,7 @@ const data=await response.json();works=Array.isArray(data.works)?data.works:[];
 renderFeaturedBookList(works);
 }catch(e){root.innerHTML='<div class="cinema-empty">دریافت این مجموعه موقتاً ممکن نشد. دوباره روی دسته بزن یا از جست‌وجو استفاده کن.</div>';}
 }
-document.querySelectorAll("[data-book-category]").forEach(b=>b.classList.toggle("active",b.dataset.bookCategory===category));
-const root=$("library-featured-books");if(!root)return;
-root.innerHTML='<div class="cinema-empty">در حال دریافت مجموعه «'+esc(libraryCategories[category].label)+'»…</div>';
-try{
-const response=await fetch(libraryCategories[category].url,{headers:{Accept:"application/json"}});
-if(!response.ok)throw Error("Open Library response "+response.status);
-const data=await response.json();
-const works=Array.isArray(data.works)?data.works:Array.isArray(data.works?.docs)?data.works.docs:Array.isArray(data.works)?data.works:[];
-renderFeaturedBookList(works);
-}catch(e){root.innerHTML='<div class="cinema-empty">دریافت این مجموعه موقتاً ممکن نشد. دوباره روی دسته بزن یا از جست‌وجو استفاده کن.</div>';}
-}
+
 document.querySelectorAll("[data-book-category]").forEach(b=>b.addEventListener("click",()=>loadBookCategory(b.dataset.bookCategory)));
 loadBookCategory("trending");
 async function searchRadarBooks(){
