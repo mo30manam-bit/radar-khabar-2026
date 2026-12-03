@@ -404,11 +404,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun downloadUpdate(apkUrl: String, versionName: String) {
         try {
-            val parsedUrl = Uri.parse(apkUrl)
-            require(parsedUrl.scheme == "https" && !parsedUrl.host.isNullOrBlank()) {
+            // Always use the version-specific GitHub asset URL. The generic
+            // /releases/latest/ URL redirects and can fail in Android DownloadManager.
+            val directApkUrl = "https://github.com/mo30manam-bit/radar-khabar-2026/releases/download/app-v$versionName/app-release.apk"
+            val parsedUrl = Uri.parse(directApkUrl)
+            require(parsedUrl.scheme == "https" && parsedUrl.host == "github.com") {
                 "آدرس دانلود معتبر نیست."
             }
             val request = DownloadManager.Request(parsedUrl)
+                .addRequestHeader("User-Agent", "RadarKhabar-Android")
+                .addRequestHeader("Accept", "application/vnd.android.package-archive")
                 .setTitle("رادار خبر $versionName")
                 .setDescription("در حال دریافت فایل نصب به‌روزرسانی")
                 .setMimeType("application/vnd.android.package-archive")
