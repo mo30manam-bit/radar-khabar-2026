@@ -28,8 +28,17 @@ const SEED_SHORTS=[
  {id:"bbc-hm4muu8c5u",url:"https://www.youtube.com/shorts/HM4MUu-8c5U",provider:"youtube",videoId:"HM4MUu-8c5U",title:"کشف لاک‌پشت‌های کمیاب در چمدان مسافران در آمستردام",category:"طبیعت",source:"BBC News"}
 ];
 const DEFAULT_SHORT_FEEDS=[
- {name:"BBC News",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA"},
- {name:"Iran International",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCat6bC0Wrqq9Bcq7EkH_yQw"}
+ {name:"BBC News · جهان",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA"},
+ {name:"Iran International · ایران و جهان",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCat6bC0Wrqq9Bcq7EkH_yQw"},
+ {name:"TED-Ed · آموزش و دانش",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCsooa4yRKGN_zEE8iknghZA"},
+ {name:"Kurzgesagt · علم و فضا",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q"},
+ {name:"National Geographic · طبیعت",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCpVm7bg6pXKo1Pr6k5kxG9A"},
+ {name:"IGN · بازی و سرگرمی",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCjBp_7RuDBUYbd1LegWEJ8g"},
+ {name:"Olympics · ورزش",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCEgdi0XIXXZ-qJOFPf4JSKw"},
+ {name:"The Dodo · حیوانات",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCT0hbLDa-unWsnZ6Rjzkfug"},
+ {name:"Vox · فرهنگ و جامعه",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCLXo7UDZvByw2ixzpQCufnA"},
+ {name:"Mark Rober · فناوری و سرگرمی",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCY1kMZp36IQSyNx_9h4mpCg"},
+ {name:"Tasty · آشپزی",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCJFp8uSYCjXOMnkUyb3CQ3Q"}
 ];
 
 async function shaKey(value){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,32)}
