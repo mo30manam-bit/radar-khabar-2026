@@ -4,11 +4,22 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - "index.html"
+      - "assets/**"
+      - "css/**"
+      - "js/**"
+      - "styles/**"
+      - "manifest.webmanifest"
+      - "service-worker.js"
       - "android/**"
       - ".github/workflows/build-android.yml"
 
 permissions:
   contents: write
+
+concurrency:
+  group: radar-khabar-android-release
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -25,6 +36,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Set automatic app version
+        shell: bash
+        run: |
+          echo "APP_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=1.1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
       - name: Configure release signing
         env:
           RADAR_KEYSTORE_BASE64: ${{ secrets.RADAR_KEYSTORE_BASE64 }}
@@ -42,12 +58,29 @@ jobs:
           echo "RADAR_KEY_ALIAS=$RADAR_KEY_ALIAS" >> "$GITHUB_ENV"
           echo "RADAR_KEY_PASSWORD=$RADAR_KEY_PASSWORD" >> "$GITHUB_ENV"
       - name: Build signed release APK
-        run: gradle -p android :app:assembleRelease
-      - name: Publish APK release
+        run: gradle -p android :app:assembleRelease -PappVersionCode="$APP_VERSION_CODE" -PappVersionName="$APP_VERSION_NAME"
+      - name: Publish versioned APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.4
-          name: Radar Khabar 1.0.4
+          tag_name: app-v${{ env.APP_VERSION_NAME }}
+          name: Radar Khabar ${{ env.APP_VERSION_NAME }}
           target_commitish: ${{ github.sha }}
           make_latest: true
           files: android/app/build/outputs/apk/release/app-release.apk
+      - name: Publish app update manifest
+        shell: bash
+        run: |
+          cat > app-version.json <<EOF
+          {
+            "versionCode": $APP_VERSION_CODE,
+            "versionName": "$APP_VERSION_NAME",
+            "apkUrl": "https://github.com/mo30manam-bit/radar-khabar-2026/releases/latest/download/app-release.apk"
+          }
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app-version.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: publish Android app version $APP_VERSION_NAME"
+            git push
+          fi
