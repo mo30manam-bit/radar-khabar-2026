@@ -20,8 +20,8 @@ android {
         applicationId 'ir.chosenone.qrsaver'
         minSdk 23
         targetSdk 35
-        versionCode 28
-        versionName '2.17'
+        versionCode 29
+        versionName '2.18'
     }
 }
 dependencies {
@@ -30,4 +30,4 @@ dependencies {
     // Required by ZXing's CaptureManager for runtime camera permissions.
     implementation 'androidx.core:core:1.15.0'
 }
-// QC Man 2.17 - Bank template layout for every bank-prefixed folder.
+// QC Man 2.18 - Remove the default root bank folder.
