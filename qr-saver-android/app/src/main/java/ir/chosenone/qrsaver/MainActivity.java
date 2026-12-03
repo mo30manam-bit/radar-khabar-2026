@@ -701,29 +701,34 @@ public class MainActivity extends Activity {
         if(c.getCount()==0 && db.folderCount()==0){TextView empty=label("هنوز کدی ذخیره نشده است.\nبرای شروع، QR را اسکن یا از تصویر وارد کن.",14,muted);empty.setGravity(Gravity.CENTER);empty.setPadding(18,30,18,30);empty.setBackground(rounded(panel,18));list.addView(empty);}
         while(c.moveToNext()){
             long id=c.getLong(0);String name=c.getString(1),value=c.getString(2),folder=c.getString(3);int marked=c.getInt(4);String format=c.getString(5),description=c.getString(6);if(!folder.equals(currentFolder))continue;ensureCodeImage(id,value,format);
-            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(15,5,15,5);card.setBackground(outlined(panel,0xff55c99a,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.leftMargin=12;lp.rightMargin=12;lp.bottomMargin=10;list.addView(card,lp);
-            CheckBox chosen=new CheckBox(this);chosen.setText("انتخاب");chosen.setTextColor(muted);chosen.setChecked(selectedIds.contains(id));chosen.setOnCheckedChangeListener((v,checked)->{if(checked)selectedIds.add(id);else selectedIds.remove(id);});card.addView(chosen);
-            ImageView qrPreview=new ImageView(this);qrPreview.setAdjustViewBounds(true);qrPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams qrp=new LinearLayout.LayoutParams(120,120);qrp.gravity=Gravity.CENTER;qrp.bottomMargin=2;card.addView(qrPreview,qrp);File qrFile=qrImageFile(id);Bitmap preview=BitmapFactory.decodeFile(qrFile.getAbsolutePath());if(preview!=null)qrPreview.setImageBitmap(preview);qrPreview.setOnClickListener(v->showCodeImage(id,value,format));
+            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(10,3,10,3);card.setBackground(outlined(panel,0xff55c99a,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.leftMargin=12;lp.rightMargin=12;lp.bottomMargin=10;list.addView(card,lp);
+            CheckBox chosen=new CheckBox(this);chosen.setMinHeight(32);chosen.setPadding(0,0,0,0);chosen.setText("انتخاب");chosen.setTextColor(muted);chosen.setChecked(selectedIds.contains(id));chosen.setOnCheckedChangeListener((v,checked)->{if(checked)selectedIds.add(id);else selectedIds.remove(id);});card.addView(chosen);
+            ImageView qrPreview=new ImageView(this);qrPreview.setAdjustViewBounds(true);qrPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams qrp=new LinearLayout.LayoutParams(120,120);qrp.gravity=Gravity.CENTER;qrp.bottomMargin=0;card.addView(qrPreview,qrp);File qrFile=qrImageFile(id);Bitmap preview=BitmapFactory.decodeFile(qrFile.getAbsolutePath());if(preview!=null)qrPreview.setImageBitmap(preview);qrPreview.setOnClickListener(v->showCodeImage(id,value,format));
             TextView mainTitle=label(value,15,ink);mainTitle.setTypeface(null,1);mainTitle.setMaxLines(4);mainTitle.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("محتوای QR").setMessage(value).setPositiveButton("بستن",null).show());card.addView(mainTitle);
             TextView nm=label("نام: "+name+"  ·  "+formatTitle(format),11,muted);nm.setPadding(0,5,0,3);card.addView(nm);if(description!=null&&!description.trim().isEmpty()){TextView ds=label("توضیحات: "+description,11,muted);ds.setPadding(0,0,0,5);card.addView(ds);}
             if(!folder.isEmpty())card.addView(label("پوشه: "+folder,11,cyan));
-            LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.RIGHT);
-            Button mark=small(marked==1?"برداشتن نشان":"نشان‌دار کردن");mark.setOnClickListener(v->confirmChange("تأیید تغییر نشان",marked==1?"نشان این کد برداشته شود؟":"این کد نشان‌دار شود؟",()->{db.setMarked(id,marked!=1);refresh();}));actions.addView(mark);
-            Button rename=small("تغییر نام");rename.setOnClickListener(v->renameQr(id,name));actions.addView(rename);
-            if(!folder.isEmpty()){Button rf=small("تغییرنام پوشه");rf.setOnClickListener(v->renameFolder(folder));actions.addView(rf);}
-            Button exportImage=small("خروجی PNG");exportImage.setOnClickListener(v->chooseQrImageExport(id,name));actions.addView(exportImage);
-            Button copy=small("کپی");copy.setOnClickListener(v->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("QR",value));toast("کپی شد");});actions.addView(copy);
-            Button edit=small("ویرایش کامل");edit.setOnClickListener(v->editRecord(id,name,description,value,format));actions.addView(edit); Button rep=small("جایگزینی");rep.setOnClickListener(v->editRecord(id,name,description,value,format));actions.addView(rep); Button history=small("نسخه‌ها");history.setOnClickListener(v->showJournal(id));actions.addView(history);
-            Button descriptionEdit=small(description==null||description.trim().isEmpty()?"＋ توضیحات":"ویرایش توضیحات");descriptionEdit.setOnClickListener(v->editDescription(id,name,description,value,format));card.addView(descriptionEdit,new LinearLayout.LayoutParams(-1,42));
-            Button del=small("حذف");del.setOnClickListener(v->confirmChange("تأیید نهایی حذف","این QR به‌طور کامل حذف شود؟",()->{deleteQrImage(id);db.delete(id);refresh();}));actions.addView(del);card.addView(actions);
-            Button shareCodeFile=btn("اشتراک‌گذاری تصویر این کد  ↗",false);
-            shareCodeFile.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams shareCodeParams=new LinearLayout.LayoutParams(-1,46);
-            shareCodeParams.topMargin=8;
-            card.addView(shareCodeFile,shareCodeParams);
-            shareCodeFile.setOnClickListener(v->shareQrImage(id,name));
+            LinearLayout actionsGrid=new LinearLayout(this);actionsGrid.setOrientation(1);actionsGrid.setPadding(0,2,0,0);
+            Button rename=small("تغییر نام");rename.setOnClickListener(v->renameQr(id,name));addCardAction(actionsGrid,rename,0);
+            Button mark=small(marked==1?"برداشتن نشان":"نشان‌دار کردن");mark.setOnClickListener(v->confirmChange("تأیید تغییر نشان",marked==1?"نشان این کد برداشته شود؟":"این کد نشان‌دار شود؟",()->{db.setMarked(id,marked!=1);refresh();}));addCardAction(actionsGrid,mark,1);
+            Button exportImage=small("خروجی PNG");exportImage.setOnClickListener(v->chooseQrImageExport(id,name));addCardAction(actionsGrid,exportImage,2);
+            Button copy=small("کپی");copy.setOnClickListener(v->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("QR",value));toast("کپی شد");});addCardAction(actionsGrid,copy,3);
+            Button shareCodeFile=small("اشتراک تصویر");shareCodeFile.setOnClickListener(v->shareQrImage(id,name));addCardAction(actionsGrid,shareCodeFile,0);
+            Button edit=small("ویرایش کامل");edit.setOnClickListener(v->editRecord(id,name,description,value,format));addCardAction(actionsGrid,edit,1);
+            Button rep=small("جایگزینی");rep.setOnClickListener(v->editRecord(id,name,description,value,format));addCardAction(actionsGrid,rep,2);
+            Button history=small("نسخه‌ها");history.setOnClickListener(v->showJournal(id));addCardAction(actionsGrid,history,3);
+            Button descriptionEdit=small(description==null||description.trim().isEmpty()?"＋ توضیحات":"ویرایش توضیحات");descriptionEdit.setOnClickListener(v->editDescription(id,name,description,value,format));addCardAction(actionsGrid,descriptionEdit,0);
+            if(!folder.isEmpty()){Button rf=small("تغییرنام پوشه");rf.setOnClickListener(v->renameFolder(folder));addCardAction(actionsGrid,rf,1);}
+            Button del=small("حذف");del.setOnClickListener(v->confirmChange("تأیید نهایی حذف","این QR به‌طور کامل حذف شود؟",()->{deleteQrImage(id);db.delete(id);refresh();}));addCardAction(actionsGrid,del,2);
+            card.addView(actionsGrid);
         }c.close();
         scheduleAutoBackup();
+    }
+    void addCardAction(LinearLayout grid,Button button,int column){
+        LinearLayout row;
+        if(column==0){row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setOrientation(0);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,34);rp.topMargin=2;grid.addView(row,rp);}
+        else {row=(LinearLayout)grid.getChildAt(grid.getChildCount()-1);}
+        button.setTextSize(9);button.setMaxLines(1);button.setEllipsize(android.text.TextUtils.TruncateAt.END);button.setAllCaps(false);button.setPadding(1,0,1,0);button.setGravity(Gravity.CENTER);button.setMinWidth(0);button.setMinHeight(0);button.setBackground(outlined(panel2,0xff35516d,10));
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,32,1);bp.leftMargin=2;bp.rightMargin=2;row.addView(button,bp);
     }
     void compactAction(LinearLayout row,Button button){button.setTextSize(9);button.setMaxLines(1);button.setEllipsize(android.text.TextUtils.TruncateAt.END);button.setAllCaps(false);button.setPadding(1,0,1,0);button.setGravity(Gravity.CENTER);button.setMinWidth(0);button.setMinHeight(0);button.setBackground(outlined(panel2,0xff35516d,11));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,34,1);p.leftMargin=3;p.rightMargin=3;row.addView(button,p);}
     void deleteFolder(String path){confirmChange("تأیید نهایی حذف پوشه","پوشه «"+path+"» حذف شود؟ فقط پوشه خالی و بدون زیرپوشه حذف خواهد شد.",()->{int result=db.deleteEmptyFolder(path);if(result==1){if(currentFolder.equals(path))currentFolder=parentFolder(path);refresh();toast("پوشه حذف شد");}else if(result==0)toast("ابتدا QRهای داخل پوشه را جابه‌جا یا حذف کن");else toast("ابتدا زیرپوشه‌ها را حذف کن");});}
