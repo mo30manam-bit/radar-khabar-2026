@@ -347,6 +347,7 @@ public class MainActivity extends Activity {
         return null;
     }
     String displayName(Uri u){String n="QR";try(Cursor c=getContentResolver().query(u,null,null,null,null)){if(c!=null&&c.moveToFirst()){int x=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(x>=0)n=c.getString(x);}}catch(Exception e){}return n;}
+    interface ScanProgress { void update(String message); }
     static class ScanReport {int total=0,processed=0,success=0,failed=0,codes=0;ArrayList<String> failures=new ArrayList<>();}
     String scanReason(Exception e){String m=e==null?"":e.getMessage();if(e instanceof SecurityException)return "مجوز دسترسی به فایل صادر نشد";if(m==null||m.trim().isEmpty())return "خطای ناشناخته هنگام خواندن تصویر";if(m.contains("کدی پیدا نشد"))return "هیچ QR یا بارکدی در تصویر پیدا نشد";if(m.contains("قابل خواندن نیست"))return "فایل تصویر خراب یا غیرقابل‌خواندن است";if(m.contains("NoSuchFile")||m.contains("not found"))return "فایل پیدا نشد یا جابه‌جا شده است";return m;}
     ScanReport scanOneImage(Uri uri,String folder,ScanReport report){
@@ -374,23 +375,23 @@ public class MainActivity extends Activity {
         final String folderName=rootName,rootId=DocumentsContract.getTreeDocumentId(tree);
         ProgressDialog pd=new ProgressDialog(this);pd.setTitle("ورود پوشه");pd.setMessage("در حال شمارش فایل‌ها…");pd.setCancelable(false);pd.show();
         new AsyncTask<Void,String,ScanReport>(){
-            protected ScanReport doInBackground(Void...v){ScanReport report=new ScanReport();db.addFolder(folderName);walkWithReport(tree,rootId,folderName,report,this);return report;}
+            protected ScanReport doInBackground(Void...v){ScanReport report=new ScanReport();db.addFolder(folderName);walkWithReport(tree,rootId,folderName,report,message->publishProgress(message));return report;}
             protected void onProgressUpdate(String...s){if(pd.isShowing())pd.setMessage(s[0]);}
             protected void onPostExecute(ScanReport report){if(pd.isShowing())pd.dismiss();refresh();showScanReport(report,"گزارش اسکن پوشه");}
         }.execute();
     }
-    void walkWithReport(Uri tree,String docId,String parent,ScanReport report,AsyncTask<Void,String,ScanReport> task){
+    void walkWithReport(Uri tree,String docId,String parent,ScanReport report,ScanProgress progress){
         Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,docId);
         try(Cursor c=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
             if(c==null)throw new Exception("فهرست فایل‌های این پوشه قابل خواندن نیست");
             while(c.moveToNext()){
                 String id=c.getString(0),name=c.getString(1),mime=c.getString(2);
-                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)){String child=parent.isEmpty()?name:parent+"/"+name;db.addFolder(child);walkWithReport(tree,id,child,report,task);}
+                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)){String child=parent.isEmpty()?name:parent+"/"+name;db.addFolder(child);walkWithReport(tree,id,child,report,progress);}
                 else if(mime!=null&&mime.startsWith("image/")){
                     Uri u=DocumentsContract.buildDocumentUriUsingTree(tree,id);report.total++;
-                    task.publishProgress("در حال اسکن "+report.processed+" فایل\nموفق: "+report.success+"  |  ناموفق: "+report.failed+"\nفایل فعلی: "+(name==null?"بدون نام":name));
+                    progress.update("در حال اسکن "+report.processed+" فایل\nموفق: "+report.success+"  |  ناموفق: "+report.failed+"\nفایل فعلی: "+(name==null?"بدون نام":name));
                     scanOneImage(u,parent,report);
-                    task.publishProgress("پیشرفت: "+report.processed+" فایل\nموفق: "+report.success+"  |  ناموفق: "+report.failed);
+                    progress.update("پیشرفت: "+report.processed+" فایل\nموفق: "+report.success+"  |  ناموفق: "+report.failed);
                 }
             }
         }catch(Exception e){report.failures.add(parent+" — خطا در فهرست‌کردن پوشه: "+scanReason(e));}
