@@ -101,16 +101,16 @@ html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}htm
 <div class="settings-row"><div><strong data-i18n="appearanceLabel">حالت نمایش</strong><p data-i18n="appearanceDesc">تم روشن یا تاریک را انتخاب کن</p></div><button id="theme-toggle" class="theme-toggle" type="button" aria-label="فعال‌سازی تم تاریک" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">تم تاریک</span></button></div>
 <div class="settings-row"><div><strong data-i18n="updateShort">به‌روزرسانی</strong><p>بررسی نسخهٔ جدید و دریافت آخرین امکانات برنامه</p></div><button type="button" class="theme-toggle" data-app-update><span aria-hidden="true">↻</span><span>بررسی به‌روزرسانی</span></button></div>
 <div class="settings-admin-notify" style="margin-top:22px;padding:18px;background:var(--white);border:1px solid var(--line);box-shadow:var(--shadow)">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px"><strong style="font-size:16px">🔔 پنل ارسال اعلان همگانی</strong><span style="font-size:10px;color:var(--gold);font-weight:800">در حال راه‌اندازی</span></div>
-<p style="font-size:11px;line-height:2;color:var(--muted);margin:0 0 14px">ورود مدیر و ارسال پیام به گوشی‌های دارای اپ رادار خبر از طریق Cloudflare انجام خواهد شد. رمز ورود در کد سایت ذخیره نمی‌شود.</p>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px"><strong style="font-size:16px">🔔 پنل ارسال اعلان همگانی</strong><span id="radar-admin-status" role="status" style="font-size:10px;color:var(--gold);font-weight:800">آمادهٔ ورود مدیر</span></div>
+<p style="font-size:11px;line-height:2;color:var(--muted);margin:0 0 14px">پیام از طریق Cloudflare ذخیره می‌شود و اپ‌های اندرویدی در پس‌زمینه آن را بررسی می‌کنند. رمز فقط تا زمان خروج یا بستن صفحه در حافظهٔ همین صفحه می‌ماند.</p>
 <div style="display:grid;gap:10px;max-width:620px">
 <label for="radar-admin-password" style="font-size:11px;font-weight:700">رمز ورود مدیر</label>
-<div style="display:flex;gap:8px"><input id="radar-admin-password" type="password" autocomplete="current-password" placeholder="رمز مدیر" disabled style="flex:1;min-width:0;padding:11px;border:1px solid var(--line);background:var(--paper);font:inherit;font-size:12px"><button type="button" disabled style="border:1px solid var(--line);background:var(--soft);padding:0 14px">ورود</button></div>
+<div style="display:flex;gap:8px"><input id="radar-admin-password" type="password" autocomplete="current-password" placeholder="رمز مدیر" style="flex:1;min-width:0;padding:11px;border:1px solid var(--line);background:var(--paper);font:inherit;font-size:12px"><button id="radar-admin-login" type="button" style="border:1px solid var(--line);background:var(--soft);padding:0 14px;cursor:pointer">ورود</button></div>
 <label for="radar-admin-message" style="font-size:11px;font-weight:700">متن اعلان</label>
 <textarea id="radar-admin-message" rows="3" placeholder="متن پیام همگانی..." disabled style="width:100%;padding:11px;border:1px solid var(--line);background:var(--paper);font:inherit;font-size:12px;resize:vertical"></textarea>
-<button type="button" disabled style="padding:12px;border:0;background:var(--navy);color:#fff;font:inherit;font-size:12px;opacity:.55">ارسال اعلان برای گوشی‌ها</button>
+<button id="radar-admin-send" type="button" disabled style="padding:12px;border:0;background:var(--navy);color:#fff;font:inherit;font-size:12px;opacity:.55;cursor:not-allowed">ارسال اعلان برای گوشی‌ها</button>
 </div>
-<div class="notice" style="margin-bottom:0">این پنل هنوز به سرویس ارسال اعلان متصل نیست؛ تا تکمیل تنظیمات امن Cloudflare، ورود و ارسال عمداً غیرفعال است.</div>
+<div class="notice" style="margin-bottom:0">ارسال پس از اتصال KV در Cloudflare فعال می‌شود. بررسی پس‌زمینه اندروید معمولاً با فاصلهٔ حداقل ۱۵ دقیقه انجام می‌شود و ممکن است با محدودیت باتری دیرتر شود.</div>
 </div>
 <p class="settings-note" data-i18n="translationNote">با تغییر زبان، منوها و برچسب‌های اصلی تغییر می‌کنند؛ متن خبرها مطابق زبان منبع منتشرکننده باقی می‌ماند.</p>
 </div>
@@ -393,6 +393,51 @@ async function load(){setupNav();try{const r=await fetch("data/news.json?"+Date.
  checkService();
 })();
  
+/* Secure Cloudflare broadcast panel. The admin password is kept only in page memory. */
+(function initRadarBroadcastPanel(){
+ const endpoint="https://radar-khabar-ai.mo30manam.workers.dev";
+ const passwordInput=document.getElementById("radar-admin-password");
+ const loginButton=document.getElementById("radar-admin-login");
+ const messageInput=document.getElementById("radar-admin-message");
+ const sendButton=document.getElementById("radar-admin-send");
+ const status=document.getElementById("radar-admin-status");
+ if(!passwordInput||!loginButton||!messageInput||!sendButton||!status)return;
+ let adminPassword="";
+ function setStatus(message,error=false){status.textContent=message;status.style.color=error?"#bd3038":"var(--green)";}
+ function setLoggedIn(value){
+  messageInput.disabled=!value;sendButton.disabled=!value;
+  sendButton.style.opacity=value?"1":".55";sendButton.style.cursor=value?"pointer":"not-allowed";
+  loginButton.textContent=value?"خروج":"ورود";
+  passwordInput.disabled=value;
+ }
+ loginButton.addEventListener("click",async()=>{
+  if(adminPassword){adminPassword="";passwordInput.value="";setLoggedIn(false);setStatus("از پنل خارج شدی.");return;}
+  const candidate=passwordInput.value;
+  if(!candidate){setStatus("رمز مدیر را وارد کن.",true);return;}
+  loginButton.disabled=true;setStatus("در حال بررسی رمز…");
+  try{
+   const response=await fetch(endpoint+"/admin/auth",{method:"POST",headers:{"Authorization":"Bearer "+candidate,"Content-Type":"application/json"},body:"{}"});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.authenticated)throw new Error(data.error||"auth_failed");
+   adminPassword=candidate;passwordInput.value="";setLoggedIn(true);setStatus("ورود مدیر موفق بود؛ آمادهٔ ارسال اعلان.");
+  }catch(error){setStatus(error.message==="notification_storage_missing"?"اتصال فضای ذخیره‌سازی Cloudflare هنوز انجام نشده است.":error.message==="unauthorized"?"رمز مدیر نادرست است.":"ارتباط با Cloudflare برقرار نشد؛ اتصال و تنظیمات را بررسی کن.",true);}
+  finally{loginButton.disabled=false;}
+ });
+ sendButton.addEventListener("click",async()=>{
+  const message=messageInput.value.trim();
+  if(!adminPassword||!message){setStatus("متن اعلان را وارد کن.",true);return;}
+  sendButton.disabled=true;setStatus("در حال ثبت و ارسال پیام…");
+  try{
+   const response=await fetch(endpoint+"/admin/notify",{method:"POST",headers:{"Authorization":"Bearer "+adminPassword,"Content-Type":"application/json"},body:JSON.stringify({message})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||"send_failed");
+   messageInput.value="";setStatus("پیام ثبت شد؛ گوشی‌ها در چرخهٔ بعدی آن را دریافت می‌کنند.");
+  }catch(error){setStatus(error.message==="notification_storage_missing"?"فضای ذخیره‌سازی KV هنوز به Worker متصل نشده است.":"ارسال ناموفق بود؛ اتصال Cloudflare را بررسی کن.",true);}
+  finally{sendButton.disabled=false;}
+ });
+ window.addEventListener("pagehide",()=>{adminPassword="";});
+})();
+
 /* Radar Khabar interface languages */
 (function(){
  const dictionaries={
