@@ -133,6 +133,22 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 html[data-theme="dark"] .nav button,html[data-theme="midnight"] .nav button,html[data-theme="forest"] .nav button{color:var(--ink)!important}
 html[data-theme="dark"] .mobile-dock,html[data-theme="midnight"] .mobile-dock,html[data-theme="forest"] .mobile-dock{background:var(--white)!important}
 
+
+/* Final market-board contrast correction for all six themes */
+.market-board{background:var(--white)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.market-board .market-head strong,.market-board .market-item,.market-board .market-item strong{color:var(--ink)!important}
+.market-board .market-head span,.market-board .market-foot,.market-board .market-source{color:var(--muted)!important}
+.market-board .market-item{background:var(--soft)!important;border-color:var(--line)!important}
+.market-board .market-item-top{color:var(--ink)!important}
+.market-board .market-symbol{color:var(--muted)!important}
+.market-board .market-price{color:var(--ink)!important}
+.market-board .market-price small{color:var(--muted)!important}
+.market-board .market-change.up{color:var(--green)!important;font-weight:800}
+.market-board .market-change.down{color:var(--red)!important;font-weight:800}
+.market-board .market-change.flat{color:var(--muted)!important}
+.market-board .market-source a{color:var(--red)!important}
+.market-board .market-error{color:var(--red)!important}
+
 </style>
 </head>
 <body>
