@@ -114,6 +114,25 @@ html[data-theme="dark"] .cinema-card,html[data-theme="dark"] .cinema-toolbar inp
 .ad-slot{display:flex;align-items:center;justify-content:center;width:100%;min-height:68px;margin:18px 0;padding:14px;border:1px dashed var(--line);border-radius:8px;background:var(--white);color:var(--muted);font-size:11px;text-align:center;}
 .ad-slot-top{min-height:88px;margin:0 0 20px;}
 .ad-slot-inline{min-height:72px;}
+
+/* Contrast-safe controls across every appearance theme */
+html{color-scheme:light}
+html[data-theme="dark"],html[data-theme="midnight"],html[data-theme="forest"]{color-scheme:dark}
+html[data-theme="sepia"],html[data-theme="rose"],html[data-theme="light"]{color-scheme:light}
+.nav button{color:var(--ink)!important}
+.nav button:hover,.nav button.active,.nav .all-btn{color:var(--red)!important}
+.mobile-dock{background:var(--white)!important;border-color:var(--line)!important}
+.mobile-dock button{color:var(--muted)!important}
+.mobile-dock button:hover,.mobile-dock button.active{color:var(--red)!important}
+.library-tabs button,.library-search button,.filter-btn,.cinema-filters button{background:var(--white)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.library-tabs button.active,.library-search button,.filter-btn.active,.cinema-filters button.active{background:var(--navy)!important;color:#fff!important;border-color:var(--navy)!important}
+.settings-row select,.settings-row select option,select,select option{background:var(--white);color:var(--ink);border-color:var(--line)}
+input,textarea{color:var(--ink)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+html[data-theme="dark"] .nav button,html[data-theme="midnight"] .nav button,html[data-theme="forest"] .nav button{color:var(--ink)!important}
+html[data-theme="dark"] .mobile-dock,html[data-theme="midnight"] .mobile-dock,html[data-theme="forest"] .mobile-dock{background:var(--white)!important}
+
 </style>
 </head>
 <body>
