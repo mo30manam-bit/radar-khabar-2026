@@ -11,6 +11,7 @@ on:
       - "scripts/**"
       - "README.md"
       - "android/**"
+      - "data/**"
       - "app-version.json"
       - ".github/workflows/backup-site.yml"
   workflow_dispatch:
