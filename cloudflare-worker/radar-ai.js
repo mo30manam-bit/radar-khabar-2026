@@ -17,6 +17,20 @@ function isAdmin(request,env){const auth=request.headers.get("Authorization")||"
 
 const VIDEO_KEY="shorts:items";
 const FEED_KEY="shorts:feeds";
+const SEED_SHORTS=[
+ {id:"iranintl-bh3cc3jog8u",url:"https://www.youtube.com/shorts/BH3CC3JoG8U",provider:"youtube",videoId:"BH3CC3JoG8U",title:"مخبر: قطعا نه تنگه هرمز باز می‌شود و نه محاصره باقی خواهد ماند",category:"ایران",source:"ایران اینترنشنال",createdAt:"2026-12-03T00:00:00.000Z"},
+ {id:"iranintl-hmwxtwrnua8",url:"https://www.youtube.com/shorts/hMwxTWRNuA8",provider:"youtube",videoId:"hMwxTWRNuA8",title:"نقش‌ونگارهای شگفت‌انگیز روی آب‌های یخ‌زده دریای اختسک روسیه",category:"جهان",source:"ایران اینترنشنال",createdAt:"2026-12-03T00:00:00.000Z"},
+ {id:"iranintl-hzouxevyxxy",url:"https://www.youtube.com/shorts/hzouxEVyxXY",provider:"youtube",videoId:"hzouxEVyxXY",title:"جاری شدن فاضلاب در خیابان‌های چابهار",category:"ایران",source:"ایران اینترنشنال",createdAt:"2026-12-03T00:00:00.000Z"},
+ {id:"iranintl-9rv6wk00cl0",url:"https://www.youtube.com/shorts/9rv6wk00Cl0",provider:"youtube",videoId:"9rv6wk00Cl0",title:"طوفان‌های شدید در آمریکا؛ لغو صدها پرواز و قطع برق",category:"جهان",source:"ایران اینترنشنال",createdAt:"2026-12-03T00:00:00.000Z"},
+ {id:"iranintl-pk1nubk6y0i",url:"https://www.youtube.com/shorts/pk1NUbK6Y0I",provider:"youtube",videoId:"pk1NUbK6Y0I",title:"سیلاب شدید خیابان‌های شهر پیورا در پرو را فرا گرفت",category:"جهان",source:"ایران اینترنشنال",createdAt:"2026-12-03T00:00:00.000Z"}
+];
+const DEFAULT_SHORT_FEEDS=[
+ {name:"BBC Persian",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCHZk9MrT3DGWmVqdsj5y0EA"},
+ {name:"Iran International",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCat6bC0Wrqq9Bcq7EkH_yQw"},
+ {name:"BBC News",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA"},
+ {name:"Reuters",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UChqUTb7kYRX8-EiaN3XFrSQ"}
+];
+
 async function shaKey(value){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,32)}
 function videoProvider(raw){try{const u=new URL(raw);if(u.protocol!=="https:")return null;let m;if(/(^|\.)youtu\.be$|(^|\.)youtube\.com$/.test(u.hostname)){m=u.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{6,})/);const id=m?.[1]||u.searchParams.get("v");if(id)return{provider:"youtube",videoId:id}}if(/(^|\.)tiktok\.com$/.test(u.hostname)){m=u.pathname.match(/\/video\/(\d+)/);if(m)return{provider:"tiktok",videoId:m[1]}}if(/(^|\.)instagram\.com$/.test(u.hostname)){m=u.pathname.match(/\/(?:reel|reels|p)\/([\w-]+)/);if(m)return{provider:"instagram",videoId:m[1]}}if(/\.mp4$/i.test(u.pathname))return{provider:"mp4",videoId:u.href}}catch(_){}return null}
 async function analyticsRoutes(request,env,allowed){
@@ -49,8 +63,10 @@ async function analyticsRoutes(request,env,allowed){
 async function shortsRoutes(request,env,allowed){
  const url=new URL(request.url),kv=env.RADAR_NOTIFICATIONS;
  if(url.pathname==="/shorts/list"&&request.method==="GET"){
-  if(!kv)return json({error:"shorts_storage_missing"},503,allowed);
-  return json({items:(await kv.get(VIDEO_KEY,"json"))||[]},200,allowed);
+  if(!kv)return json({items:SEED_SHORTS,source:"built-in"},200,allowed);
+  let items=(await kv.get(VIDEO_KEY,"json"))||[];
+  if(!items.length){items=SEED_SHORTS;await kv.put(VIDEO_KEY,JSON.stringify(items));}
+  return json({items,source:"cloudflare-kv"},200,allowed);
  }
  if(!url.pathname.startsWith("/admin/shorts/"))return null;
  if(!kv)return json({error:"shorts_storage_missing"},503,allowed);
@@ -81,21 +97,27 @@ async function shortsRoutes(request,env,allowed){
 function xmlText(block,tag){const re=new RegExp("<"+tag+"(?:\\s[^>]*)?>([\\s\\S]*?)</"+tag+">","i"),m=block.match(re);return m?m[1].replace(/<!\[CDATA\[|\]\]>/g,"").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim():""}
 async function collectShortFeeds(env){
  const kv=env.RADAR_NOTIFICATIONS;if(!kv)return;
- const feeds=(await kv.get(FEED_KEY,"json"))||[],items=(await kv.get(VIDEO_KEY,"json"))||[],known=new Set(items.map(x=>x.url));
- for(const feed of feeds.slice(0,20)){
+ const storedFeeds=(await kv.get(FEED_KEY,"json"))||[];
+ const feedMap=new Map([...DEFAULT_SHORT_FEEDS,...storedFeeds].map(f=>[f.url,f]));
+ const feeds=[...feedMap.values()],items=(await kv.get(VIDEO_KEY,"json"))||SEED_SHORTS.slice(),known=new Set(items.map(x=>x.url));
+ for(const feed of feeds.slice(0,30)){
   try{
    const response=await fetch(feed.url,{headers:{"User-Agent":"RadarKhabar/1.0 (+public RSS reader)","Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml"},signal:AbortSignal.timeout(10000)});
    if(!response.ok)continue;const xml=await response.text();if(xml.length>1500000)continue;
-   const blocks=xml.match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)>/gi)||[];
+   const blocks=xml.match(/<(?:item|entry)(?:\\s[^>]*)?>[\\s\\S]*?<\\/(?:item|entry)>/gi)||[];
    for(const block of blocks.slice(0,60)){
-    let link=xmlText(block,"link");const href=block.match(/<link\b[^>]*href=["']([^"']+)["']/i);if(href)link=href[1];
+    let link=xmlText(block,"link");const href=block.match(/<link\\b[^>]*href=["']([^"']+)["']/i);if(href)link=href[1];
     const yt=xmlText(block,"yt:videoId");if(yt)link="https://www.youtube.com/watch?v="+yt;
+    const duration=block.match(/<media:content\\b[^>]*duration=["'](\\d+)["']/i)||block.match(/<yt:duration\\b[^>]*seconds=["'](\\d+)["']/i);
+    if(!duration||Number(duration[1])>180)continue;
     const info=videoProvider(link);if(!info||known.has(link))continue;
-    const title=xmlText(block,"title")||"ویدیوی کوتاه";items.unshift({id:crypto.randomUUID(),url:link,provider:info.provider,videoId:info.videoId,title:title.slice(0,180),category:"عمومی",source:feed.name,createdAt:new Date().toISOString()});known.add(link);
+    const title=xmlText(block,"title")||"ویدیوی کوتاه";
+    items.unshift({id:crypto.randomUUID(),url:link,provider:info.provider,videoId:info.videoId,title:title.slice(0,180),category:"عمومی",source:feed.name,createdAt:new Date().toISOString()});known.add(link);
    }
   }catch(e){console.warn("Short-video feed failed:",feed.name,e?.message||e)}
  }
  await kv.put(VIDEO_KEY,JSON.stringify(items.slice(0,250)));
+ await kv.put(FEED_KEY,JSON.stringify(feeds));
 }
 
 async function notificationRoutes(request,env,origin,allowed){
