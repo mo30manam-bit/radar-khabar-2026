@@ -20,6 +20,15 @@ FEEDS=[
  ("Vox · فرهنگ و جامعه","https://www.youtube.com/feeds/videos.xml?channel_id=UCLXo7UDZvByw2ixzpQCufnA"),
  ("Mark Rober · فناوری و سرگرمی","https://www.youtube.com/feeds/videos.xml?channel_id=UCY1kMZp36IQSyNx_9h4mpCg"),
  ("Tasty · آشپزی","https://www.youtube.com/feeds/videos.xml?channel_id=UCJFp8uSYCjXOMnkUyb3CQ3Q"),
+ ("NASA · علم و فضا","https://www.youtube.com/feeds/videos.xml?channel_id=UC_aP7p621ATY_yAa8jzatoQ"),
+ ("MrBeast · سرگرمی","https://www.youtube.com/feeds/videos.xml?channel_id=UCX6OQ3DkcsbYNE6H8uQQuVA"),
+ ("Veritasium · علم و فناوری","https://www.youtube.com/feeds/videos.xml?channel_id=UC9-y-6csu5WGm29I7JiwpnA"),
+ ("SmarterEveryDay · علم و مهندسی","https://www.youtube.com/feeds/videos.xml?channel_id=UC6107grRI4m0o2-emgoDnAA"),
+ ("Dude Perfect · ورزش و سرگرمی","https://www.youtube.com/feeds/videos.xml?channel_id=UCRijo3ddMTht_IHyNSNXpNQ"),
+ ("How Ridiculous · سرگرمی و آزمایش","https://www.youtube.com/feeds/videos.xml?channel_id=UCPD_bxCRGpmmeQcbe2kpPaA"),
+ ("The Slow Mo Guys · علم و سرگرمی","https://www.youtube.com/feeds/videos.xml?channel_id=UCUK0HBIBWgM2c4vsPhkYY4w"),
+ ("CrashCourse · آموزش","https://www.youtube.com/feeds/videos.xml?channel_id=UCX6b17PVsYBQ0ip5gyMsgpQ"),
+ ("NBA · بسکتبال","https://www.youtube.com/feeds/videos.xml?channel_id=UCWJ2lWNubArHWmf3FIHbfcQ"),
 ]
 NS={"yt":"http://www.youtube.com/xml/schemas/2015","atom":"http://www.w3.org/2005/Atom"}
 def get(url,timeout=12):
@@ -49,11 +58,11 @@ def main():
     if url in items:continue
     seconds=duration(vid)
     if seconds is None or seconds>180:continue
-    category=next((label for key,label in [("TED","آموزش"),("Kurzgesagt","علم و فضا"),("National Geographic","طبیعت"),("IGN","بازی"),("Olympics","ورزش"),("Dodo","حیوانات"),("Vox","فرهنگ"),("Mark Rober","فناوری"),("Tasty","آشپزی"),("BBC","جهان"),("Iran","ایران و جهان")] if key.lower() in source.lower()),"عمومی")
+    category=next((label for key,label in [("TED","آموزش"),("Kurzgesagt","علم و فضا"),("National Geographic","طبیعت"),("IGN","بازی"),("Olympics","ورزش"),("Dodo","حیوانات"),("Vox","فرهنگ"),("Mark Rober","فناوری"),("Tasty","آشپزی"),("NASA","علم و فضا"),("MrBeast","سرگرمی"),("Veritasium","علم و فناوری"),("SmarterEveryDay","علم و مهندسی"),("Dude Perfect","ورزش و سرگرمی"),("How Ridiculous","سرگرمی"),("Slow Mo Guys","علم و سرگرمی"),("CrashCourse","آموزش"),("NBA","ورزش"),("BBC","جهان"),("Iran","ایران و جهان")] if key.lower() in source.lower()),"عمومی")
     items[url]={"id":"yt-"+vid,"url":url,"provider":"youtube","videoId":vid,"title":title[:180],"category":category,"source":source,"duration":seconds,"createdAt":datetime.now(timezone.utc).isoformat()}
     time.sleep(.15)
   except Exception as exc:print(f"Feed skipped ({source}): {exc}")
- result=sorted(items.values(),key=lambda x:x.get("createdAt",""),reverse=True)[:250]
+ result=sorted(items.values(),key=lambda x:x.get("createdAt",""),reverse=True)[:500]
  if not result:raise SystemExit("No usable short videos found; keeping previous data.")
  OUT.parent.mkdir(parents=True,exist_ok=True)
  OUT.write_text(json.dumps({"updatedAt":datetime.now(timezone.utc).isoformat(),"items":result},ensure_ascii=False,indent=2)+"\n","utf-8")
