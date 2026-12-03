@@ -8,7 +8,7 @@ concurrency:
   group: qr-saver-android-build
   cancel-in-progress: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -59,3 +59,18 @@ jobs:
           path: qr-saver-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish latest in-app update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION_NAME=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" app/build.gradle)
+          test -n "$VERSION_NAME"
+          TAG="qc-man-v$VERSION_NAME"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/QC-Man.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RUNNER_TEMP/QC-Man.apk" --clobber
+            gh release edit "$TAG" --latest
+          else
+            gh release create "$TAG" "$RUNNER_TEMP/QC-Man.apk" --title "QC من $VERSION_NAME" --notes "نسخه قابل نصب QC من. این فایل از شاخه اختصاصی اندروید ساخته شده است." --latest
+          fi
