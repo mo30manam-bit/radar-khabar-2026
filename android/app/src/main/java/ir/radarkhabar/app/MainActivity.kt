@@ -488,6 +488,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (securityPrefs.getBoolean("enabled", false) && securityPrefs.getBoolean("lock_on_resume", false)) {
+            securityPrefs.edit().putBoolean("lock_on_resume", false).apply()
+            window.decorView.post { showSecurityLock() }
+        }
         if (pendingInstallerUri == null) {
             val savedDownloadId = getSharedPreferences("radar_app_updates", Context.MODE_PRIVATE)
                 .getLong("active_download_id", -1L)
