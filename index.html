@@ -326,7 +326,7 @@ let cinemaShows=[],cinemaPage=0,cinemaFilter="all",cinemaLoaded=false,cinemaQuer
 function cinemaCard(item,type){
  const title=esc(item.title||item.name||"بدون عنوان");
  const year=item.year||(item.premiered?String(item.premiered).slice(0,4):"");
- const genres=item.genres||((item.genres||[]).join(" · "));
+ const genres=Array.isArray(item.genres)?item.genres.join(" · "):(item.genres||"");
  const image=item.image||null;
  const href=type==="show"?(item.url||"https://www.tvmaze.com/"):"https://www.themoviedb.org/search?query="+encodeURIComponent(item.title);
  const imageHtml=image?'<img src="'+esc(image)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">':'';
