@@ -227,6 +227,9 @@ public class MainActivity extends Activity {
         TextView privacy=label("🔒  اطلاعات شما فقط روی همین گوشی نگهداری می‌شود",10,muted);
         privacy.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams privp=new LinearLayout.LayoutParams(-1,-2);privp.topMargin=24;page.addView(privacy,privp);
+        TextView versionFooter=label("نسخه فعلی این دستگاه: "+BuildConfig.VERSION_NAME,11,cyan);versionFooter.setGravity(Gravity.CENTER);LinearLayout.LayoutParams vfp=new LinearLayout.LayoutParams(-1,-2);vfp.topMargin=18;page.addView(versionFooter,vfp);
+        TextView creatorFooter=label("Created by Mostafa · Chosenone",12,ink);creatorFooter.setGravity(Gravity.CENTER);creatorFooter.setTypeface(uiBold);LinearLayout.LayoutParams cfp=new LinearLayout.LayoutParams(-1,-2);cfp.topMargin=7;page.addView(creatorFooter,cfp);
+        TextView rightsFooter=label("© All rights reserved. All rights belong to Mostafa.",10,muted);rightsFooter.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rtfp=new LinearLayout.LayoutParams(-1,-2);rtfp.topMargin=3;page.addView(rightsFooter,rtfp);
 
         search.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int st,int c,int a){}
@@ -236,6 +239,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         refresh();
     }
+    void confirmChange(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(title).setMessage(message+"\n\nاین تغییر فقط پس از تأیید نهایی تو انجام می‌شود.").setNegativeButton("انصراف",null).setPositiveButton("تأیید نهایی",(d,w)->action.run()).show();}
     void startScan(){
         if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},CAMERA_REQ);return;}
         try { IntentIntegrator i=new IntentIntegrator(this);i.setCaptureActivity(QRScanActivity.class);i.setDesiredBarcodeFormats(IntentIntegrator.ALL_CODE_TYPES);i.setPrompt("QR یا بارکد را مقابل دوربین بگیرید");i.setBeepEnabled(false);i.setOrientationLocked(false);i.initiateScan(); }
@@ -253,13 +257,13 @@ public class MainActivity extends Activity {
     String formatTitle(String f){if(f==null)return "QR";switch(f){case "QR_CODE":return "QR";case "CODE_128":return "Code 128";case "CODE_39":return "Code 39";case "EAN_13":return "EAN-13";case "EAN_8":return "EAN-8";case "UPC_A":return "UPC-A";case "UPC_E":return "UPC-E";case "ITF":return "ITF";case "CODABAR":return "Codabar";case "PDF_417":return "PDF417";case "DATA_MATRIX":return "Data Matrix";case "AZTEC":return "Aztec";default:return f;}}
     void acceptValue(String value,String format){
         if(format==null||format.trim().isEmpty())format="QR_CODE";final String f=format;
-        if(pendingRecordId!=-1){long id=pendingRecordId;String finalFormat=pendingRecordFormat==null||pendingRecordFormat.isEmpty()?f:pendingRecordFormat;if(id==-2){id=db.add(pendingRecordName,value,pendingRecordDescription,currentFolder,finalFormat);if(pendingBankTemplateId>=0){db.deleteBankTemplate(pendingBankTemplateId);pendingBankTemplateId=-1;}toast("کد با نام آماده ذخیره شد");}else{Cursor before=db.getRecord(id);String oldValue=before.moveToFirst()?before.getString(2):"";before.close();db.updateRecord(id,pendingRecordName,pendingRecordDescription,value,finalFormat,oldValue.equals(value)?"EDIT":"REPLACE");toast(oldValue.equals(value)?"اطلاعات کد ویرایش شد":"بارکد جدید جایگزین شد؛ نسخه قبلی در سوابق ماند");}saveCodeImage(id,value,finalFormat);pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";replaceId=-1;refresh();return;} if(replaceId>=0){db.replaceValue(replaceId,value,f);saveCodeImage(replaceId,value,f);replaceId=-1;refresh();toast("کد جایگزین شد و تصویر جدید ساخته شد");return;}
+        if(pendingRecordId!=-1){long id=pendingRecordId;String finalFormat=pendingRecordFormat==null||pendingRecordFormat.isEmpty()?f:pendingRecordFormat;if(id==-2){id=db.add(pendingRecordName,value,pendingRecordDescription,currentFolder,finalFormat);confirmChange(id==-2?"تأیید ثبت کد":"تأیید تغییر کد",id==-2?"کد اسکن‌شده برای «"+pendingRecordName+"» ثبت شود؟":"کد قبلی با محتوای جدید جایگزین شود؟",()->{if(id==-2){long newId=db.add(pendingRecordName,value,pendingRecordDescription,currentFolder,finalFormat);if(pendingBankTemplateId>=0){db.deleteBankTemplate(pendingBankTemplateId);pendingBankTemplateId=-1;}saveCodeImage(newId,value,finalFormat);toast("کد با نام آماده ذخیره شد");}else{Cursor before=db.getRecord(id);String oldValue=before.moveToFirst()?before.getString(2):"";before.close();db.updateRecord(id,pendingRecordName,pendingRecordDescription,value,finalFormat,oldValue.equals(value)?"EDIT":"REPLACE");saveCodeImage(id,value,finalFormat);toast(oldValue.equals(value)?"اطلاعات کد ویرایش شد":"بارکد جدید جایگزین شد؛ نسخه قبلی در سوابق ماند");}pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";refresh();});return;} if(replaceId>=0){long target=replaceId;confirmChange("تأیید جایگزینی","کد قبلی با کد اسکن‌شده جایگزین شود؟",()->{db.replaceValue(target,value,f);saveCodeImage(target,value,f);replaceId=-1;refresh();toast("کد جایگزین شد و تصویر جدید ساخته شد");});return;}
         EditText name=new EditText(this);name.setSingleLine(true);name.setHint("نام دلخواه کد");
         LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setPadding(18,14,18,14);frame.setBackground(rounded(0xff123b50,18));
         TextView heading=label("✓  کد شناسایی شد  ·  "+formatTitle(f),14,0xff8fe9e0);frame.addView(heading);name.setTextSize(14);frame.addView(name);
         TextView valueView=label(value,15,Color.WHITE);valueView.setPadding(0,10,0,10);frame.addView(valueView);
         frame.addView(label("اگر همین کد است، تأیید و ذخیره را بزن.",11,0xffc4d9e8));
-        new AlertDialog.Builder(this).setTitle("تأیید کد پیدا‌شده").setView(frame).setNegativeButton("اسکن دوباره",(d,w)->startScan()).setNeutralButton("انصراف",null).setPositiveButton("تأیید و ذخیره",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty())n=formatTitle(f)+" "+System.currentTimeMillis();long id=db.add(n,value,currentFolder,f);saveCodeImage(id,value,f);refresh();toast("کد ذخیره شد و تصویرش ساخته شد");}).show();
+        new AlertDialog.Builder(this).setTitle("تأیید کد پیدا‌شده").setView(frame).setNegativeButton("اسکن دوباره",(d,w)->startScan()).setNeutralButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty())n=formatTitle(f)+" "+System.currentTimeMillis();String finalName=n;confirmChange("تأیید نهایی ذخیره","کد شناسایی‌شده با نام «"+finalName+"» ذخیره شود؟",()->{long id=db.add(finalName,value,currentFolder,f);saveCodeImage(id,value,f);refresh();toast("کد ذخیره شد و تصویرش ساخته شد");});}).show();
     }
     void pickImage(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,10);}
     void pickFolder(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);startActivityForResult(i,11);}
@@ -454,7 +458,7 @@ public class MainActivity extends Activity {
                 Button scanItem=small("اسکن");scanItem.setTextColor(cyan);scanItem.setOnClickListener(v->scanBankTemplate(templateId,templateName));item.addView(scanItem);
                 Button manualItem=small("ورود دستی");manualItem.setOnClickListener(v->manualBankTemplate(templateId,templateName));item.addView(manualItem);
                 Button editItem=small("ویرایش عنوان");editItem.setOnClickListener(v->editBankTemplate(templateId,templateName));item.addView(editItem);
-                Button removeItem=small("×");removeItem.setTextColor(0xffff7777);removeItem.setOnClickListener(v->{new AlertDialog.Builder(this).setMessage("عنوان «"+templateName+"» از موارد آماده حذف شود؟").setNegativeButton("انصراف",null).setPositiveButton("حذف",(d,w)->{db.deleteBankTemplate(templateId);refresh();}).show();});item.addView(removeItem);
+                Button removeItem=small("×");removeItem.setTextColor(0xffff7777);removeItem.setOnClickListener(v->confirmChange("تأیید حذف عنوان","عنوان «"+templateName+"» از فهرست آماده حذف شود؟",()->{db.deleteBankTemplate(templateId);refresh();}));item.addView(removeItem);
             }
             bt.close();
             if(db.bankTemplateCount(currentFolder)==0){TextView emptyBank=label("همهٔ موارد آماده اسکن شده یا حذف شده‌اند. می‌توانی عنوان جدید اضافه کنی.",12,muted);emptyBank.setPadding(8,8,8,12);list.addView(emptyBank);}
@@ -470,13 +474,13 @@ public class MainActivity extends Activity {
             TextView nm=label("نام: "+name+"  ·  "+formatTitle(format),11,muted);nm.setPadding(0,5,0,3);card.addView(nm);if(description!=null&&!description.trim().isEmpty()){TextView ds=label("توضیحات: "+description,11,muted);ds.setPadding(0,0,0,5);card.addView(ds);}
             if(!folder.isEmpty())card.addView(label("پوشه: "+folder,11,cyan));
             LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.RIGHT);
-            Button mark=small(marked==1?"برداشتن نشان":"نشان‌دار کردن");mark.setOnClickListener(v->{db.setMarked(id,marked!=1);refresh();});actions.addView(mark);
+            Button mark=small(marked==1?"برداشتن نشان":"نشان‌دار کردن");mark.setOnClickListener(v->confirmChange("تأیید تغییر نشان",marked==1?"نشان این کد برداشته شود؟":"این کد نشان‌دار شود؟",()->{db.setMarked(id,marked!=1);refresh();}));actions.addView(mark);
             Button rename=small("تغییر نام");rename.setOnClickListener(v->renameQr(id,name));actions.addView(rename);
             if(!folder.isEmpty()){Button rf=small("تغییرنام پوشه");rf.setOnClickListener(v->renameFolder(folder));actions.addView(rf);}
             Button exportImage=small("خروجی PNG");exportImage.setOnClickListener(v->chooseQrImageExport(id,name));actions.addView(exportImage);
             Button copy=small("کپی");copy.setOnClickListener(v->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("QR",value));toast("کپی شد");});actions.addView(copy);
             Button edit=small("ویرایش کامل");edit.setOnClickListener(v->editRecord(id,name,description,value,format));actions.addView(edit); Button rep=small("جایگزینی");rep.setOnClickListener(v->editRecord(id,name,description,value,format));actions.addView(rep); Button history=small("نسخه‌ها");history.setOnClickListener(v->showJournal(id));actions.addView(history);
-            Button del=small("حذف");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("این QR حذف شود؟").setNegativeButton("انصراف",null).setPositiveButton("حذف",(d,w)->{deleteQrImage(id);db.delete(id);refresh();}).show());actions.addView(del);card.addView(actions);
+            Button del=small("حذف");del.setOnClickListener(v->confirmChange("تأیید نهایی حذف","این QR به‌طور کامل حذف شود؟",()->{deleteQrImage(id);db.delete(id);refresh();}));actions.addView(del);card.addView(actions);
             Button shareCodeFile=btn("اشتراک‌گذاری تصویر این کد  ↗",false);
             shareCodeFile.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams shareCodeParams=new LinearLayout.LayoutParams(-1,46);
@@ -485,7 +489,7 @@ public class MainActivity extends Activity {
             shareCodeFile.setOnClickListener(v->shareQrImage(id,name));
         }c.close();
     }
-    void deleteFolder(String path){new AlertDialog.Builder(this).setTitle("حذف پوشه").setMessage("پوشه «"+path.substring(path.lastIndexOf('/')+1)+"» فقط در صورتی حذف می‌شود که خالی باشد و زیرپوشه نداشته باشد. ادامه می‌دهی؟").setNegativeButton("انصراف",null).setPositiveButton("حذف", (d,w)->{int result=db.deleteEmptyFolder(path);if(result==1){if(currentFolder.equals(path))currentFolder=parentFolder(path);refresh();toast("پوشه حذف شد");}else if(result==0)toast("ابتدا QRهای داخل پوشه را جابه‌جا یا حذف کن");else toast("ابتدا زیرپوشه‌ها را حذف کن");}).show();}
+    void deleteFolder(String path){confirmChange("تأیید نهایی حذف پوشه","پوشه «"+path+"» حذف شود؟ فقط پوشه خالی و بدون زیرپوشه حذف خواهد شد.",()->{int result=db.deleteEmptyFolder(path);if(result==1){if(currentFolder.equals(path))currentFolder=parentFolder(path);refresh();toast("پوشه حذف شد");}else if(result==0)toast("ابتدا QRهای داخل پوشه را جابه‌جا یا حذف کن");else toast("ابتدا زیرپوشه‌ها را حذف کن");});}
     void scanBankTemplate(long templateId,String templateName){
         pendingRecordId=-2;pendingRecordName=templateName;pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=templateId;startScan();
     }
@@ -493,12 +497,12 @@ public class MainActivity extends Activity {
         EditText name=new EditText(this);name.setSingleLine(true);name.setHint("نام قطعه یا دستگاه");
         new AlertDialog.Builder(this).setTitle("افزودن عنوان به "+currentFolder).setView(name).setNegativeButton("انصراف",null).setPositiveButton("افزودن",(d,w)->{
             String n=name.getText().toString().trim();if(n.isEmpty()){toast("عنوان را وارد کن");return;}
-            if(db.addBankTemplate(currentFolder,n)){refresh();toast("عنوان اضافه شد");}else toast("این عنوان از قبل وجود دارد");
+            confirmChange("تأیید افزودن عنوان","عنوان «"+n+"» به فهرست "+currentFolder+" اضافه شود؟",()->{if(db.addBankTemplate(currentFolder,n)){refresh();toast("عنوان اضافه شد");}else toast("این عنوان از قبل وجود دارد");});
         }).show();
     }
     void editBankTemplate(long id,String oldName){
         EditText name=new EditText(this);name.setSingleLine(true);name.setText(oldName);
-        new AlertDialog.Builder(this).setTitle("ویرایش عنوان قطعه").setView(name).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty()){toast("عنوان خالی است");return;}if(db.renameBankTemplate(id,n)){refresh();toast("عنوان ویرایش شد");}else toast("عنوان تکراری است");}).show();
+        new AlertDialog.Builder(this).setTitle("ویرایش عنوان قطعه").setView(name).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty()){toast("عنوان خالی است");return;}confirmChange("تأیید ویرایش عنوان","نام «"+oldName+"» به «"+n+"» تغییر کند؟",()->{if(db.renameBankTemplate(id,n)){refresh();toast("عنوان ویرایش شد");}else toast("عنوان تکراری است");});}).show();
     }
     void manualBankTemplate(long templateId,String templateName){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(10,4,10,4);
@@ -508,17 +512,17 @@ public class MainActivity extends Activity {
         Spinner spinner=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,names);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);spinner.setAdapter(adapter);box.addView(spinner);
         new AlertDialog.Builder(this).setTitle("ورود دستی · "+templateName).setView(box).setNegativeButton("انصراف",null).setPositiveButton("ذخیره کد",(d,w)->{
             String v=value.getText().toString().trim();if(v.isEmpty()){toast("محتوای کد را وارد کن");return;}
-            String fmt=formats[spinner.getSelectedItemPosition()];long id=db.add(templateName,v,"",currentFolder,fmt);saveCodeImage(id,v,fmt);db.deleteBankTemplate(templateId);refresh();toast("کد دستی ذخیره شد");
+            String fmt=formats[spinner.getSelectedItemPosition()];confirmChange("تأیید ثبت دستی","کد واردشده برای «"+templateName+"» ثبت شود و از فهرست آماده برداشته شود؟",()->{long id=db.add(templateName,v,"",currentFolder,fmt);saveCodeImage(id,v,fmt);db.deleteBankTemplate(templateId);refresh();toast("کد دستی ذخیره شد");});
         }).show();
     }
     void createNamedBankFolder(){
         EditText suffix=new EditText(this);suffix.setSingleLine(true);suffix.setHint("مثلاً ملی، صادرات، مسکن…");
         new AlertDialog.Builder(this).setTitle("ساخت پوشه بانک").setMessage("ابتدای نام پوشه همیشه «بانک» خواهد بود.").setView(suffix).setNegativeButton("انصراف",null).setPositiveButton("ساخت پوشه",(d,w)->{
             String tail=suffix.getText().toString().trim();if(tail.isEmpty()){toast("ادامه نام را وارد کن");return;}
-            String folder="بانک "+tail;db.createBankFolder(folder);currentFolder=folder;refresh();toast("پوشه "+folder+" ساخته شد");
+            String folder="بانک "+tail;confirmChange("تأیید ساخت پوشه","پوشه «"+folder+"» همراه با فهرست قطعات آماده ساخته شود؟",()->{db.createBankFolder(folder);currentFolder=folder;refresh();toast("پوشه "+folder+" ساخته شد");});
         }).show();
     }
-    void createFolder(){EditText e=new EditText(this);e.setSingleLine(true);e.setHint("نام پوشه");new AlertDialog.Builder(this).setTitle("ساخت پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ساخت",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.addFolder(currentFolder.isEmpty()?n:currentFolder+"/"+n);refresh();}}).show();}
+    void createFolder(){EditText e=new EditText(this);e.setSingleLine(true);e.setHint("نام پوشه");new AlertDialog.Builder(this).setTitle("ساخت پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){String p=currentFolder.isEmpty()?n:currentFolder+"/"+n;confirmChange("تأیید ساخت پوشه","پوشه «"+p+"» ساخته شود؟",()->{db.addFolder(p);refresh();});}}).show();}
     void createSubFolder(){createFolder();}
     String parentFolder(String path){int i=path.lastIndexOf('/');return i<0?"":path.substring(0,i);}
     void renameQr(long id,String old){editRecord(id,old,"","","QR_CODE");}
@@ -554,10 +558,10 @@ public class MainActivity extends Activity {
     }
     void importImageForPending(Uri uri){ProgressDialog pd=new ProgressDialog(this);pd.setMessage("در حال خواندن کد از تصویر…");pd.setCancelable(false);pd.show();new AsyncTask<Void,Void,Result>(){protected Result doInBackground(Void...v){try{BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,o);}int sample=1;while(Math.max(o.outWidth/sample,o.outHeight/sample)>3000)sample*=2;Bitmap b;try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.Options x=new BitmapFactory.Options();x.inSampleSize=sample;b=BitmapFactory.decodeStream(in,null,x);}if(b==null)return null;Result[] found=decodeResultsFromImage(b);b.recycle();return found.length>0?found[0]:null;}catch(Exception e){return null;}}protected void onPostExecute(Result found){if(pd.isShowing())pd.dismiss();if(found==null){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;toast("کدی در تصویر پیدا نشد");return;}acceptValue(found.getText(),found.getBarcodeFormat().name());}}.execute();
     }
-    void renameFolder(String old){EditText e=new EditText(this);e.setSingleLine(true);e.setText(old.substring(old.lastIndexOf('/')+1));new AlertDialog.Builder(this).setTitle("تغییر نام پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.renameFolder(old,n);refresh();}}).show();}
+    void renameFolder(String old){EditText e=new EditText(this);e.setSingleLine(true);e.setText(old.substring(old.lastIndexOf('/')+1));new AlertDialog.Builder(this).setTitle("تغییر نام پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty())confirmChange("تأیید تغییر نام پوشه","نام پوشه «"+old+"» به «"+n+"» تغییر کند؟",()->{db.renameFolder(old,n);refresh();});}).show();}
     void chooseManualFormat(){String[] names={"QR","Code 128","Code 39","EAN-13","EAN-8","UPC-A","UPC-E","ITF","Codabar","PDF417","Data Matrix","Aztec"};String[] codes={"QR_CODE","CODE_128","CODE_39","EAN_13","EAN_8","UPC_A","UPC_E","ITF","CODABAR","PDF_417","DATA_MATRIX","AZTEC"};new AlertDialog.Builder(this).setTitle("نوع کد برای ساخت").setItems(names,(d,w)->manualCodeDialog(codes[w])).show();}
     void manualQrDialog(){manualCodeDialog("QR_CODE");}
-    void manualCodeDialog(String codeFormat){LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(8,4,8,4);EditText value=new EditText(this);value.setHint("متن، عدد، لینک یا شناسه برای تبدیل به QR");value.setMinLines(2);value.setGravity(Gravity.TOP|Gravity.RIGHT);box.addView(value);EditText name=new EditText(this);name.setSingleLine(true);name.setHint("توضیحات اختیاری زیر QR");box.addView(name);new AlertDialog.Builder(this).setTitle("ساخت دستی "+formatTitle(codeFormat)).setView(box).setNegativeButton("انصراف",null).setPositiveButton("ساخت و ذخیره",(d,w)->{String v=value.getText().toString().trim(),n=name.getText().toString().trim();if(v.isEmpty()){toast("محتوای کد را وارد کن");return;}if(n.isEmpty())n=formatTitle(codeFormat)+" دستی";try{long id=db.add(n,v,currentFolder,codeFormat);saveCodeImage(id,v,codeFormat);refresh();toast("کد ساخته و ذخیره شد");}catch(Exception e){toast("ساخت کد ناموفق بود؛ محتوا یا طول آن را بررسی کن");}}).show();}
+    void manualCodeDialog(String codeFormat){LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(8,4,8,4);EditText value=new EditText(this);value.setHint("متن، عدد، لینک یا شناسه برای تبدیل به QR");value.setMinLines(2);value.setGravity(Gravity.TOP|Gravity.RIGHT);box.addView(value);EditText name=new EditText(this);name.setSingleLine(true);name.setHint("توضیحات اختیاری زیر QR");box.addView(name);new AlertDialog.Builder(this).setTitle("ساخت دستی "+formatTitle(codeFormat)).setView(box).setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{String v=value.getText().toString().trim(),n=name.getText().toString().trim();if(v.isEmpty()){toast("محتوای کد را وارد کن");return;}if(n.isEmpty())n=formatTitle(codeFormat)+" دستی";String finalName=n,finalValue=v;confirmChange("تأیید نهایی ساخت کد","کد "+formatTitle(codeFormat)+" با نام «"+finalName+"» ساخته و ذخیره شود؟",()->{try{long id=db.add(finalName,finalValue,currentFolder,codeFormat);saveCodeImage(id,finalValue,codeFormat);refresh();toast("کد ساخته و ذخیره شد");}catch(Exception e){toast("ساخت کد ناموفق بود؛ محتوا یا طول آن را بررسی کن");}});}).show();}
     String journalDate(long millis){try{return new java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm:ss",java.util.Locale.getDefault()).format(new java.util.Date(millis));}catch(Exception e){return String.valueOf(millis);}}
     void showJournal(long qrId){
         Cursor c=db.history(qrId);if(c.getCount()==0){c.close();new AlertDialog.Builder(this).setTitle("ژورنال").setMessage("هنوز تغییری ثبت نشده است.\nتغییرات بعدی به‌صورت خودکار اینجا ذخیره می‌شوند.").setPositiveButton("باشه",null).show();return;}
