@@ -190,6 +190,8 @@ html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}htm
 const $=id=>document.getElementById(id);
 let allItems=[];
 let memorialData=null;
+let leadRotationTimer=null;
+let leadRotationIndex=0;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function niceDate(value){if(!value)return "زمان نامشخص";const d=new Date(value);if(Number.isNaN(d.getTime()))return String(value);return new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(d)}
 function meta(n){return '<div class="card-meta"><span class="source-name">'+esc(n.source||"منبع نامشخص")+'</span><span class="category-pill">'+esc(n.category||"خبر")+'</span><span>'+esc(niceDate(n.date))+'</span></div>'}
@@ -237,8 +239,27 @@ function showView(id){
  }
  try{window.scrollTo({top:0,left:0,behavior:"auto"});}catch(_){}
 }
+function renderSelectedLead(lead){
+const hero=$("hero");if(!hero||!lead)return;
+hero.classList.toggle("has-photo",!!lead.image_url);
+hero.style.backgroundImage=lead.image_url?'linear-gradient(0deg,#101820e8,#10182055),url("'+esc(lead.image_url)+'")':"";
+hero.innerHTML='<div class="eyebrow">تیترهای منتخب رادار خبر</div><h1>'+esc(lead.title)+'</h1><p>'+esc(lead.summary||"برای مطالعه جزئیات و متن کامل، گزارش را در منبع اصلی دنبال کنید.")+'</p><div class="hero-meta"><span>'+esc(lead.source)+'</span><span>•</span><span>'+esc(niceDate(lead.date))+'</span></div><a class="hero-link" href="'+esc(lead.url)+'" target="_blank" rel="noopener noreferrer">مطالعه گزارش اصلی ↗</a>';
+}
+function startLeadRotation(){
+if(leadRotationTimer)clearInterval(leadRotationTimer);
+const candidates=allItems.slice(0,10);
+leadRotationIndex=0;
+if(!candidates.length)return;
+renderSelectedLead(candidates[0]);
+if(candidates.length>1){
+leadRotationTimer=setInterval(()=>{
+leadRotationIndex=(leadRotationIndex+1)%candidates.length;
+renderSelectedLead(candidates[leadRotationIndex]);
+},15000);
+}
+}
 function renderAll(){const amin=sourceItems("امین فردین | پشت پرده"),yashar=sourceItems("یاشار | WAR ROOM"),iran=sourceItems("ایران اینترنشنال");const dateText=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(new Date());$("edition-date").textContent=dateText;$("last-update").textContent="به‌روزرسانی: "+niceDate(window.radarUpdated);$("total-count").textContent=allItems.length.toLocaleString("fa-IR");$("source-count").textContent=String(window.radarSuccess??"—").toLocaleString("fa-IR");$("source-total").textContent=String(window.radarSources??"—").toLocaleString("fa-IR");
-const lead=allItems[0];if(lead){$("hero").classList.toggle("has-photo",!!lead.image_url);$("hero").style.backgroundImage=lead.image_url?'linear-gradient(0deg,#101820e8,#10182055),url("'+esc(lead.image_url)+'")':"";$("hero").innerHTML='<div class="eyebrow">تیتر منتخب رادار خبر</div><h1>'+esc(lead.title)+'</h1><p>'+esc(lead.summary||"برای مطالعه جزئیات و متن کامل، گزارش را در منبع اصلی دنبال کنید.")+'</p><div class="hero-meta"><span>'+esc(lead.source)+'</span><span>•</span><span>'+esc(niceDate(lead.date))+'</span></div><a class="hero-link" href="'+esc(lead.url)+'" target="_blank" rel="noopener noreferrer">مطالعه گزارش اصلی ↗</a>'}
+startLeadRotation();
 const side=allItems.slice(1,6);$("front-side").innerHTML=side.length?side.map(n=>'<div class="side-item">'+(n.image_url?'<img class="side-thumb" src="'+esc(n.image_url)+'" alt="" loading="lazy">':"")+'<div class="meta">'+esc(n.source)+' · '+esc(niceDate(n.date))+'</div><h3><a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a></h3></div>').join(""):'<div class="empty">خبر دیگری موجود نیست.</div>';
 const tick=allItems.slice(0,8).map(n=>'<a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a>').join('　 •　 ');$("ticker-text").innerHTML=tick||"هنوز خبری دریافت نشده است.";
 miniList("priority-amin",amin);miniList("priority-yashar",yashar);miniList("priority-iranintl",iran);
