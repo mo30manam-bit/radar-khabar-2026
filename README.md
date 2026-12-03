@@ -18,3 +18,16 @@ Entertainment, animation, anime, sports, and gaming sources include Variety, Dea
 
 ## Editorial note
 A story appearing in the dashboard is not independently verified. Always open the original source and compare coverage across outlets. RSS availability, publisher terms, and feed structures can change. This project cannot guarantee coverage of every article from every media organization.
+
+## Short videos
+- The Shorts page embeds public YouTube Shorts from the original publishers; the site does not rehost or copy their video files.
+- Current catalogue: `data/shorts.json`
+- Automatic collector: `scripts/collect_shorts.py`
+- Refresh schedule: every 3 hours through `.github/workflows/update-shorts.yml`
+- Only publicly accessible videos whose duration can be checked and is at most 180 seconds are added automatically. Publisher embedding and regional restrictions still apply.
+- Users can search the catalogue in the Shorts page; owners can also add approved video links through its admin panel.
+
+## Android app
+- Android project sources are under `android/`.
+- Latest signed APK: [GitHub Releases](https://github.com/mo30manam-bit/radar-khabar-2026/releases/latest/download/app-release.apk)
+- Version manifest: `app-version.json`
