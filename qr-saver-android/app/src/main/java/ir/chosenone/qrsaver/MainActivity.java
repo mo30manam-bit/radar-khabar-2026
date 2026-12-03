@@ -458,13 +458,14 @@ public class MainActivity extends Activity {
             if(n.isEmpty()){toast("نام کد را وارد کن");return;}if(val.isEmpty()){toast("محتوای کد را وارد کن یا از دوربین/گالری بگیر");return;}
             try{if(id<0){long newId=db.add(n,val,desc,currentFolder,fmt);saveCodeImage(newId,val,fmt);}else{db.updateRecord(id,n,desc,val,fmt);saveCodeImage(id,val,fmt);}dialog.dismiss();refresh();toast("کد و نوع آن ذخیره شد");}catch(Exception e){toast("ذخیره انجام نشد: "+e.getMessage());}
         }));
+        dialog.setButton(AlertDialog.BUTTON_POSITIVE,"اسکن با دوربین",(d,w)->{});
+        dialog.setButton(AlertDialog.BUTTON_NEGATIVE,"انتخاب از گالری",(d,w)->{});
+        dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String n=name.getText().toString().trim();if(n.isEmpty()){toast("ابتدا نام کد را وارد کن");return;}
             pendingRecordId=id<0?-2:id;pendingRecordName=n;pendingRecordDescription=description.getText().toString().trim();pendingRecordFormat=formats[formatSpinner.getSelectedItemPosition()];
             dialog.dismiss();startScan();
         });
-        dialog.setButton(AlertDialog.BUTTON_NEGATIVE,"انتخاب از گالری",(d,w)->{});
-        dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{
             String n=name.getText().toString().trim();if(n.isEmpty()){toast("ابتدا نام کد را وارد کن");return;}
             pendingRecordId=id<0?-2:id;pendingRecordName=n;pendingRecordDescription=description.getText().toString().trim();pendingRecordFormat=formats[formatSpinner.getSelectedItemPosition()];
