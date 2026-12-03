@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
             LuminanceSource src=(pass==1||pass==3)?luminance.invert():luminance;
             Binarizer bin=(pass<2)?new HybridBinarizer(src):new GlobalHistogramBinarizer(src);
             try{MultiFormatReader reader=new MultiFormatReader();reader.setHints(hints);return reader.decodeWithState(new BinaryBitmap(bin));}
-            catch(NotFoundException e){}catch(ChecksumException e){}catch(FormatException e){}
+            catch(NotFoundException e){}
         }
         return null;
     }
