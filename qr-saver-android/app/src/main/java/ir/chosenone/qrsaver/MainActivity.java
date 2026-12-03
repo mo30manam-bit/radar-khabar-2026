@@ -3,6 +3,7 @@ package ir.chosenone.qrsaver;
 import android.app.*;
 import android.os.*;
 import android.content.*;
+import android.content.pm.PackageManager;
 import android.database.*;
 import android.database.sqlite.*;
 import android.graphics.*;
@@ -22,39 +23,43 @@ import com.google.zxing.integration.android.IntentResult;
 
 public class MainActivity extends Activity {
     DB db; LinearLayout list; EditText search; long replaceId=-1;
-    final int bg=0xff101827, panel=0xff1d2a3d, ink=0xffedf3fb, muted=0xff9aabc0, blue=0xff68a8ff;
+    final int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2;
+    static final int CAMERA_REQ=77;
 
-    @Override public void onCreate(Bundle b) {
-        super.onCreate(b);
-        db=new DB(this);
-        build();
-    }
+    @Override public void onCreate(Bundle b) { super.onCreate(b); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); build(); }
     GradientDrawable rounded(int color,int r){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(r);return d;}
-    TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.RIGHT);return t;}
-    Button btn(String s){Button b=new Button(this);b.setText(s);b.setTextColor(ink);b.setTextSize(14);b.setAllCaps(false);b.setBackground(rounded(panel,22));return b;}
+    TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.RIGHT);t.setTextDirection(View.TEXT_DIRECTION_RTL);return t;}
+    Button btn(String s, boolean primary){Button b=new Button(this);b.setText(s);b.setTextColor(primary?0xff061525:ink);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(null,1);b.setPadding(12,8,12,8);b.setBackground(rounded(primary?blue:panel2,18));return b;}
     void build(){
-        LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setPadding(18,20,18,16);page.setBackgroundColor(bg);
-        TextView title=label("کیوآر من",28,ink);title.setTypeface(null,1);page.addView(title);
-        page.addView(label("آرشیو شخصی کدهای QR • ذخیره روی همین گوشی",13,muted));
-        Button scan=btn("＋  اسکن QR با دوربین");scan.setOnClickListener(v->startScan());page.addView(scan);
-        Button image=btn("▧  خواندن QR از تصویر");image.setOnClickListener(v->pickImage());page.addView(image);
-        Button folder=btn("▤  واردکردن پوشه تصاویر");folder.setOnClickListener(v->pickFolder());page.addView(folder);
-        search=new EditText(this);search.setSingleLine(true);search.setTextColor(ink);search.setHintTextColor(muted);search.setHint("جست‌وجو در نام، محتوا یا پوشه");search.setPadding(14,8,14,8);search.setBackground(rounded(panel,16));page.addView(search);
-        ScrollView scroll=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(1);list.setPadding(0,14,0,0);scroll.addView(list);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        ScrollView root=new ScrollView(this);root.setFillViewport(true);root.setBackgroundColor(bg);
+        LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setPadding(18,18,18,24);root.addView(page);
+        LinearLayout hero=new LinearLayout(this);hero.setOrientation(1);hero.setGravity(Gravity.CENTER);hero.setPadding(18,20,18,22);hero.setBackground(rounded(panel,26));
+        TextView mark=label("▦",48,blue);mark.setGravity(Gravity.CENTER);mark.setTypeface(null,1);hero.addView(mark);
+        TextView title=label("کیوآر من",27,ink);title.setGravity(Gravity.CENTER);title.setTypeface(null,1);hero.addView(title);
+        TextView sub=label("آرشیو هوشمند کدهای QR",13,muted);sub.setGravity(Gravity.CENTER);hero.addView(sub);page.addView(hero);
+        TextView actionsTitle=label("افزودن کد جدید",17,ink);actionsTitle.setTypeface(null,1);LinearLayout.LayoutParams mt=new LinearLayout.LayoutParams(-1,-2);mt.topMargin=20;mt.bottomMargin=10;page.addView(actionsTitle,mt);
+        Button scan=btn("  اسکن QR با دوربین  ",true);scan.setOnClickListener(v->startScan());page.addView(scan,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout row=new LinearLayout(this);row.setOrientation(0);row.setPadding(0,8,0,0);
+        Button image=btn("از تصویر",false);image.setOnClickListener(v->pickImage());row.addView(image,new LinearLayout.LayoutParams(0,-2,1));
+        Space gap=new Space(this);row.addView(gap,new LinearLayout.LayoutParams(10,1));
+        Button folder=btn("از پوشه",false);folder.setOnClickListener(v->pickFolder());row.addView(folder,new LinearLayout.LayoutParams(0,-2,1));page.addView(row);
+        TextView savedTitle=label("کدهای ذخیره‌شده",18,ink);savedTitle.setTypeface(null,1);LinearLayout.LayoutParams st=new LinearLayout.LayoutParams(-1,-2);st.topMargin=24;st.bottomMargin=10;page.addView(savedTitle,st);
+        search=new EditText(this);search.setSingleLine(true);search.setTextColor(ink);search.setHintTextColor(muted);search.setHint("جست‌وجو در نام، محتوا یا پوشه");search.setTextSize(14);search.setPadding(16,12,16,12);search.setBackground(rounded(panel,16));page.addView(search,new LinearLayout.LayoutParams(-1,-2));
+        list=new LinearLayout(this);list.setOrientation(1);list.setPadding(0,14,0,0);page.addView(list,new LinearLayout.LayoutParams(-1,-2));
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh();}public void afterTextChanged(Editable e){}});
-        setContentView(page);refresh();
+        setContentView(root);refresh();
     }
     void startScan(){
-        IntentIntegrator i=new IntentIntegrator(this);i.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE);i.setPrompt("کد QR را مقابل دوربین بگیرید");i.setBeepEnabled(false);i.setOrientationLocked(false);i.initiateScan();
+        if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},CAMERA_REQ);return;}
+        try { IntentIntegrator i=new IntentIntegrator(this);i.setCaptureActivity(com.journeyapps.barcodescanner.CaptureActivity.class);i.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE);i.setPrompt("کد QR را مقابل دوربین بگیرید");i.setBeepEnabled(false);i.setOrientationLocked(false);i.initiateScan(); }
+        catch(Exception e){toast("اسکنر اجرا نشد: "+e.getMessage());}
     }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else toast("برای اسکن QR باید دسترسی دوربین را فعال کنی");}}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) { acceptValue(result.getContents()); return; }
-        if(resultCode==RESULT_OK && data!=null && data.getData()!=null) {
-            if(requestCode==10) importImage(data.getData(),"");
-            else if(requestCode==11) importTree(data.getData());
-        }
+        if(resultCode==RESULT_OK && data!=null && data.getData()!=null) { if(requestCode==10) importImage(data.getData(),""); else if(requestCode==11) importTree(data.getData()); }
     }
     void acceptValue(String value){
         if(replaceId>=0){db.replaceValue(replaceId,value);replaceId=-1;refresh();toast("QR جایگزین شد؛ نام و پوشه حفظ شدند");return;}
@@ -73,35 +78,21 @@ public class MainActivity extends Activity {
         }catch(Exception e){toast("QR قابل خواندن در تصویر پیدا نشد");}
     }
     String displayName(Uri u){String n="QR";try(Cursor c=getContentResolver().query(u,null,null,null,null)){if(c!=null&&c.moveToFirst()){int x=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(x>=0)n=c.getString(x);}}catch(Exception e){}return n;}
-    void importTree(Uri tree){
-        getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        int n=walk(tree,DocumentsContract.getTreeDocumentId(tree),"");refresh();toast(n+" تصویر QR وارد شد");
-    }
-    int walk(Uri tree,String docId,String parent){
-        int count=0;Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,docId);
-        try(Cursor c=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
-            while(c!=null&&c.moveToNext()){
-                String id=c.getString(0),name=c.getString(1),mime=c.getString(2);
-                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime))count+=walk(tree,id,parent.isEmpty()?name:parent+"/"+name);
-                else if(mime!=null&&mime.startsWith("image/")){int before=db.count();Uri u=DocumentsContract.buildDocumentUriUsingTree(tree,id);importImage(u,parent);if(db.count()>before)count++;}
-            }
-        }catch(Exception e){ }
-        return count;
-    }
+    void importTree(Uri tree){try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception e){}int n=walk(tree,DocumentsContract.getTreeDocumentId(tree),"");refresh();toast(n+" تصویر QR وارد شد");}
+    int walk(Uri tree,String docId,String parent){int count=0;Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,docId);try(Cursor c=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){while(c!=null&&c.moveToNext()){String id=c.getString(0),name=c.getString(1),mime=c.getString(2);if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime))count+=walk(tree,id,parent.isEmpty()?name:parent+"/"+name);else if(mime!=null&&mime.startsWith("image/")){int before=db.count();Uri u=DocumentsContract.buildDocumentUriUsingTree(tree,id);importImage(u,parent);if(db.count()>before)count++;}}}catch(Exception e){}return count;}
     void refresh(){
         if(list==null)return;list.removeAllViews();Cursor c=db.search(search==null?"":search.getText().toString());
-        if(c.getCount()==0)list.addView(label("هنوز کدی ذخیره نشده است.",15,muted));
+        if(c.getCount()==0){TextView empty=label("هنوز کدی ذخیره نشده است.\nبرای شروع، QR را اسکن یا از تصویر وارد کن.",14,muted);empty.setGravity(Gravity.CENTER);empty.setPadding(18,30,18,30);empty.setBackground(rounded(panel,18));list.addView(empty);}
         while(c.moveToNext()){
             long id=c.getLong(0);String name=c.getString(1),value=c.getString(2),folder=c.getString(3);
-            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(14,12,14,12);card.setBackground(rounded(panel,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=10;list.addView(card,lp);
-            TextView nm=label(name,17,ink);nm.setTypeface(null,1);card.addView(nm);
-            if(!folder.isEmpty())card.addView(label("پوشه: "+folder,12,muted));
-            TextView val=label(value,12,muted);val.setMaxLines(2);card.addView(val);
+            LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(15,14,15,12);card.setBackground(rounded(panel,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=10;list.addView(card,lp);
+            TextView nm=label("▦  "+name,17,ink);nm.setTypeface(null,1);card.addView(nm);
+            if(!folder.isEmpty())card.addView(label("پوشه: "+folder,12,cyan));
+            TextView val=label(value,12,muted);val.setMaxLines(2);val.setPadding(0,7,0,5);card.addView(val);
             LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.RIGHT);
             Button copy=small("کپی");copy.setOnClickListener(v->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("QR",value));toast("کپی شد");});actions.addView(copy);
             Button rep=small("جایگزینی");rep.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("QR جدید را اسکن کن؛ نام و پوشه قبلی حفظ می‌شوند.").setNegativeButton("انصراف",null).setPositiveButton("شروع اسکن",(d,w)->{replaceId=id;startScan();}).show());actions.addView(rep);
-            Button del=small("حذف");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("این QR حذف شود؟").setNegativeButton("انصراف",null).setPositiveButton("حذف",(d,w)->{db.delete(id);refresh();}).show());actions.addView(del);
-            card.addView(actions);
+            Button del=small("حذف");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("این QR حذف شود؟").setNegativeButton("انصراف",null).setPositiveButton("حذف",(d,w)->{db.delete(id);refresh();}).show());actions.addView(del);card.addView(actions);
         }c.close();
     }
     Button small(String s){Button b=new Button(this);b.setText(s);b.setTextSize(11);b.setTextColor(blue);b.setAllCaps(false);b.setBackgroundColor(0x00000000);return b;}
