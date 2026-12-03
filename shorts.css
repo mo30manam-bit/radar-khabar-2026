@@ -17,3 +17,36 @@
 .contact-float .bubble-icon{width:27px;height:27px;font-size:17px}
 .contact-float>span:last-child{font-size:9px;white-space:nowrap}
 @media(max-width:700px){.site-search-wrap{width:auto;order:0}.site-search-wrap.is-open{flex:1}.site-search-wrap.is-open .site-search{width:100%}.site-search{width:auto}.site-search input{min-width:0}.contact-float{right:14px;bottom:84px}}
+
+/* Instagram-style Shorts Explore grid */
+.shorts-toolbar{position:relative;z-index:1}
+.shorts-categories{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 14px;scrollbar-width:none}
+.shorts-categories::-webkit-scrollbar{display:none}
+.shorts-category{flex:0 0 auto;border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:var(--white);color:var(--ink);font:inherit;font-size:11px;cursor:pointer}
+.shorts-category.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.shorts-feed{height:auto;min-height:0;max-height:none;overflow:visible;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:transparent;border-radius:0;scroll-snap-type:none}
+.shorts-card{display:flex;min-width:0;flex-direction:column;gap:0;padding:0;border:0;background:var(--white);color:var(--ink);text-align:right;cursor:pointer;overflow:hidden}
+.shorts-thumb{position:relative;display:block;width:100%;aspect-ratio:9/14;background:#101820;overflow:hidden}
+.shorts-thumb img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .25s}
+.shorts-card:active .shorts-thumb img{transform:scale(1.04)}
+.shorts-play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:30px;text-shadow:0 2px 10px #000;opacity:.92}
+.shorts-duration{position:absolute;left:6px;bottom:6px;padding:3px 6px;border-radius:4px;background:#000b;color:#fff;font-size:9px;direction:ltr}
+.shorts-card-info{display:flex;flex-direction:column;gap:4px;padding:8px;min-height:66px}
+.shorts-card-info strong{font-size:11px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.shorts-card-info small{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shorts-thumb-placeholder{display:grid;place-items:center;width:100%;height:100%;color:#fff;font-size:36px;background:linear-gradient(145deg,#172b3b,#6b2832)}
+.shorts-load-more{grid-column:1/-1;text-align:center;padding:22px;color:var(--muted);font-size:11px}
+.shorts-empty{grid-column:1/-1;min-height:180px;color:var(--muted);background:var(--white);border-radius:10px}
+.shorts-player-modal[hidden]{display:none!important}
+.shorts-player-modal{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;gap:14px;padding:24px;background:#05070af2}
+.shorts-modal-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;width:min(78vw,520px);height:min(88vh,900px);gap:10px}
+.shorts-modal-player{width:100%;height:100%;min-height:0;display:grid;place-items:center}
+.shorts-modal-player iframe,.shorts-modal-video{width:100%;height:100%;max-width:520px;aspect-ratio:9/16;border:0;background:#000;object-fit:contain;border-radius:10px}
+.shorts-modal-caption{max-width:100%;color:#fff;font-size:12px;line-height:1.8;text-align:center}
+.shorts-modal-close,.shorts-modal-prev,.shorts-modal-next{flex:0 0 auto;width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#17212b;color:#fff;font-size:26px;cursor:pointer}
+.shorts-modal-close{position:absolute;top:18px;right:18px;font-size:30px}
+.shorts-modal-prev,.shorts-modal-next{font-size:34px}
+.shorts-modal-prev:disabled,.shorts-modal-next:disabled{opacity:.35}
+body.shorts-modal-open{overflow:hidden}
+@media(min-width:900px){.shorts-feed{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.shorts-thumb{aspect-ratio:9/13}.shorts-card{border-radius:7px}.shorts-card-info{padding:10px}}
+@media(max-width:600px){.shorts-feed{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.shorts-card-info{padding:6px;min-height:58px}.shorts-card-info strong{font-size:10px}.shorts-card-info small{font-size:8px}.shorts-player-modal{gap:4px;padding:8px}.shorts-modal-stage{width:calc(100vw - 90px);height:82vh}.shorts-modal-prev,.shorts-modal-next{width:30px;height:38px;border:0;background:transparent}.shorts-modal-close{top:8px;right:8px}.shorts-modal-player iframe,.shorts-modal-video{border-radius:5px}}
