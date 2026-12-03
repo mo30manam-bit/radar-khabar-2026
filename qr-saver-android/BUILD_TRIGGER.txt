@@ -1,0 +1,1 @@
+Trigger Android APK build on the isolated qr-saver-android branch.
