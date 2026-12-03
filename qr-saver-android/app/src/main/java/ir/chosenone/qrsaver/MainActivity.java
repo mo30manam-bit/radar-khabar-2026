@@ -187,6 +187,28 @@ public class MainActivity extends Activity {
         toolRow2.addView(account,toolHalf4);
         account.setOnClickListener(v->showProfile());
 
+        LinearLayout toolRow3=new LinearLayout(this);
+        toolRow3.setOrientation(0);
+        LinearLayout.LayoutParams tr3p=new LinearLayout.LayoutParams(-1,-2);
+        tr3p.topMargin=9;
+        tools.addView(toolRow3,tr3p);
+        Button shareApp=small("اشتراک‌گذاری برنامه");
+        shareApp.setTextColor(cyan);
+        shareApp.setGravity(Gravity.CENTER);
+        shareApp.setMaxLines(1);
+        LinearLayout.LayoutParams toolHalf5=new LinearLayout.LayoutParams(0,48,1);
+        toolHalf5.rightMargin=5;
+        toolRow3.addView(shareApp,toolHalf5);
+        shareApp.setOnClickListener(v->shareAppApk());
+        Button shareArchive=small("اشتراک‌گذاری آرشیو");
+        shareArchive.setTextColor(cyan);
+        shareArchive.setGravity(Gravity.CENTER);
+        shareArchive.setMaxLines(1);
+        LinearLayout.LayoutParams toolHalf6=new LinearLayout.LayoutParams(0,48,1);
+        toolHalf6.leftMargin=5;
+        toolRow3.addView(shareArchive,toolHalf6);
+        shareArchive.setOnClickListener(v->shareArchiveFile());
+
         LinearLayout listHead=new LinearLayout(this);listHead.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams lhp=new LinearLayout.LayoutParams(-1,-2);lhp.topMargin=24;lhp.bottomMargin=10;page.addView(listHead,lhp);
         TextView savedTitle=label("آرشیو کدهای من",18,ink);
@@ -435,6 +457,12 @@ public class MainActivity extends Activity {
             Button copy=small("کپی");copy.setOnClickListener(v->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("QR",value));toast("کپی شد");});actions.addView(copy);
             Button edit=small("ویرایش کامل");edit.setOnClickListener(v->editRecord(id,name,description,value,format));actions.addView(edit); Button rep=small("جایگزینی");rep.setOnClickListener(v->editRecord(id,name,description,value,format));actions.addView(rep); Button history=small("نسخه‌ها");history.setOnClickListener(v->showJournal(id));actions.addView(history);
             Button del=small("حذف");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("این QR حذف شود؟").setNegativeButton("انصراف",null).setPositiveButton("حذف",(d,w)->{deleteQrImage(id);db.delete(id);refresh();}).show());actions.addView(del);card.addView(actions);
+            Button shareCodeFile=btn("اشتراک‌گذاری تصویر این کد  ↗",false);
+            shareCodeFile.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams shareCodeParams=new LinearLayout.LayoutParams(-1,46);
+            shareCodeParams.topMargin=8;
+            card.addView(shareCodeFile,shareCodeParams);
+            shareCodeFile.setOnClickListener(v->shareQrImage(id,name));
         }c.close();
     }
     void deleteFolder(String path){new AlertDialog.Builder(this).setTitle("حذف پوشه").setMessage("پوشه «"+path.substring(path.lastIndexOf('/')+1)+"» فقط در صورتی حذف می‌شود که خالی باشد و زیرپوشه نداشته باشد. ادامه می‌دهی؟").setNegativeButton("انصراف",null).setPositiveButton("حذف", (d,w)->{int result=db.deleteEmptyFolder(path);if(result==1){if(currentFolder.equals(path))currentFolder=parentFolder(path);refresh();toast("پوشه حذف شد");}else if(result==0)toast("ابتدا QRهای داخل پوشه را جابه‌جا یا حذف کن");else toast("ابتدا زیرپوشه‌ها را حذف کن");}).show();}
@@ -582,6 +610,44 @@ public class MainActivity extends Activity {
     void deleteQrImage(long id){File f=qrImageFile(id);if(f.exists())f.delete();}
     void chooseQrImageExport(long id,String name){pendingImageId=id;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");String safe=name.replaceAll("[^\\p{L}\\p{N}._-]","_");i.putExtra(Intent.EXTRA_TITLE,(safe.isEmpty()?"QC-QR":safe)+".png");startActivityForResult(i,14);}
     void exportQrImage(Uri destination){if(pendingImageId<0)return;File src=qrImageFile(pendingImageId);try(InputStream in=new FileInputStream(src);OutputStream out=getContentResolver().openOutputStream(destination)){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);toast("تصویر QR با فرمت PNG ذخیره شد");}catch(Exception e){toast("خروجی تصویر ذخیره نشد");}finally{pendingImageId=-1;}}
+    void shareFile(File file,String mime,String title){
+        try{
+            if(file==null||!file.exists()||file.length()==0){toast("فایل برای اشتراک‌گذاری پیدا نشد");return;}
+            Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".fileprovider",file);
+            Intent send=new Intent(Intent.ACTION_SEND);
+            send.setType(mime);
+            send.putExtra(Intent.EXTRA_STREAM,uri);
+            send.putExtra(Intent.EXTRA_SUBJECT,title);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(send,"اشتراک‌گذاری با"));
+        }catch(Exception e){toast("اشتراک‌گذاری فایل انجام نشد: "+e.getMessage());}
+    }
+    void shareQrImage(long id,String name){
+        File source=qrImageFile(id);
+        if(!source.exists()){toast("تصویر کد موجود نیست");return;}
+        shareFile(source,"image/png",name+".png");
+    }
+    void shareAppApk(){
+        try{
+            File source=new File(getApplicationInfo().sourceDir);
+            File dir=new File(getCacheDir(),"share");
+            if(!dir.exists()&&!dir.mkdirs())throw new Exception("ساخت پوشه موقت ناموفق بود");
+            File target=new File(dir,"QC-Man-v"+BuildConfig.VERSION_NAME+".apk");
+            try(InputStream in=new FileInputStream(source);OutputStream out=new FileOutputStream(target)){
+                byte[] buffer=new byte[8192];int count;while((count=in.read(buffer))>0)out.write(buffer,0,count);
+            }
+            shareFile(target,"application/vnd.android.package-archive", "QC من نسخه "+BuildConfig.VERSION_NAME);
+        }catch(Exception e){toast("آماده‌سازی فایل نصب ناموفق بود: "+e.getMessage());}
+    }
+    void shareArchiveFile(){
+        try{
+            File dir=new File(getCacheDir(),"share");
+            if(!dir.exists()&&!dir.mkdirs())throw new Exception("ساخت پوشه موقت ناموفق بود");
+            File target=new File(dir,"QC-Man-Archive.json");
+            try(FileOutputStream out=new FileOutputStream(target)){out.write(db.exportJson().getBytes(StandardCharsets.UTF_8));out.flush();}
+            shareFile(target,"application/json","آرشیو QC من");
+        }catch(Exception e){toast("ساخت فایل آرشیو ناموفق بود: "+e.getMessage());}
+    }
     void showTemplates(){String[] a={"ذخیره آرشیو فعلی به‌عنوان قالب پیش‌فرض","ساخت مجدد از قالب پیش‌فرض","خروجی قالب برای گوشی دیگر","وارد کردن قالب از فایل"};new AlertDialog.Builder(this).setTitle("قالب پوشه و QR").setItems(a,(d,w)->{if(w==0){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putString("default_template",db.exportJson()).apply();toast("قالب پیش‌فرض ذخیره شد");}else if(w==1){String t=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("default_template","");if(t.isEmpty()){toast("هنوز قالبی ذخیره نشده");return;}try{db.importJson(t);ensureAllQrImages();refresh();toast("ساختار قالب دوباره ساخته شد");}catch(Exception e){toast("قالب ذخیره‌شده معتبر نیست");}}else if(w==2){pendingTemplate=db.exportJson();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"qr-folder-template.json");startActivityForResult(i,12);}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,13);}}).show();}
     void writeTemplate(Uri u){try(OutputStream o=getContentResolver().openOutputStream(u)){o.write(pendingTemplate.getBytes("UTF-8"));toast("فایل قالب آماده شد");}catch(Exception e){toast("ذخیره قالب ناموفق بود");}}
     void readTemplate(Uri u){try(InputStream in=getContentResolver().openInputStream(u)){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[8192];int n;while((n=in.read(z))>0)b.write(z,0,n);db.importJson(new String(b.toByteArray(),"UTF-8"));ensureAllQrImages();refresh();toast("قالب وارد شد");}catch(Exception e){toast("فایل قالب معتبر نیست");}}
