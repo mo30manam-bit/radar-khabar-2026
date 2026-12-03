@@ -41,6 +41,7 @@ jobs:
         run: |
           echo "APP_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "APP_VERSION_NAME=1.1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "APP_PUBLISHED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
       - name: Configure release signing
         env:
           RADAR_KEYSTORE_BASE64: ${{ secrets.RADAR_KEYSTORE_BASE64 }}
@@ -74,6 +75,8 @@ jobs:
           {
             "versionCode": $APP_VERSION_CODE,
             "versionName": "$APP_VERSION_NAME",
+            "publishedAt": "$APP_PUBLISHED_AT",
+            "requiredUpdateAfterHours": 24,
             "apkUrl": "https://github.com/mo30manam-bit/radar-khabar-2026/releases/latest/download/app-release.apk"
           }
           EOF
