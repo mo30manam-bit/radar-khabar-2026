@@ -137,7 +137,7 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 val host = uri.host ?: return true
-                return if (host == "mo30manam-bit.github.io") {
+                return if (host == "mo30manam-bit.github.io" || host == "radar-khabar-ai.mo30manam.workers.dev") {
                     false
                 } else {
                     startActivity(Intent(Intent.ACTION_VIEW, uri))
@@ -217,7 +217,7 @@ class MainActivity : AppCompatActivity() {
         Thread {
             var connection: HttpURLConnection? = null
             try {
-                connection = (URL("https://mo30manam-bit.github.io/radar-khabar-2026/app-version.json").openConnection() as HttpURLConnection).apply {
+                connection = (URL("https://radar-khabar-ai.mo30manam.workers.dev/site/app-version.json").openConnection() as HttpURLConnection).apply {
                     connectTimeout = 12000
                     readTimeout = 12000
                     requestMethod = "GET"
