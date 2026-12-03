@@ -1,35 +1,406 @@
-async function searchGameCatalog(query){
- const q=query.trim();if(!q){renderGameStories("");return;}
- const root=$("library-game-results");root.innerHTML='<div class="cinema-empty">در حال جست‌وجوی بازی‌ها در دانشنامه جهانی…</div>';
- try{
- const url="https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+encodeURIComponent(q+" video game plot story")+"&gsrlimit=20&prop=extracts|pageimages&exintro=1&explaintext=1&exsentences=8&pithumbsize=240&format=json&origin=*";
- const response=await fetch(url);if(!response.ok)throw Error("Wikipedia");const data=await response.json();const pages=Object.values(data.query?.pages||{});
- const matches=pages.filter(p=>p.title&&p.extract);
- root.innerHTML=matches.length?matches.map(p=>'<article class="library-card"><small>دانشنامه ویکی‌پدیا · خلاصه معرفی</small><h3>'+esc(p.title)+'</h3>'+(p.thumbnail?.source?'<img src="'+esc(p.thumbnail.source)+'" alt="" loading="lazy" style="width:100%;max-height:150px;object-fit:cover">':'')+'<p class="library-story">'+esc(p.extract)+'</p><a href="https://en.wikipedia.org/?curid='+encodeURIComponent(p.pageid)+'" target="_blank" rel="noopener noreferrer">ادامه مطالعه و منابع ↗</a></article>').join(""):'<div class="cinema-empty">نتیجه‌ای پیدا نشد. عنوان بازی را انگلیسی هم امتحان کن.</div>';
- }catch(e){root.innerHTML='<div class="cinema-empty">اتصال به دانشنامه بازی‌ها برقرار نشد؛ دوباره تلاش کن.</div>';}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101820">
+<meta name="description" content="رادار خبر؛ پایش خودکار اخبار ایران، سینما، انیمه، انیمیشن، ورزش و بازی‌های ویدیویی از منابع عمومی.">
+<title>رادار خبر | پایش مستقل ایران</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17212b;--navy:#101820;--navy2:#1b2935;--paper:#f5f3ee;--white:#fff;--muted:#75808a;--line:#e4e1da;--red:#bd3038;--gold:#bd9654;--soft:#ece9e1;--green:#34765a;--shadow:0 12px 35px #15212b12}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Vazirmatn",Tahoma,sans-serif}a{color:inherit;text-decoration:none}button,input{font:inherit}.shell{max-width:1320px;margin:auto;padding:0 26px}
+.utility{background:var(--navy);color:#d8e0e5;font-size:11px}.utility .shell{height:36px;display:flex;align-items:center;justify-content:space-between;gap:12px}.utility-right,.utility-left{display:flex;align-items:center;gap:15px}.live-dot{display:inline-block;width:7px;height:7px;background:#e05252;border-radius:50%;margin-left:6px;box-shadow:0 0 0 4px #e0525222}
+.mast{background:var(--white);border-bottom:1px solid var(--line)}.mast-inner{min-height:112px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand-wrap{display:flex;align-items:center;gap:15px}.brand-mark{width:54px;height:54px;background:var(--red);color:white;display:grid;place-items:center;font-size:27px;font-weight:900;clip-path:polygon(0 0,100% 0,100% 78%,78% 100%,0 100%)}.brand{font-size:38px;line-height:1;font-weight:900;letter-spacing:-2px}.brand span{color:var(--red)}.brand-sub{font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:8px;direction:ltr;text-align:right}.mast-note{text-align:left;color:var(--muted);font-size:11px;line-height:2}.mast-note strong{display:block;color:var(--ink);font-size:13px}
+.nav-wrap{background:var(--white);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}.nav{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{white-space:nowrap;border:0;border-bottom:3px solid transparent;background:transparent;color:#59636c;padding:15px 14px 12px;font-size:12px;cursor:pointer}.nav button:hover,.nav button.active{color:var(--red);border-bottom-color:var(--red);font-weight:800}.nav .all-btn{margin-right:auto;color:var(--red)}
+.ticker{background:#e9e5dc;border-bottom:1px solid #ddd7ca}.ticker-inner{display:flex;align-items:center;gap:14px;min-height:43px;overflow:hidden}.ticker-label{background:var(--red);color:#fff;font-size:11px;font-weight:800;padding:6px 12px;white-space:nowrap}.ticker-text{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ticker-text a:hover{color:var(--red)}
+main{padding-top:25px;padding-bottom:60px}.section-view{display:none}.section-view.active{display:block}.section-view[hidden]{display:none!important}#ai.section-view.active{display:block!important;min-height:55vh}#ai-chat.section-view.active{display:block!important;visibility:visible!important;min-height:55vh}#ai-chat .ai-shell,#ai-chat .ai-chat,#ai-chat .ai-side{visibility:visible!important}.section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:12px;margin:0 0 20px}.section-heading h2{margin:0;font-size:24px;font-weight:900}.section-heading p{margin:0;color:var(--muted);font-size:11px}
+.front-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.85fr);gap:22px}.hero{background:var(--navy);color:#fff;min-height:390px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:end;padding:34px}.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 10%,#ffffff18,transparent 36%),linear-gradient(140deg,transparent 35%,#bd303833)}.hero:after{content:"RADAR / IRAN";position:absolute;left:22px;top:20px;font-size:10px;letter-spacing:3px;color:#ffffff66;direction:ltr}.hero>*{position:relative}.eyebrow{display:flex;align-items:center;gap:8px;font-size:11px;color:#e8b7b7;font-weight:700}.eyebrow:before{content:"";width:20px;height:2px;background:var(--red)}.hero h1{font-size:clamp(25px,3.3vw,42px);line-height:1.55;margin:13px 0;font-weight:900;max-width:850px}.hero p{color:#d1d9df;font-size:13px;line-height:2;max-width:760px;margin:0 0 18px}.hero-meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:#aab7c0;font-size:10px}.hero-link{display:inline-flex;align-items:center;gap:8px;margin-top:18px;background:var(--red);color:#fff;padding:10px 16px;font-size:11px;font-weight:800;width:max-content}
+.hero{touch-action:pan-y}.hero-carousel-controls{position:absolute!important;left:24px;bottom:22px;display:flex;align-items:center;gap:10px;z-index:3}.hero-carousel-controls button{width:34px;height:34px;border:1px solid #ffffff88;border-radius:50%;background:#ffffff20;color:#fff;font-size:25px;line-height:1;cursor:pointer}.hero-carousel-controls button:active{background:#bd3038}.hero-carousel-controls span{font-size:11px;color:#ffffffd9;min-width:42px;text-align:center}.hero-swipe-hint{position:absolute!important;right:24px;bottom:27px;color:#ffffffa8;font-size:9px;pointer-events:none}@media(max-width:600px){.hero-carousel-controls{left:16px;bottom:15px}.hero-swipe-hint{right:16px;bottom:21px;font-size:8px}.hero{padding-bottom:68px}}.side-stack{background:#fff;border:1px solid var(--line);padding:17px 19px;box-shadow:var(--shadow)}.side-title{font-size:14px;font-weight:900;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:3px}.side-item{padding:13px 0;border-bottom:1px solid var(--line)}.side-item:last-child{border-bottom:0}.side-item h3{font-size:13px;line-height:1.8;margin:5px 0 7px}.side-item .meta{font-size:10px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}.stat{background:#fff;border:1px solid var(--line);padding:13px 16px;display:flex;align-items:center;justify-content:space-between}.stat small{display:block;color:var(--muted);font-size:10px}.stat strong{font-size:22px;font-weight:900}.stat-icon{width:34px;height:34px;background:var(--soft);display:grid;place-items:center;color:var(--red);font-size:17px}
+.block-title{display:flex;align-items:center;gap:12px;margin:28px 0 13px}.block-title h2{font-size:18px;margin:0;font-weight:900}.block-title:after{content:"";height:1px;background:var(--line);flex:1}.block-title a{font-size:10px;color:var(--red);font-weight:700}
+.news-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.news-card{background:#fff;border:1px solid var(--line);padding:0 0 16px;min-height:185px;display:flex;flex-direction:column;overflow:hidden;transition:transform .18s,box-shadow .18s}.news-card .card-meta,.news-card h3,.news-card p,.news-card .card-bottom{margin-left:17px;margin-right:17px}.news-card .card-meta{margin-top:13px}.news-card-media{display:block;width:100%;height:190px;object-fit:cover;background:#e8e4dc}.news-card-media-fallback{height:150px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#182b3a,#455b68 58%,#a43a40);color:#fff;font-size:13px;font-weight:800}.side-thumb{width:76px;height:58px;object-fit:cover;float:right;margin:0 0 6px 10px;background:#eee}.hero{background-size:cover;background-position:center}.hero.has-photo:before{background:linear-gradient(0deg,#101820f2 0%,#101820c9 48%,#10182033 100%)}.news-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}.card-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:10px}.source-name{color:var(--red);font-weight:800}.category-pill{background:#f1eee8;padding:2px 7px}.news-card h3{font-size:14px;line-height:1.9;margin:11px 0 8px;font-weight:800}.news-card p{font-size:11px;line-height:1.9;color:#68727b;margin:0 0 13px}.card-bottom{margin-top:auto;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:10px}.card-bottom a{color:var(--red);font-weight:800}
+.source-panels{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.source-panel{background:#fff;border:1px solid var(--line);padding:18px}.source-panel h3{font-size:14px;margin:0 0 5px}.source-panel .sub{font-size:10px;color:var(--muted);margin-bottom:10px}.source-panel .mini{border-top:1px solid var(--line);padding:10px 0;font-size:11px;line-height:1.8}.source-panel .mini a:hover{color:var(--red)}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 18px}.search{flex:1;min-width:220px;position:relative}.search input{width:100%;border:1px solid var(--line);background:#fff;padding:11px 14px;outline:none;font-size:12px}.search input:focus{border-color:var(--red)}.filter-btn{border:1px solid var(--line);background:#fff;padding:10px 14px;font-size:11px;cursor:pointer;color:#5d6871}.filter-btn.active{background:var(--navy);border-color:var(--navy);color:#fff}.results-count{font-size:11px;color:var(--muted)}
+.notice{background:#eee9df;border-right:3px solid var(--gold);padding:12px 15px;color:#5e5b54;font-size:11px;line-height:2;margin:16px 0}.home-memorial{margin:24px 0 30px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);padding:20px}.home-memorial-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:16px}.home-memorial-head h2{margin:0;font-size:21px;font-weight:900}.home-memorial-head a{color:var(--red);font-size:11px;font-weight:800;white-space:nowrap}.home-memorial-lead{font-size:11px;color:var(--muted);margin:0 0 15px;line-height:2}.home-memorial-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.home-memorial-card{background:#f5f3ee;border:1px solid var(--line);overflow:hidden}.home-memorial-photo{height:150px;background:linear-gradient(145deg,#17232d,#344653 55%,#8d3037);display:flex;align-items:center;justify-content:center;color:#fff;position:relative}.home-memorial-photo:after{content:"یادشان گرامی";position:absolute;bottom:10px;font-size:11px;color:#ffffffcc}.home-memorial-photo img{width:100%;height:100%;object-fit:cover}.home-memorial-photo .photo-mark{font-size:38px;opacity:.72}.home-memorial-info{padding:12px}.home-memorial-info h3{margin:0 0 6px;font-size:14px}.home-memorial-info p{margin:0;color:var(--muted);font-size:10px;line-height:1.9}.home-memorial-info a{display:inline-block;margin-top:8px;color:var(--red);font-size:10px;font-weight:800}@media(max-width:900px){.home-memorial-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.home-memorial{padding:14px}.home-memorial-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.home-memorial-photo{height:115px}.home-memorial-head h2{font-size:17px}}.memorial-intro{background:var(--navy);color:#fff;padding:22px 24px;margin:0 0 22px;line-height:2}.memorial-intro strong{font-size:17px}.memorial-intro p{color:#d1d9df;font-size:12px;margin:5px 0 0}.memorial-date{font-size:11px;color:var(--muted)}.memorial-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}.memorial-card{background:#fff;border:1px solid var(--line);padding:15px 16px;position:relative}.memorial-card-photo{width:100%;height:190px;object-fit:cover;display:block;margin:0 0 12px;background:#eee}.memorial-photo-credit{display:block;font-size:9px;color:var(--muted);margin:-7px 0 9px}.memorial-photo-credit a{color:var(--red)}.memorial-card:before{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:var(--red)}.memorial-card h3{margin:0 0 8px;font-size:15px}.child-mark{display:inline-flex;align-items:center;justify-content:center;margin-right:6px;color:#a98543;font-size:16px;vertical-align:middle;line-height:1}.home-memorial-info .child-mark{font-size:14px}.memorial-card p{margin:0;color:var(--muted);font-size:11px;line-height:1.9}.memorial-sources{display:flex;gap:14px;flex-wrap:wrap;font-size:11px}.memorial-sources a{color:var(--red);font-weight:700}.memorial-secondary{display:block;margin-top:6px;font-size:10px;line-height:1.7;color:#8a6a37}.memorial-secondary a{color:#8a6a37;text-decoration:underline;text-underline-offset:2px}@media(max-width:900px){.memorial-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.memorial-grid{grid-template-columns:1fr}}.empty{background:#fff;border:1px dashed var(--line);padding:25px;text-align:center;color:var(--muted);font-size:12px;grid-column:1/-1}
+footer{background:var(--navy);color:#c3ccd2;padding:30px 0}footer .foot{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}footer strong{font-size:18px;color:#fff}footer p{font-size:10px;line-height:2;color:#9eabb4;margin:6px 0 0}.foot-links{display:flex;gap:14px;flex-wrap:wrap;font-size:11px}.foot-links a:hover{color:#fff}
+@media(max-width:900px){.front-grid{grid-template-columns:1fr}.side-stack{display:grid;grid-template-columns:repeat(2,1fr);gap:0 18px}.side-title{grid-column:1/-1}.news-grid{grid-template-columns:repeat(2,1fr)}.source-panels{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.shell{padding:0 14px}.utility .shell{font-size:9px}.mast-inner{min-height:88px}.brand{font-size:31px}.brand-mark{width:43px;height:43px;font-size:22px}.mast-note{display:none}.nav button{padding:13px 11px 10px;font-size:11px}.hero{min-height:350px;padding:24px 20px}.hero h1{font-size:25px}.side-stack{display:block}.news-grid{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:10px}.stat strong{font-size:19px}.section-heading h2{font-size:20px}.section-heading p{display:none}}
+
+.site-search{display:flex;align-items:center;gap:7px;width:min(310px,32vw)}.site-search input{width:100%;border:1px solid var(--line);background:#f8f7f4;padding:10px 12px;font-size:12px;outline:none}.site-search input:focus{border-color:var(--red)}.search-pop{position:absolute;top:calc(100% + 8px);right:0;width:min(460px,90vw);background:#fff;border:1px solid var(--line);box-shadow:0 15px 40px #10182025;z-index:50;max-height:65vh;overflow:auto}.site-search-wrap{position:relative}.search-pop a{display:block;padding:11px 14px;border-bottom:1px solid var(--line);font-size:12px;line-height:1.8}.search-pop a:hover{background:#f5f3ee;color:var(--red)}.search-pop small{display:block;color:var(--muted);font-size:10px}.contact-panel{max-width:760px;margin:0 auto;background:#fff;border:1px solid var(--line);padding:24px;box-shadow:var(--shadow)}.contact-panel h3{margin:0 0 10px}.contact-panel p{font-size:12px;line-height:2;color:#64707a}.contact-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.contact-fields input,.contact-fields textarea{width:100%;border:1px solid var(--line);padding:12px;font:inherit;font-size:12px}.contact-fields .password-wrap{position:relative;min-width:0}.contact-fields .password-wrap input{padding-left:48px}.contact-fields .password-toggle{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:38px;height:36px;padding:0;border:0;background:transparent;color:var(--navy);font-size:19px;cursor:pointer;grid-column:auto}.contact-fields .password-toggle:focus-visible{outline:2px solid var(--gold);border-radius:6px}.contact-fields textarea{grid-column:1/-1;min-height:150px;resize:vertical}.contact-fields button{grid-column:1/-1;background:var(--navy);color:#fff;border:0;padding:12px;cursor:pointer}@media(max-width:700px){.mast-inner{flex-wrap:wrap;padding-top:12px;padding-bottom:12px}.site-search{width:100%;order:3}.contact-fields{grid-template-columns:1fr}}
+
+.market-board{margin:0 0 22px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);padding:15px 17px}.market-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.market-head strong{font-size:14px;font-weight:900}.market-head span{font-size:10px;color:var(--muted)}.market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.market-item{border:1px solid var(--line);background:#faf9f6;padding:12px;min-width:0}.market-item-top{display:flex;justify-content:space-between;align-items:center;gap:5px;color:#69747c;font-size:10px}.market-symbol{font-size:9px;color:#9a8b73;direction:ltr}.market-price{display:block;font-size:clamp(15px,2vw,21px);font-weight:900;white-space:nowrap;margin:8px 0 4px;direction:rtl;font-variant-numeric:tabular-nums}.market-foot{display:flex;justify-content:space-between;gap:5px;font-size:9px;color:var(--muted)}.market-change.up{color:#26764e}.market-change.down{color:#bd3038}.market-change.flat{color:#7a8389}.market-source{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:11px;padding-top:9px;border-top:1px solid var(--line);font-size:9px;color:var(--muted)}.market-source a{color:var(--red);font-weight:700}.market-error{font-size:11px;color:#a33;padding:8px 0}@media(max-width:700px){.market-board{padding:12px}.market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.market-item{padding:10px}.market-price{font-size:17px}.market-head{align-items:flex-start;flex-direction:column;gap:3px}}
+
+.weather-toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);padding:14px 16px;margin-bottom:14px}.weather-toolbar strong{font-size:14px}.weather-toolbar p{margin:4px 0 0;font-size:10px;color:var(--muted)}.weather-toolbar input{width:min(310px,100%);border:1px solid var(--line);padding:10px 12px;font:inherit;font-size:12px;background:#faf9f6;outline:none}.weather-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.weather-card{background:#fff;border:1px solid var(--line);padding:14px;min-width:0}.weather-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-bottom:9px}.weather-card-head h3{margin:0;font-size:14px}.weather-card-head span{font-size:10px;color:var(--muted)}.weather-now{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0}.weather-condition{font-size:12px;color:#59656e}.weather-temp{font-size:27px;font-weight:900;white-space:nowrap;direction:ltr}.weather-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.weather-metric{background:#f5f3ee;padding:8px 6px;text-align:center}.weather-metric strong{display:block;font-size:13px}.weather-metric small{font-size:9px;color:var(--muted)}.weather-card details{margin-top:11px;border-top:1px solid var(--line);padding-top:9px}.weather-card summary{cursor:pointer;color:var(--red);font-size:11px;font-weight:800}.weather-hours{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:10px}.weather-hour{background:#f7f6f2;padding:7px 3px;text-align:center}.weather-hour strong{display:block;font-size:12px}.weather-hour small{display:block;color:var(--muted);font-size:9px;line-height:1.7}.weather-credit{font-size:10px;color:var(--muted);margin-top:16px}.weather-credit a{color:var(--red);font-weight:700}@media(max-width:900px){.weather-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.weather-grid{grid-template-columns:1fr}.weather-card{padding:12px}.weather-hours{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Radar AI assistant */
+.radar-assistant-privacy{background:var(--white);border:1px solid var(--line);border-right:3px solid var(--green);padding:10px 12px;font-size:11px;line-height:1.9;margin-bottom:12px}.radar-assistant-panel{background:var(--white);border:1px solid var(--line);box-shadow:var(--shadow);padding:14px;max-width:100%;min-width:0}.radar-assistant-messages{height:min(58vh,520px);min-height:300px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);background:var(--paper);padding:14px;display:flex;flex-direction:column;gap:12px}.radar-assistant-message{max-width:92%;padding:11px 13px;font-size:13px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:12px}.radar-assistant-message.user{align-self:flex-start;background:#e9e5dc;color:#17212b}.radar-assistant-message.assistant{align-self:flex-end;background:#172b3a;color:#fff}.radar-assistant-form{display:flex;gap:8px;margin-top:10px;align-items:stretch}.radar-assistant-form textarea{flex:1;min-width:0;min-height:54px;max-height:150px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:11px;font:inherit;font-size:13px;background:var(--white);color:var(--ink)}.radar-assistant-form button{flex:0 0 auto;border:0;border-radius:8px;background:var(--red);color:#fff;padding:0 22px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}.radar-assistant-form button:disabled{opacity:.55;cursor:wait}.radar-assistant-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px;font-size:11px;color:var(--muted)}.radar-assistant-footer button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:7px;padding:6px 10px;font:inherit;cursor:pointer}@media(max-width:600px){.radar-assistant-panel{padding:9px}.radar-assistant-messages{height:55vh;min-height:260px;padding:10px}.radar-assistant-form button{padding:0 14px}.radar-assistant-message{max-width:96%}}
+
+/* Explicit mobile-safe visibility for the Radar assistant composer */
+#ai-chat #ai-form{display:flex!important;visibility:visible!important;position:relative!important;width:100%!important;min-height:58px!important;gap:8px!important;align-items:stretch!important;margin-top:12px!important;opacity:1!important}
+#ai-chat #ai-question{display:block!important;visibility:visible!important;flex:1 1 180px!important;width:100%!important;min-width:0!important;min-height:58px!important;height:58px!important;max-height:160px!important;opacity:1!important;color:var(--ink)!important;background:var(--white)!important;border:1px solid var(--line)!important;border-radius:9px!important;padding:12px!important;font:inherit!important;font-size:14px!important;resize:vertical!important;z-index:2!important}
+#ai-chat #ai-question::placeholder{color:var(--muted)!important;opacity:1!important}
+#ai-chat #ai-send{display:block!important;visibility:visible!important;flex:0 0 auto!important;min-width:66px!important;min-height:58px!important;opacity:1!important;z-index:2!important}
+@media(max-width:600px){#ai-chat #ai-form{display:flex!important;flex-wrap:nowrap!important}#ai-chat #ai-question{flex:1 1 auto!important;min-width:0!important}#ai-chat #ai-send{min-width:62px!important;padding:0 12px!important}}
+ 
+/* Mobile chat usability: keep the composer reachable and let the page scroll */
+@media(max-width:700px){
+ #ai-chat{padding-bottom:env(safe-area-inset-bottom,0px)!important}
+ #ai-chat .radar-assistant-panel{display:flex!important;flex-direction:column!important;min-height:0!important;padding-bottom:8px!important}
+ #ai-chat .radar-assistant-messages{height:34vh!important;max-height:300px!important;min-height:170px!important;overflow-y:auto!important;overscroll-behavior:auto!important;touch-action:pan-y!important}
+ #ai-chat #ai-form{position:sticky!important;bottom:0!important;z-index:50!important;background:var(--white)!important;padding:9px 0!important;margin-top:8px!important;box-shadow:0 -5px 12px #00000012!important}
+ #ai-chat .radar-assistant-footer{padding-bottom:env(safe-area-inset-bottom,0px)!important}
+ main{overflow:visible!important}
 }
+
+/* Light / dark theme */
+:root{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark;--ink:#e7edf1;--navy:#080f15;--navy2:#15232e;--paper:#101820;--white:#1b2935;--muted:#a6b2bb;--line:#344451;--red:#e05a62;--gold:#c9a66a;--soft:#293946;--green:#68a98a;--shadow:0 12px 35px #00000045}
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;border:2px solid var(--gold);border-radius:999px;background:var(--navy);color:#fff;padding:6px 15px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;box-shadow:0 2px 9px #0002;position:relative;z-index:2;touch-action:manipulation}.theme-toggle:focus-visible{outline:3px solid var(--red);outline-offset:3px}.theme-toggle .theme-icon{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid currentColor;border-radius:50%;font-size:14px;line-height:1}.utility .shell{min-height:48px;height:auto;padding-top:5px;padding-bottom:5px;flex-wrap:wrap}.utility-left{flex-wrap:wrap;justify-content:flex-end;gap:8px}.utility{position:relative;z-index:21}
+.theme-toggle:hover{border-color:var(--gold);color:var(--gold)}
+.settings-panel{max-width:780px;margin:0 auto;background:var(--white);border:1px solid var(--line);padding:22px;box-shadow:var(--shadow)}.settings-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 0;border-bottom:1px solid var(--line)}.settings-row strong{font-size:15px}.settings-row p,.settings-note{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.9}.settings-row select{min-width:155px;max-width:48%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px}.settings-note{padding-top:12px}
+.theme-icon{font-size:15px;line-height:1}
+html[data-theme="dark"] .ticker{background:#1b2935;border-color:var(--line)}
+html[data-theme="dark"] .ticker-text,html[data-theme="dark"] .nav button{color:#c4cdd3}
+html[data-theme="dark"] .nav button:hover,html[data-theme="dark"] .nav button.active{color:#ff858b}
+html[data-theme="dark"] .news-card p,html[data-theme="dark"] .section-heading p,html[data-theme="dark"] .weather-condition{color:#b4c0c8}
+html[data-theme="dark"] .category-pill,html[data-theme="dark"] .filter-btn,html[data-theme="dark"] .site-search input,html[data-theme="dark"] .weather-toolbar input,html[data-theme="dark"] .contact-fields input,html[data-theme="dark"] .contact-fields textarea{background:#243541;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .search-pop,html[data-theme="dark"] .search-pop a{background:#1b2935;color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .search-pop a:hover,html[data-theme="dark"] .home-memorial-card,html[data-theme="dark"] .market-item,html[data-theme="dark"] .weather-metric,html[data-theme="dark"] .weather-hour{background:#243541}
+html[data-theme="dark"] .notice{background:#302e29;color:#e2d7c3}
+html[data-theme="dark"] .ai-messages{background:#111c25}
+html[data-theme="dark"] .ai-bubble.user{background:#33434f;color:#f0f3f5}
+html[data-theme="dark"] .ai-privacy{background:#20372f;color:#d9eee3}
+html[data-theme="dark"] .memorial-card-photo,html[data-theme="dark"] .news-card-media,html[data-theme="dark"] .side-thumb{background:#263743}
+html[data-theme="dark"] .home-memorial-photo{background:linear-gradient(145deg,#0d1820,#263c4b 55%,#7d3037)}
+html[data-theme="dark"] .market-change.up{color:#73c99a}
+html[data-theme="dark"] .market-change.down{color:#ff858b}
+html[data-theme="dark"] .weather-toolbar,html[data-theme="dark"] .weather-card,html[data-theme="dark"] .contact-panel,html[data-theme="dark"] .ai-chat,html[data-theme="dark"] .ai-side,html[data-theme="dark"] .market-board,html[data-theme="dark"] .home-memorial,html[data-theme="dark"] .side-stack,html[data-theme="dark"] .source-panel,html[data-theme="dark"] .stat,html[data-theme="dark"] .news-card,html[data-theme="dark"] .memorial-card,html[data-theme="dark"] .empty{background:var(--white);color:var(--ink);border-color:var(--line)}
+
+/* Radar refresh: floating private contact, mobile shortcuts, saved stories */
+.contact-float{position:fixed;right:22px;bottom:22px;z-index:80;border:0;border-radius:999px;background:var(--red);color:#fff;padding:13px 18px;display:flex;align-items:center;gap:9px;font:inherit;font-size:12px;font-weight:900;box-shadow:0 10px 28px #10182038;cursor:pointer}
+.contact-float .bubble-icon{width:30px;height:30px;border-radius:50%;background:#ffffff24;display:grid;place-items:center;font-size:18px}
+.mobile-dock{display:none}.news-card{position:relative}.save-story{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;border:2px solid #b77916;background:#fff7e6;color:#62400b;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px #00000012}.save-story.saved{background:#fff0ef;color:#a51f2b;border-color:#c83a46}.save-story:focus-visible{outline:3px solid #247eb3;outline-offset:2px}html[data-theme="dark"] .save-story{background:#3a321f;color:#ffe0a0;border-color:#b98b3e}html[data-theme="dark"] .save-story.saved{background:#492b30;color:#ffb6bb;border-color:#d45a64}
+.news-card .card-bottom{gap:7px;flex-wrap:wrap}.news-card .card-bottom>span{margin-left:auto}
+@media(max-width:700px){body{padding-bottom:72px}.contact-float{right:14px;bottom:84px;padding:10px 13px}.mobile-dock{position:fixed;z-index:70;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #10182012}.mobile-dock button{border:0;background:transparent;color:#65717a;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;font:inherit;font-size:10px}.mobile-dock button strong{font-size:18px;line-height:1}.mobile-dock button:active,.mobile-dock button.active{color:var(--red);font-weight:900}}
+html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}html[data-theme="dark"] .save-story{background:#263743;color:#e7edf1;border-color:#40515c}html[data-theme="dark"] .save-story.saved{background:#492b30;color:#ffb6bb}
+
+/* Radar digital library */
+.library-tabs{display:flex;gap:8px;margin:0 0 16px}.library-tabs button,.library-search button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 16px;font:inherit;font-size:11px;cursor:pointer}.library-tabs button.active,.library-search button{background:var(--navy);color:#fff;border-color:var(--navy)}.library-search{display:flex;gap:8px;margin:0 0 12px}.library-search input{flex:1;min-width:0;border:1px solid var(--line);background:#fff;padding:12px 14px;font:inherit;font-size:12px}.library-note{background:#eee9df;border-right:3px solid var(--gold);padding:11px 14px;font-size:10px;line-height:2;margin:0 0 16px}.library-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.library-card{background:#fff;border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:8px}.library-card h3{font-size:13px;line-height:1.8;margin:0}.library-card p{font-size:10px;line-height:2;color:#65717a;margin:0}.library-card small{font-size:9px;color:var(--muted)}.library-card a{display:block;margin-top:auto;text-align:center;background:var(--red);color:#fff;padding:8px;font-size:10px;font-weight:800}.library-story{white-space:pre-line}@media(max-width:900px){.library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.library-grid{grid-template-columns:1fr}.library-search{flex-wrap:wrap}.library-search input{flex-basis:100%}.library-search button{width:100%}.library-tabs button{flex:1}}
+/* Radar cinema library */
+.cinema-intro{display:flex;flex-direction:column;gap:5px;background:linear-gradient(120deg,#101820,#263b4b);color:#fff;padding:19px 22px;margin-bottom:17px;border-right:4px solid var(--red)}.cinema-intro strong{font-size:18px}.cinema-intro span{font-size:11px;color:#d4dce2;line-height:1.9}.cinema-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 20px}.cinema-toolbar input{flex:1;min-width:220px;background:#fff;border:1px solid var(--line);padding:12px 14px;outline:none;color:var(--ink);font:inherit;font-size:12px}.cinema-toolbar input:focus{border-color:var(--red)}.cinema-filters{display:flex;gap:6px;flex-wrap:wrap}.cinema-filters button,.cinema-more-wrap button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;font:inherit;font-size:11px;cursor:pointer}.cinema-filters button.active,.cinema-more-wrap button{background:var(--navy);color:#fff;border-color:var(--navy)}.cinema-section-title{display:flex;align-items:center;justify-content:space-between;margin:18px 0 12px}.cinema-section-title h3{margin:0;font-size:17px}.cinema-section-title span{font-size:10px;color:var(--muted)}.cinema-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}.cinema-card{min-width:0;background:#fff;border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 5px 16px #15212b09}.cinema-poster{height:245px;background:linear-gradient(145deg,#17232d,#344653 58%,#8d3037);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.cinema-poster img{width:100%;height:100%;object-fit:cover;display:block}.cinema-poster-fallback{color:#fff;padding:18px;text-align:center;font-size:16px;font-weight:900;line-height:1.8}.cinema-type{position:absolute;top:9px;right:9px;background:#101820dc;color:#fff;padding:4px 8px;font-size:9px}.cinema-info{padding:11px;display:flex;flex-direction:column;gap:7px;flex:1}.cinema-info h4{font-size:12px;line-height:1.8;margin:0}.cinema-meta{font-size:10px;color:var(--muted);line-height:1.8}.cinema-genres{font-size:9px;color:var(--muted);line-height:1.7;min-height:16px}.cinema-actions{display:flex;gap:6px;margin-top:auto}.cinema-actions a{flex:1;text-align:center;background:#f1eee8;color:var(--ink);padding:8px 4px;font-size:9px;font-weight:800}.cinema-actions a.primary{background:var(--red);color:#fff}.cinema-empty{grid-column:1/-1;background:#fff;border:1px solid var(--line);padding:30px;text-align:center;color:var(--muted);font-size:12px}.cinema-more-wrap{text-align:center;margin:18px 0}.cinema-credits{border-top:1px solid var(--line);margin-top:24px;padding-top:12px;font-size:10px;color:var(--muted);line-height:2}.cinema-credits a{color:var(--red);font-weight:800}
+@media(max-width:1000px){.cinema-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:700px){.cinema-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cinema-poster{height:220px}.cinema-toolbar{align-items:stretch}.cinema-toolbar input{min-width:100%}.cinema-filters{width:100%}.cinema-filters button{flex:1}.mobile-dock{grid-template-columns:repeat(7,minmax(0,1fr))}.mobile-dock button{font-size:9px}}
+html[data-theme="dark"] .cinema-card,html[data-theme="dark"] .cinema-toolbar input,html[data-theme="dark"] .cinema-filters button{background:#172630;color:#e8edf0;border-color:#344754}html[data-theme="dark"] .cinema-actions a{background:#263743;color:#e8edf0}html[data-theme="dark"] .cinema-actions a.primary{background:var(--red);color:#fff}html[data-theme="dark"] .cinema-empty{background:#172630;color:#c6d0d6;border-color:#344754}
+</style>
+</head>
+<body>
+<div class="utility"><div class="shell"><div class="utility-right"><span><i class="live-dot"></i>پایش زنده منابع عمومی</span><span>نسخه دیجیتال</span></div><div class="utility-left"><span id="edition-date">در حال دریافت تاریخ…</span><span id="last-update">به‌روزرسانی: —</span></div></div></div>
+<header class="mast"><div class="shell mast-inner"><div class="brand-wrap"><div class="brand-mark">ر</div><div><div class="brand">رادار <span>خبر</span></div><div class="brand-sub">IRAN WATCH · NEWSROOM</div></div></div><div class="mast-note"><strong>روایت‌ها را کنار هم ببینید.</strong>پایش اخبار ایران، سرگرمی، ورزش و بازی‌های ویدیویی</div><div class="site-search-wrap"><div class="site-search"><input id="site-search-input" type="search" placeholder="جست‌وجو در همه خبرها…" autocomplete="off" aria-label="جست‌وجوی سراسری"><span>⌕</span></div><div class="search-pop" id="site-search-results" hidden></div></div></div></header>
+<div class="nav-wrap"><nav class="shell nav" aria-label="بخش‌های روزنامه"><button class="active" data-view="front" data-i18n="home">صفحه نخست</button><button data-view="war" data-i18n="war">WAR ROOM</button><button data-view="behind" data-i18n="behind">پشت‌پرده</button><button data-view="iranintl" data-i18n="iranintl">ایران اینترنشنال</button><button data-view="ai" data-i18n="aiNews">اخبار هوش مصنوعی</button><button data-view="ai-chat" data-i18n="assistant">دستیار رادار</button><button data-view="weather" data-i18n="weather">آب‌وهوا</button><button data-view="politics" data-i18n="politics">سیاست</button><button data-view="economy" data-i18n="economy">اقتصاد</button><button data-view="world" data-i18n="world">جهان و امنیت</button><button data-view="movies" data-i18n="movies">سینما و فیلم</button><button data-view="anime" data-i18n="anime">انیمه</button><button data-view="animation" data-i18n="animation">انیمیشن</button><button data-view="sports" data-i18n="sports">ورزش</button><button data-view="gaming" data-i18n="gaming">گیم</button><button data-view="memorial" data-i18n="memorial">یادبود جاویدنامان</button><button data-view="settings" data-i18n="settingsShort">تنظیمات</button><button data-view="contact" class="admin-nav-btn">ورود مدیر</button><button data-view="all" class="all-btn" data-i18n="archive">آرشیو همه خبرها ←</button></nav></div>
+<div class="ticker"><div class="shell ticker-inner"><span class="ticker-label">آخرین تیترها</span><div class="ticker-text" id="ticker-text">خبرها پس از دریافت خوراک‌ها در این نوار نمایش داده می‌شوند.</div></div></div>
+<main class="shell">
+<section class="section-view" id="settings">
+<div class="section-heading"><h2 data-i18n="settingsTitle">تنظیمات برنامه</h2></div>
+<div class="settings-panel">
+<div class="settings-row"><div><strong data-i18n="languageLabel">زبان برنامه</strong></div><select id="language-select" aria-label="زبان برنامه"><option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
+<div class="settings-row"><div><strong data-i18n="appearanceLabel">حالت نمایش</strong></div><button id="theme-toggle" class="theme-toggle" type="button" aria-label="فعال‌سازی تم تاریک" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">تم تاریک</span></button></div>
+<div class="settings-row"><div><strong data-i18n="updateShort">به‌روزرسانی</strong></div><button type="button" class="theme-toggle" data-app-update><span aria-hidden="true">↻</span><span>بررسی به‌روزرسانی</span></button></div>
+
+</div>
+</section>
+<section class="section-view active" id="front">
+<div class="market-board" aria-label="قیمت لحظه‌ای بازار">
+<div class="market-head"><strong>نبض بازار ایران</strong><span id="market-status">در حال دریافت قیمت‌ها…</span></div>
+<div class="market-grid" id="market-grid"><div class="market-item">در حال دریافت نرخ‌ها…</div></div>
+<div class="market-source"><span>واحد قیمت‌ها: تومان · منبع با مجوز CC BY 4.0</span><a href="https://arzparz.com/" target="_blank" rel="noopener noreferrer">قیمت‌ها از ارز پرز ↗</a></div>
+</div>
+<div class="front-grid"><article class="hero" id="hero"><div class="eyebrow">تیتر منتخب رادار خبر</div><h1>در حال دریافت تازه‌ترین خبرها…</h1><p>رادار خبر در حال دریافت داده‌های منابع عمومی است.</p></article><aside class="side-stack"><div class="side-title">مهم‌ترین خبرهای دیگر</div><div id="front-side"><div class="empty">در حال بارگذاری…</div></div></aside></div>
+<section class="home-memorial" aria-labelledby="home-memorial-title"><div class="home-memorial-head"><h2 id="home-memorial-title">یاد جاویدنامان ۱۸ و ۱۹ دی ۱۴۰۴</h2><a href="#" data-jump="memorial">مشاهده فهرست کامل ←</a></div><p class="home-memorial-lead">یاد و نام جان‌باختگان در صفحه نخست رادار خبر؛ نام‌ها همراه با اطلاعات و پیوند منبع، با احترام و دقت منتشر می‌شوند.</p><div class="home-memorial-grid" id="home-memorial-picks"><div class="empty">در حال بارگذاری فهرست یادبود…</div></div></section>
+<div class="stats"><div class="stat"><div><small>خبرهای گردآوری‌شده</small><strong id="total-count">—</strong></div><div class="stat-icon">▤</div></div><div class="stat"><div><small>منابع موفق</small><strong id="source-count">—</strong></div><div class="stat-icon">◎</div></div><div class="stat"><div><small>منابع پایش‌شده</small><strong id="source-total">—</strong></div><div class="stat-icon">⌁</div></div><div class="stat"><div><small>چرخه به‌روزرسانی</small><strong>۳۰ دقیقه</strong></div><div class="stat-icon">↻</div></div></div>
+<div class="block-title"><h2>از منابع اولویت‌دار</h2><a href="#" data-jump="behind">مشاهده پشت‌پرده ←</a></div><div class="source-panels"><article class="source-panel"><h3>امین فردین | پشت‌پرده</h3><div class="sub">پست‌های عمومی کانال تلگرام</div><div id="priority-amin"></div></article><article class="source-panel"><h3>یاشار | WAR ROOM</h3><div class="sub">پست‌های عمومی کانال تلگرام</div><div id="priority-yashar"></div></article><article class="source-panel"><h3>ایران اینترنشنال</h3><div class="sub">خوراک خبری رسانه</div><div id="priority-iranintl"></div></article></div>
+<div class="block-title"><h2>تازه‌ترین خبرها</h2><a href="#" data-jump="all">رفتن به آرشیو ←</a></div><div class="news-grid" id="latest-grid"></div>
+<div class="notice">رادار خبر گردآورنده خبر از منابع عمومی است. انتشار یک مطلب در این سایت به معنی تأیید صحت آن نیست؛ برای قضاوت، متن منبع اصلی و روایت رسانه‌های دیگر را نیز بررسی کنید.</div>
+</section>
+<section class="section-view" id="behind"><div class="section-heading"><h2>پشت‌پرده | امین فردین</h2><p>پایش پست‌های عمومی منبع منتخب</p></div><div class="news-grid" id="behind-grid"></div></section>
+<section class="section-view" id="war"><div class="section-heading"><h2>WAR ROOM | یاشار</h2><p>رصد روایت‌ها و تحولات</p></div><div class="news-grid" id="war-grid"></div></section>
+<section class="section-view" id="iranintl"><div class="section-heading"><h2>ایران اینترنشنال</h2><p>آخرین موارد دریافت‌شده از خوراک رسانه</p></div><div class="news-grid" id="iranintl-grid"></div></section>
+<section class="section-view" id="politics"><div class="section-heading"><h2>سیاست و حکمرانی</h2><p>خبرهای دسته‌بندی‌شده بر اساس کلیدواژه</p></div><div class="news-grid" id="politics-grid"></div></section>
+<section class="section-view" id="economy"><div class="section-heading"><h2>اقتصاد و معیشت</h2><p>خبرهای دسته‌بندی‌شده بر اساس کلیدواژه</p></div><div class="news-grid" id="economy-grid"></div></section>
+<section class="section-view" id="weather">
+<div class="section-heading"><h2>پیش‌بینی آب‌وهوای ۲۴ ساعت آینده ایران</h2><p>پیش‌بینی ساعتی مراکز استان‌ها</p></div>
+<div class="weather-toolbar"><div><strong>وضعیت جوی سراسر کشور</strong><p id="weather-updated">در حال دریافت آخرین پیش‌بینی…</p></div><input id="weather-search" type="search" placeholder="جست‌وجوی نام شهر یا استان…" aria-label="جست‌وجوی شهر"></div>
+<div class="notice">این پیش‌بینی برای ۳۱ مرکز استان تهیه شده و نمایی از شرایط مناطق مختلف کشور است؛ به معنی پوشش نقطه‌به‌نقطه تمام شهرها و روستاها نیست. اطلاعات پیش‌بینی است و ممکن است با تغییر مدل‌های هواشناسی اصلاح شود.</div>
+<div class="weather-grid" id="weather-grid"><div class="empty">در حال دریافت پیش‌بینی آب‌وهوا…</div></div>
+<div class="weather-credit">منبع داده و پیش‌بینی: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo ↗</a> · به‌روزرسانی خودکار هر ۳۰ دقیقه · <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">روش‌شناسی و مستندات ↗</a></div>
+</section>
+<section class="section-view" id="ai">
+<div class="section-heading"><h2>اخبار هوش مصنوعی</h2><p>آخرین خبرها و تحولات فناوری هوش مصنوعی</p></div>
+<div class="block-title"><h2>تازه‌ترین اخبار هوش مصنوعی</h2><a href="#" data-jump="all">آرشیو خبرها ←</a></div><div class="news-grid" id="ai-news-grid"><div class="empty">خبرهای هوش مصنوعی پس از اجرای گردآوری خودکار نمایش داده می‌شوند.</div></div>
+</section>
+<section class="section-view" id="ai-chat" aria-label="دستیار هوشمند رادار خبر">
+ <div class="radar-assistant-panel">
+  <div class="radar-assistant-messages" id="ai-messages" role="log" aria-live="polite" aria-relevant="additions">
+   <div class="radar-assistant-message assistant">سلام! من دستیار هوشمند رادار خبر هستم. پرسشت را بنویس تا درباره خبرهای عمومی، موضوعات روز و پرسش‌های عمومی کمکت کنم.</div>
+  </div>
+  <form class="radar-assistant-form" id="ai-form">
+   <textarea id="ai-question" maxlength="1200" rows="2" placeholder="پیامت را بنویس… (حداکثر ۱۲۰۰ نویسه)" aria-label="پیام برای دستیار هوشمند" required></textarea>
+   <button id="ai-send" type="submit">ارسال</button>
+  </form>
+  <div class="radar-assistant-footer"><span id="ai-status" role="status">در حال اتصال به سرویس…</span><button id="ai-clear" type="button">گفت‌وگوی تازه</button></div>
+ </div>
+</section>
+<section class="section-view" id="world"><div class="section-heading"><h2>جهان و امنیت</h2><p>ایران، منطقه و تحولات بین‌المللی مرتبط</p></div><div class="news-grid" id="world-grid"></div></section>
+<section class="section-view" id="movies"><div class="section-heading"><h2>سینما و فیلم</h2><p>اخبار فیلم‌ها، اکران‌ها، جشنواره‌ها و صنعت سینما</p></div><div class="news-grid" id="movies-grid"></div></section>
+<section class="section-view" id="cinema-library">
+ <div class="section-heading"><h2 data-i18n="cinemaTitle">تماشا | آرشیو فیلم و سریال</h2><p data-i18n="cinemaDesc">کشف آثار و دسترسی به اطلاعات منابع رسمی</p></div>
+ <div class="cinema-intro"><strong data-i18n="cinemaIntro">دنیای فیلم و سریال رادار</strong><span data-i18n="cinemaIntroDesc">آرشیو اطلاعاتی و جست‌وجوی آثار؛ بدون نیاز به سرور یا فضای ذخیره‌سازی اختصاصی</span></div>
+ <div class="cinema-toolbar"><input id="cinema-search" type="search" placeholder="نام فیلم یا سریال را جست‌وجو کن…" data-i18n-placeholder="cinemaSearch" aria-label="جست‌وجو در آرشیو سینما" data-i18n-aria="cinemaSearchLabel"><div class="cinema-filters"><button type="button" class="active" data-cinema-filter="all" data-i18n="cinemaAll">همه</button><button type="button" data-cinema-filter="movie" data-i18n="cinemaMovies">فیلم‌ها</button><button type="button" data-cinema-filter="show" data-i18n="cinemaShows">سریال‌ها</button></div></div>
+ <div class="cinema-section-title"><h3 id="cinema-list-title" data-i18n="cinemaSuggestions">پیشنهادهای فیلم</h3><span id="cinema-count"></span></div>
+ <div class="cinema-grid" id="cinema-grid"><div class="cinema-empty" data-i18n="cinemaLoading">برای دریافت آرشیو، چند لحظه صبر کن…</div></div>
+ <div class="cinema-more-wrap"><button type="button" id="cinema-more" data-i18n="cinemaMore" hidden>نمایش آثار بیشتر</button></div>
+ <div class="cinema-credits">اطلاعات سریال‌ها از <a href="https://www.tvmaze.com/" target="_blank" rel="noopener noreferrer">TVmaze</a> دریافت می‌شود (مجوز CC BY-SA). این بخش فایل فیلم یا سریال میزبانی نمی‌کند و برای تماشا به صفحه اطلاعات/منبع رسمی اثر هدایت می‌کند.</div>
+</section>
+<section class="section-view" id="digital-library">
+<div class="section-heading"><h2 data-i18n="libraryTitle">کتابخونه | کتاب‌ها و داستان بازی‌ها</h2><p data-i18n="libraryDesc">کتاب‌های دیجیتال و روایت بازی‌های ویدیویی</p></div>
+<div class="cinema-intro"><strong data-i18n="libraryIntro">کتابخونه رادار</strong><span data-i18n="libraryIntroDesc">جست‌وجوی کتاب در فهرست جهانی و مطالعه نسخه‌های دارای دسترسی مجاز؛ همراه با داستان‌ بازی‌ها</span></div>
+<div class="library-tabs"><button type="button" class="active" data-library-tab="books" data-i18n="libraryBooks">کتاب‌های دیجیتال</button><button type="button" data-library-tab="games" data-i18n="libraryGames">داستان بازی‌ها</button></div>
+<section id="library-books-panel"><div class="library-search"><input id="library-book-search" type="search" placeholder="نام کتاب یا نویسنده را جست‌وجو کن…" data-i18n-placeholder="libraryBookSearch"><button id="library-book-submit" type="button" data-i18n="librarySearch">جست‌وجو</button></div><p class="library-note">جست‌وجو در Open Library. مطالعه کامل فقط برای نسخه‌هایی ممکن است که دسترسی دیجیتال مجاز دارند؛ همه کتاب‌ها رایگان نیستند.</p><div class="library-grid" id="library-book-results"><div class="cinema-empty">برای دیدن کتاب‌ها یک عنوان یا نام نویسنده جست‌وجو کن.</div></div></section>
+<section id="library-games-panel" hidden><div class="library-search"><input id="library-game-search" type="search" placeholder="نام بازی را جست‌وجو کن…" data-i18n-placeholder="libraryGameSearch"></div><p class="library-note">داستان‌ها با بیان اختصاصی رادار خلاصه شده‌اند و متن کامل دیالوگ‌ها یا اسکریپت‌های دارای حق‌نشر نیستند؛ ممکن است اسپویل داشته باشند.</p><div class="library-grid" id="library-game-results"></div></section>
+<div class="cinema-credits">منابع کتاب: <a href="https://openlibrary.org/" target="_blank" rel="noopener noreferrer">Open Library</a> و <a href="https://www.gutenberg.org/" target="_blank" rel="noopener noreferrer">Project Gutenberg</a>.</div>
+</section>
+<section class="section-view" id="anime"><div class="section-heading"><h2>انیمه</h2><p>خبرهای انیمه، مانگا، فصل‌های تازه و آثار ژاپنی</p></div><div class="news-grid" id="anime-grid"></div></section>
+<section class="section-view" id="animation"><div class="section-heading"><h2>انیمیشن</h2><p>اخبار انیمیشن، استودیوها و آثار پویانمایی</p></div><div class="news-grid" id="animation-grid"></div></section>
+<section class="section-view" id="sports"><div class="section-heading"><h2>ورزش</h2><p>فوتبال، فرمول یک و دیگر رویدادهای ورزشی</p></div><div class="news-grid" id="sports-grid"></div></section>
+<section class="section-view" id="gaming"><div class="section-heading"><h2>گیم و بازی‌های ویدیویی</h2><p>اخبار بازی‌ها، کنسول‌ها، استودیوها و صنعت گیم</p></div><div class="news-grid" id="gaming-grid"></div></section>
+<section class="section-view" id="memorial">
+<div class="section-heading"><h2>یادبود جاویدنامان ۱۸ و ۱۹ دی ۱۴۰۴</h2><p>نام‌ها را فراموش نمی‌کنیم</p></div>
+<div class="memorial-intro"><strong>به یاد انسان‌هایی با زندگی، خانواده و آرزوهای ناتمام.</strong><p>هر روز چند نام از این فهرست برای یادآوری برجسته می‌شود. فهرست به‌تدریج و فقط با اتکا به منابع قابل‌ردیابی تکمیل خواهد شد.</p></div>
+<div class="block-title"><h2>نام‌های امروز</h2><span class="memorial-date" id="memorial-today"></span></div>
+<div class="memorial-grid" id="memorial-picks"><div class="empty">در حال بارگذاری فهرست یادبود…</div></div>
+<div class="block-title"><h2>۱۸ دی ۱۴۰۴</h2><a href="https://yarmahmoodi.com/namha/rokhdad/%DA%A9%D8%B4%D8%AA%D8%A7%D8%B1-%DB%B1%DB%B8-%D9%88-%DB%B1%DB%B9-%D8%AF%DB%8C/" target="_blank" rel="noopener">مشاهده فهرست منبع ↗</a></div>
+<div class="memorial-grid" id="memorial-day-18"></div>
+<div class="block-title"><h2>۱۹ دی ۱۴۰۴</h2><a href="https://yarmahmoodi.com/namha/rokhdad/%DA%A9%D8%B4%D8%AA%D8%A7%D8%B1-%DB%B1%DB%B8-%D9%88-%DB%B1%۹-%D8%AF%DB%8C/6/" target="_blank" rel="noopener">مشاهده فهرست منبع ↗</a></div>
+<div class="memorial-grid" id="memorial-day-19"></div>
+<div class="notice" id="memorial-monitor">بررسی روزانه منابع یادبود پس از اجرای گردش‌کار خودکار نمایش داده می‌شود.</div><div class="notice" id="memorial-note">این فهرست کامل نیست و نام‌ها با پیوند مستقیم به منبع ثبت می‌شوند.</div>
+<div class="memorial-sources" id="memorial-sources"></div>
+</section>
+
+<section class="section-view" id="contact">
+<div class="section-heading"><h2>نظرات کاربران</h2><p>دیدگاه‌ها و گفت‌وگوی عمومی درباره مطالب رادار خبر</p></div>
+<div class="contact-panel">
+<div class="notice">نظرات به‌صورت عمومی نمایش داده می‌شوند. برای ثبت یا پاسخ به دیدگاه، ورود با حساب GitHub لازم است. لطفاً از انتشار اطلاعات شخصی خودداری کنید.</div>
+<div id="radar-comments">
+<script src="https://utteranc.es/client.js" repo="mo30manam-bit/radar-khabar-2026" issue-term="pathname" theme="preferred-color-scheme" crossorigin="anonymous" async></script>
+</div>
+</div>
+</section>
+<section class="section-view" id="saved"><div class="section-heading"><h2>خبرهای نشان‌شده</h2><p>خبرهایی که برای مطالعه بعدی ذخیره کرده‌ای</p></div><div class="news-grid" id="saved-grid"></div></section>
+<section class="section-view" id="all"><div class="section-heading"><h2>آرشیو خبرها</h2><p>جست‌وجو در تمام موارد گردآوری‌شده</p></div><div class="toolbar"><div class="search"><input id="search-input" type="search" placeholder="جست‌وجو در تیتر، منبع یا خلاصه خبر…" autocomplete="off"></div><button class="filter-btn active" data-filter="همه">همه</button><button class="filter-btn" data-filter="سیاست">سیاست</button><button class="filter-btn" data-filter="اقتصاد">اقتصاد</button><button class="filter-btn" data-filter="جهان/امنیت">جهان و امنیت</button><button class="filter-btn" data-filter="سینما و فیلم">سینما و فیلم</button><button class="filter-btn" data-filter="انیمه">انیمه</button><button class="filter-btn" data-filter="انیمیشن">انیمیشن</button><button class="filter-btn" data-filter="ورزش">ورزش</button><button class="filter-btn" data-filter="گیم">گیم</button><span class="results-count" id="results-count"></span></div><div class="news-grid" id="all-grid"></div></section>
+</main>
+<footer><div class="shell foot"><div><strong>رادار خبر</strong><p>پایش چندمنبعی اخبار ایران · گردآوری خودکار از خوراک‌ها و صفحات عمومی<br>برای تحلیل و راستی‌آزمایی، بررسی مستقل منابع ضروری است.</p></div><div class="foot-links"><a href="https://t.me/s/poshtehpardehtv" target="_blank" rel="noopener">پشت‌پرده</a><a href="https://t.me/s/warroom" target="_blank" rel="noopener">WAR ROOM</a><a href="https://www.iranintl.com/" target="_blank" rel="noopener">ایران اینترنشنال</a><a href="https://github.com/mo30manam-bit/radar-khabar-2026" target="_blank" rel="noopener">کد و پروژه</a></div></div></footer>
+<button class="contact-float" id="contact-float" type="button" aria-label="رفتن به نظرات کاربران"><span class="bubble-icon">💬</span><span>نظرات کاربران</span></button>
+<nav class="mobile-dock" aria-label="میانبرهای موبایل">
+<button type="button" data-mobile-view="front"><strong>⌂</strong><span data-i18n="dockHome">خانه</span></button>
+<button type="button" data-mobile-view="all"><strong>▤</strong><span data-i18n="dockArchive">آرشیو</span></button>
+<button type="button" data-mobile-view="saved"><strong>♡</strong><span data-i18n="dockSaved">نشان‌شده‌ها</span></button>
+<button type="button" data-mobile-view="ai-chat"><strong>✦</strong><span data-i18n="dockAssistant">دستیار</span></button>
+<button type="button" data-mobile-view="cinema-library"><strong>▶</strong><span data-i18n="dockCinema">تماشا</span></button>
+<button type="button" data-mobile-view="digital-library"><strong>▣</strong><span data-i18n="dockLibrary">کتابخونه</span></button>
+<button type="button" data-mobile-view="settings"><strong>⚙</strong><span data-i18n="settingsShort">تنظیمات</span></button>
+</nav>
+<script>
+
+const $=id=>document.getElementById(id);
+let allItems=[];
+let memorialData=null;
+let leadRotationTimer=null;
+let leadRotationIndex=0;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function niceDate(value){if(!value)return "زمان نامشخص";const d=new Date(value);if(Number.isNaN(d.getTime()))return String(value);return new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(d)}
+function meta(n){return '<div class="card-meta"><span class="source-name">'+esc(n.source||"منبع نامشخص")+'</span><span class="category-pill">'+esc(n.category||"خبر")+'</span><span>'+esc(niceDate(n.date))+'</span></div>'}
+function savedStoryUrls(){try{return JSON.parse(localStorage.getItem("radar-saved-stories")||"[]")}catch(_){return []}}
+function downloadStory(n) {
+  const content = ['رادار خبر', '', 'عنوان: ' + (n.title || 'بدون تیتر'), 'منبع: ' + (n.source || 'نامشخص'), 'دسته‌بندی: ' + (n.category || 'خبر'), 'تاریخ: ' + niceDate(n.date), '', 'خلاصه خبر:', n.summary || 'خلاصه‌ای برای این خبر ثبت نشده است.', '', 'لینک منبع: ' + (n.url || 'ثبت نشده'), n.image_url ? 'لینک تصویر: ' + n.image_url : ''].join(String.fromCharCode(10));
+  const filename = 'radar-khabar-' + Date.now() + '.txt';
+  if (window.RadarAndroid && typeof window.RadarAndroid.downloadTextFile === 'function') { window.RadarAndroid.downloadTextFile(filename, content); return; }
+  const blob = new Blob([String.fromCharCode(65279), content], {type:'text/plain;charset=utf-8'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function card(n){const photo=n.image_url?'<img class="news-card-media" src="'+esc(n.image_url)+'" alt="تصویر مرتبط با خبر: '+esc(n.title||"خبر")+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<div class=&quot;news-card-media-fallback&quot;>تصویر در منبع موجود نیست</div>\'">':'<div class="news-card-media-fallback">'+esc(n.category||"رادار خبر")+'</div>';const saved=savedStoryUrls().includes(n.url);return '<article class="news-card">'+photo+meta(n)+'<h3>'+esc(n.title||"بدون تیتر")+'</h3>'+(n.summary?'<p>'+esc(n.summary)+'</p>':"")+'<div class="card-bottom"><span>رادار خبر</span><button class="save-story '+(saved?'saved':'')+'" type="button" data-save-story="'+esc(n.url||"")+'">'+(saved?'🔖 نشان شد':'🔖 نشان‌کردن برای بعد')+'</button><button class="save-story download-story" type="button" data-download-story="'+esc(n.url||"")+'">⬇ دانلود خبر</button><a href="'+esc(n.url||"#")+'" target="_blank" rel="noopener noreferrer">متن اصلی ↗</a></div></article>'}
+function renderSaved(){const ids=savedStoryUrls(),items=allItems.filter(n=>ids.includes(n.url));renderGrid("saved-grid",items)}
+document.addEventListener("click",event=>{const b=event.target.closest("[data-download-story]");if(!b)return;const item=allItems.find(n=>n.url===b.dataset.downloadStory);if(item)downloadStory(item)});document.addEventListener("click",event=>{const b=event.target.closest("[data-save-story]");if(!b)return;const url=b.dataset.saveStory;if(!url)return;let ids=savedStoryUrls();ids=ids.includes(url)?ids.filter(x=>x!==url):[...ids,url];try{localStorage.setItem("radar-saved-stories",JSON.stringify(ids))}catch(_){}renderAll();renderSaved()});
+
+function renderGrid(id,items,limit){const el=$(id);if(!el)return;const list=typeof limit==="number"?items.slice(0,limit):items;el.innerHTML=list.length?list.map(card).join(""):'<div class="empty">در حال حاضر خبری در این بخش دریافت نشده است.</div>'}
+function miniList(id,items){const el=$(id);if(!el)return;el.innerHTML=items.length?items.slice(0,4).map(n=>'<div class="mini"><a href="'+esc(n.url||"#")+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a></div>').join(""):'<div class="mini">هنوز موردی دریافت نشده است.</div>'}
+function sourceItems(name){return allItems.filter(n=>n.source===name)}
+function setupNav(){const nav=document.querySelector(".nav");if(nav&&!nav.dataset.radarBound){nav.dataset.radarBound="1";nav.addEventListener("click",event=>{const button=event.target.closest("button[data-view]");if(!button||!nav.contains(button))return;event.preventDefault();showView(button.dataset.view)})}document.querySelectorAll("[data-jump]").forEach(a=>{if(a.dataset.radarBound)return;a.dataset.radarBound="1";a.addEventListener("click",e=>{e.preventDefault();showView(a.dataset.jump)})})}
+function showView(id){
+ if(id==="saved")renderSaved();
+ if(id==="cinema-library")loadCinemaLibrary();
+ const target=document.getElementById(id);
+ if(!target||!target.classList.contains("section-view")){console.warn("Radar view not found:",id);return}
+ const sections=document.querySelectorAll("main .section-view");
+ // Reveal the destination first so a navigation transition can never leave a blank page.
+ target.removeAttribute("hidden");
+ target.classList.add("active");
+ target.style.setProperty("display","block","important");
+ target.style.setProperty("visibility","visible","important");
+ target.setAttribute("aria-hidden","false");
+ sections.forEach(section=>{
+  if(section===target)return;
+  section.classList.remove("active");
+  section.setAttribute("hidden","");
+  section.style.setProperty("display","none","important");
+  section.style.setProperty("visibility","hidden","important");
+  section.setAttribute("aria-hidden","true");
+ });
+ document.querySelectorAll(".nav button[data-view]").forEach(button=>{
+  const active=button.dataset.view===id;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-current",active?"page":"false");
+ });
+ document.querySelectorAll(".mobile-dock button[data-mobile-view]").forEach(button=>button.classList.toggle("active",button.dataset.mobileView===id));
+ if(id==="ai-chat"){
+  target.style.minHeight="55vh";
+  target.style.setProperty("display","block","important");
+  target.style.setProperty("visibility","visible","important");
+  const input=target.querySelector("#ai-question");
+  const messages=target.querySelector("#ai-messages");
+  if(messages){messages.style.setProperty("display","flex","important");messages.style.setProperty("visibility","visible","important");}
+  if(input){input.disabled=false;input.style.setProperty("display","block","important");}
+ }
+ try{window.scrollTo({top:0,left:0,behavior:"auto"});}catch(_){}
+}
+function renderSelectedLead(lead){
+const hero=$("hero");if(!hero||!lead)return;
+hero.classList.toggle("has-photo",!!lead.image_url);
+hero.style.backgroundImage=lead.image_url?'linear-gradient(0deg,#101820e8,#10182055),url("'+esc(lead.image_url)+'")':"";
+const total=Math.min(allItems.length,10);
+hero.innerHTML='<div class="eyebrow">تیترهای منتخب رادار خبر</div><h1>'+esc(lead.title)+'</h1><p>'+esc(lead.summary||"برای مطالعه جزئیات و متن کامل، گزارش را در منبع اصلی دنبال کنید.")+'</p><div class="hero-meta"><span>'+esc(lead.source)+'</span><span>•</span><span>'+esc(niceDate(lead.date))+'</span></div><a class="hero-link" href="'+esc(lead.url)+'" target="_blank" rel="noopener noreferrer">مطالعه گزارش اصلی ↗</a><div class="hero-carousel-controls" dir="ltr"><button type="button" data-lead-step="-1" aria-label="تیتر قبلی">‹</button><span>'+String(leadRotationIndex+1).toLocaleString("fa-IR")+' / '+String(total).toLocaleString("fa-IR")+'</span><button type="button" data-lead-step="1" aria-label="تیتر بعدی">›</button></div><div class="hero-swipe-hint">برای جابه‌جایی، به چپ یا راست بکشید</div>';
+}
+function showLead(index){
+const candidates=allItems.slice(0,10);if(!candidates.length)return;
+leadRotationIndex=(index+candidates.length)%candidates.length;
+renderSelectedLead(candidates[leadRotationIndex]);
+if(leadRotationTimer)clearInterval(leadRotationTimer);
+if(candidates.length>1)leadRotationTimer=setInterval(()=>showLead(leadRotationIndex+1),15000);
+}
+function startLeadRotation(){
+if(leadRotationTimer)clearInterval(leadRotationTimer);
+const hero=$("hero");
+const candidates=allItems.slice(0,10);
+leadRotationIndex=0;
+if(!candidates.length)return;
+renderSelectedLead(candidates[0]);
+if(hero&&!hero.dataset.swipeReady){
+hero.dataset.swipeReady="1";
+hero.addEventListener("click",event=>{
+const button=event.target.closest("[data-lead-step]");
+if(button){event.preventDefault();event.stopPropagation();showLead(leadRotationIndex+Number(button.dataset.leadStep));}
+});
+let startX=0,startY=0;
+hero.addEventListener("pointerdown",event=>{if(event.pointerType==="mouse"&&event.button!==0)return;startX=event.clientX;startY=event.clientY;});
+hero.addEventListener("pointerup",event=>{
+const dx=event.clientX-startX,dy=event.clientY-startY;
+if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)showLead(leadRotationIndex+(dx<0?1:-1));
+});
+}
+if(candidates.length>1)leadRotationTimer=setInterval(()=>showLead(leadRotationIndex+1),15000);
+}
+function renderAll(){const amin=sourceItems("امین فردین | پشت پرده"),yashar=sourceItems("یاشار | WAR ROOM"),iran=sourceItems("ایران اینترنشنال");const dateText=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(new Date());$("edition-date").textContent=dateText;$("last-update").textContent="به‌روزرسانی: "+niceDate(window.radarUpdated);$("total-count").textContent=allItems.length.toLocaleString("fa-IR");$("source-count").textContent=String(window.radarSuccess??"—").toLocaleString("fa-IR");$("source-total").textContent=String(window.radarSources??"—").toLocaleString("fa-IR");
+startLeadRotation();
+const side=allItems.slice(1,6);$("front-side").innerHTML=side.length?side.map(n=>'<div class="side-item">'+(n.image_url?'<img class="side-thumb" src="'+esc(n.image_url)+'" alt="" loading="lazy">':"")+'<div class="meta">'+esc(n.source)+' · '+esc(niceDate(n.date))+'</div><h3><a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a></h3></div>').join(""):'<div class="empty">خبر دیگری موجود نیست.</div>';
+const tick=allItems.slice(0,8).map(n=>'<a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a>').join('　 •　 ');$("ticker-text").innerHTML=tick||"هنوز خبری دریافت نشده است.";
+miniList("priority-amin",amin);miniList("priority-yashar",yashar);miniList("priority-iranintl",iran);
+renderGrid("latest-grid",allItems.slice(1),9);renderGrid("behind-grid",amin);renderGrid("war-grid",yashar);renderGrid("iranintl-grid",iran);renderGrid("politics-grid",allItems.filter(n=>n.category==="سیاست"));renderGrid("economy-grid",allItems.filter(n=>n.category==="اقتصاد"));renderGrid("world-grid",allItems.filter(n=>n.category==="جهان/امنیت"));
+renderGrid("movies-grid",allItems.filter(n=>n.category==="سینما و فیلم"));renderGrid("ai-news-grid",allItems.filter(n=>/هوش مصنوعی|artificial intelligence|\bAI\b/i.test([n.category,n.title,n.summary].join(" "))));
+renderGrid("anime-grid",allItems.filter(n=>n.category==="انیمه"));
+renderGrid("animation-grid",allItems.filter(n=>n.category==="انیمیشن"));
+renderGrid("sports-grid",allItems.filter(n=>n.category==="ورزش"));
+renderGrid("gaming-grid",allItems.filter(n=>n.category==="گیم"));
+renderArchive()}
+
+const cinemaMovies=[
+ {title:"Interstellar",year:"2014",genres:"علمی‌تخیلی · درام"},
+ {title:"Dune: Part Two",year:"2024",genres:"علمی‌تخیلی · ماجراجویی"},
+ {title:"Oppenheimer",year:"2023",genres:"درام · تاریخی"},
+ {title:"The Batman",year:"2022",genres:"اکشن · جنایی"},
+ {title:"Parasite",year:"2019",genres:"درام · هیجان‌انگیز"},
+ {title:"Spider-Man: Across the Spider-Verse",year:"2023",genres:"انیمیشن · اکشن"},
+ {title:"The Shawshank Redemption",year:"1994",genres:"درام"},
+ {title:"The Lord of the Rings: The Fellowship of the Ring",year:"2001",genres:"فانتزی · ماجراجویی"},
+ {title:"Everything Everywhere All at Once",year:"2022",genres:"علمی‌تخیلی · کمدی"},
+ {title:"Top Gun: Maverick",year:"2022",genres:"اکشن · درام"}
+];
+let cinemaShows=[],cinemaPage=0,cinemaFilter="all",cinemaLoaded=false,cinemaQuery="";
+function cinemaCard(item,type){
+ const title=esc(item.title||item.name||"بدون عنوان");
+ const year=item.year||(item.premiered?String(item.premiered).slice(0,4):"");
+ const genres=Array.isArray(item.genres)?item.genres.join(" · "):(item.genres||"");
+ const image=item.image||null;
+ const href=type==="show"?(item.url||"https://www.tvmaze.com/"):"https://www.themoviedb.org/search?query="+encodeURIComponent(item.title);
+ const imageHtml=image?'<img src="'+esc(image)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">':'';
+ return '<article class="cinema-card"><div class="cinema-poster">'+imageHtml+'<div class="cinema-poster-fallback" '+(image?'style="display:none"':'')+'>'+title+'</div><span class="cinema-type">'+(type==="show"?"سریال":"فیلم")+'</span></div><div class="cinema-info"><h4>'+title+'</h4><div class="cinema-meta">'+esc(year||"سال نامشخص")+'</div><div class="cinema-genres">'+esc(genres||"ژانر ثبت نشده")+'</div><div class="cinema-actions"><a class="primary" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">اطلاعات اثر ↗</a>'+(type==="show"&&item.officialSite?'<a href="'+esc(item.officialSite)+'" target="_blank" rel="noopener noreferrer">وب‌سایت رسمی</a>':'')+'</div></div></article>';
+}
+function renderCinema(){
+ const grid=$("cinema-grid");if(!grid)return;
+ const q=cinemaQuery.trim().toLocaleLowerCase();
+ let movies=cinemaMovies.filter(x=>!q||x.title.toLocaleLowerCase().includes(q));
+ let shows=cinemaShows.filter(x=>!q||String(x.name||"").toLocaleLowerCase().includes(q));
+ let items=[];
+ if(cinemaFilter!=="show")items=items.concat(movies.map(x=>({item:x,type:"movie"})));
+ if(cinemaFilter!=="movie")items=items.concat(shows.map(x=>({item:{title:x.name,year:x.premiered?String(x.premiered).slice(0,4):"",genres:x.genres||[],image:x.image&&x.image.medium,url:x.url,officialSite:x.officialSite},type:"show"})));
+ $("cinema-list-title").textContent=cinemaFilter==="movie"?"فیلم‌ها":cinemaFilter==="show"?"سریال‌ها":"فیلم‌ها و سریال‌ها";
+ $("cinema-count").textContent=items.length.toLocaleString("fa-IR")+" اثر";
+ grid.innerHTML=items.length?items.slice(0,cinemaPage*24+24).map(x=>cinemaCard(x.item,x.type)).join(""):'<div class="cinema-empty">موردی پیدا نشد. عنوان دیگری را جست‌وجو کن.</div>';
+ $("cinema-more").hidden=items.length<=cinemaPage*24+24;
+}
+async function loadCinemaLibrary(){
+ if(cinemaLoaded)return;cinemaLoaded=true;
+ const grid=$("cinema-grid");if(grid)grid.innerHTML='<div class="cinema-empty">در حال دریافت فهرست سریال‌ها…</div>';
+ renderCinema();
+ try{
+  const response=await fetch("https://api.tvmaze.com/shows?page=0",{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("TVmaze "+response.status);
+  const data=await response.json();
+  cinemaShows=(Array.isArray(data)?data:[]).filter(x=>x&&x.name).sort((a,b)=>(b.rating?.average||0)-(a.rating?.average||0));
+  cinemaPage=0;renderCinema();
+ }catch(error){
+  if(grid)grid.innerHTML='<div class="cinema-empty">دریافت خودکار سریال‌ها فعلاً ممکن نشد. فیلم‌های منتخب همچنان در دسترس‌اند؛ اتصال اینترنت را بررسی و دوباره وارد این بخش شو.</div>'+cinemaMovies.map(x=>cinemaCard(x,"movie")).join("");
+ }
+}
+$("cinema-search")?.addEventListener("input",event=>{cinemaQuery=event.target.value;cinemaPage=0;renderCinema()});
+document.querySelectorAll("[data-cinema-filter]").forEach(button=>button.addEventListener("click",()=>{cinemaFilter=button.dataset.cinemaFilter;cinemaPage=0;document.querySelectorAll("[data-cinema-filter]").forEach(x=>x.classList.toggle("active",x===button));renderCinema()}));
+$("cinema-more")?.addEventListener("click",()=>{cinemaPage++;renderCinema()});
+
+/* Radar books and game stories */
+const radarGameStories=[
+{title:"God of War (2018)",genre:"اکشن · اسطوره‌ای",story:"کریتوس پس از مرگ همسرش فی، همراه پسرش آترئوس راهی سفری می‌شود تا خاکستر او را بر بلندترین قله نه قلمرو پراکنده کنند. در مسیر، رابطه پدر و پسر زیر فشار رازهای گذشته، خدایان آسیر و حقیقت هویت آترئوس تغییر می‌کند. داستان درباره سوگواری، خشم و شکستن چرخه خشونت است."},
+{title:"The Last of Us Part I",genre:"بقا · درام",story:"در جهانی که عفونت قارچی تمدن را فروپاشیده، جوئل مأمور می‌شود الی نوجوان را از منطقه قرنطینه خارج کند. سفر آن‌ها از میان شهرهای ویران رابطه‌ای پدرانه شکل می‌دهد. جوئل درمی‌یابد که ایمنی الی ممکن است برای آینده بشریت معنایی بزرگ‌تر داشته باشد؛ تصمیم نهایی او اخلاق داستان را پیچیده می‌کند."},
+{title:"Red Dead Redemption 2",genre:"جهان‌باز · وسترن",story:"آرتور مورگان، عضو گروه داچ ون در لیند، در روزهای پایانی عصر قانون‌شکنی غرب آمریکا میان وفاداری به گروه و واقعیت فروپاشی آن گرفتار می‌شود. شکست سرقت‌ها و اختلاف‌های درونی باورهای آرتور را زیر سؤال می‌برد و او را به بازنگری در زندگی و معنای رستگاری می‌رساند."},
+{title:"Ghost of Tsushima",genre:"اکشن · تاریخی",story:"در جریان حمله مغول‌ها به تسوشیما، جین ساکای پس از شکست سامورایی‌ها زنده می‌ماند و برای آزادسازی سرزمینش مبارزه می‌کند. او میان اصول سنتی سامورایی و روش‌های پنهانی لازم برای شکست دشمن گرفتار تعارض می‌شود. داستان درباره بهای آزادی و هویت است."},
+{title:"Elden Ring",genre:"نقش‌آفرینی · فانتزی تاریک",story:"در سرزمین میانه‌ها، حلقه الدن شکسته و تکه‌های آن میان نیمه‌خدایان پراکنده شده است. شخصیت بی‌نشان در پی گردآوری رون‌های بزرگ و رسیدن به درخت روشنایی است. روایت از راه محیط، توصیف اشیا و داستان‌های پراکنده شکل می‌گیرد و چند پایان متفاوت ارائه می‌دهد."},
+{title:"inFAMOUS Second Son",genre:"اکشن · ابرقدرتی",story:"دلسین رو درمی‌یابد که می‌تواند توانایی افراد دارای قدرت ویژه را جذب کند. اداره DUP به رهبری آگوستین سیاتل را تحت کنترل گرفته است. دلسین برای نجات مردم خود قدرت‌هایی مانند دود، نئون، ویدئو و بتن را به دست می‌آورد و انتخاب‌های اخلاقی بازیکن مسیر او را تعیین می‌کند."},
+{title:"Horizon Zero Dawn",genre:"اکشن · علمی‌تخیلی",story:"آلوی، شکارچی جوانی که در جامعه‌ای قبیله‌ای و میان ماشین‌های جانورمانند بزرگ شده، به دنبال پاسخ راز تولد و طردشدنش می‌رود. آثار تمدن پیشین نشان می‌دهند جهان پس از فاجعه‌ای فناورانه دوباره شکل گرفته است. آلوی باید حقیقت پروژه‌ای را کشف کند که برای حفظ حیات زمین طراحی شده بود."},
+{title:"Resident Evil 4",genre:"ترس و بقا",story:"لئون کندی برای یافتن دختر رئیس‌جمهور آمریکا به روستایی دورافتاده در اسپانیا فرستاده می‌شود. ساکنان روستا تحت نفوذ انگل لاس پلاگاس به موجوداتی خشن تبدیل شده‌اند. لئون در کنار اشلی تلاش می‌کند از دست فرقه لوس ایلومینادوس فرار کند و نقشه رهبر آن‌ها را متوقف سازد."}
+];
 function renderGameStories(query=""){
 const root=$("library-game-results");if(!root)return;const q=query.trim().toLowerCase();
 const list=radarGameStories.filter(g=>(g.title+" "+g.genre).toLowerCase().includes(q));
 root.innerHTML=list.length?list.map(g=>'<article class="library-card"><small>'+esc(g.genre)+'</small><h3>'+esc(g.title)+'</h3><p class="library-story">'+esc(g.story)+'</p><a href="https://www.google.com/search?q='+encodeURIComponent(g.title+" official game story")+'" target="_blank" rel="noopener noreferrer">اطلاعات و منابع بیشتر ↗</a></article>').join(""):'<div class="cinema-empty">بازی در فهرست اولیه نیست؛ عنوان دیگری جست‌وجو کن.</div>';
 }
-let libraryBookPage=1,libraryBookQuery="";
-async function searchRadarBooks(append=false){
- const input=$("library-book-search"),root=$("library-book-results"),q=input.value.trim();if(!q){root.innerHTML='<div class="cinema-empty">نام کتاب یا نویسنده را وارد کن.</div>';return;}
- if(!append){libraryBookPage=1;libraryBookQuery=q;root.innerHTML='<div class="cinema-empty">در حال جست‌وجو در فهرست جهانی کتاب‌ها…</div>';}
- try{
- const offset=(libraryBookPage-1)*24;
- const response=await fetch("https://openlibrary.org/search.json?q="+encodeURIComponent(q)+"&limit=24&offset="+offset,{headers:{Accept:"application/json"}});
- if(!response.ok)throw Error("Open Library");const data=await response.json();const docs=Array.isArray(data.docs)?data.docs:[];
- const cards=docs.map(b=>{const title=esc(b.title||"بدون عنوان"),author=esc((b.author_name||["نویسنده نامشخص"]).slice(0,2).join("، ")),year=b.first_publish_year||"سال نامشخص",key=String(b.key||"");const canRead=!!(b.ebook_access&&b.ebook_access!=="no_ebook");return '<article class="library-card"><small>'+esc(year)+' · '+(canRead?"دسترسی دیجیتال ممکن است موجود باشد":"اطلاعات کتاب")+'</small><h3>'+title+'</h3><p>'+author+'</p><a href="'+esc("https://openlibrary.org"+key)+'" target="_blank" rel="noopener noreferrer">'+(canRead?"بررسی مطالعه یا امانت":"مشاهده اطلاعات کتاب")+' ↗</a></article>';}).join("");
- if(append){$("library-book-results").insertAdjacentHTML("beforeend",cards);}else{root.innerHTML=cards||'<div class="cinema-empty">کتابی پیدا نشد.</div>';}
- $("library-book-more").hidden=docs.length<24||offset+docs.length>=Math.min(data.numFound||0,1000);
- }catch(e){if(!append)root.innerHTML='<div class="cinema-empty">اتصال به فهرست کتاب‌ها برقرار نشد؛ بعداً دوباره تلاش کن.</div>';}
+async function searchRadarBooks(){
+const input=$("library-book-search"),root=$("library-book-results");const q=input.value.trim();if(!q){root.innerHTML='<div class="cinema-empty">نام کتاب یا نویسنده را وارد کن.</div>';return;}
+root.innerHTML='<div class="cinema-empty">در حال جست‌وجو…</div>';
+try{const response=await fetch("https://openlibrary.org/search.json?q="+encodeURIComponent(q)+"&limit=24");if(!response.ok)throw Error("Open Library");const data=await response.json();const docs=Array.isArray(data.docs)?data.docs:[];
+root.innerHTML=docs.length?docs.map(b=>{const title=esc(b.title||"بدون عنوان"),author=esc((b.author_name||["نویسنده نامشخص"]).slice(0,2).join("، ")),year=b.first_publish_year||"سال نامشخص",key=String(b.key||"");const canRead=!!(b.ebook_access&&b.ebook_access!=="no_ebook");return '<article class="library-card"><small>'+esc(year)+' · '+(canRead?"دسترسی دیجیتال ممکن است موجود باشد":"اطلاعات کتاب")+'</small><h3>'+title+'</h3><p>'+author+'</p><a href="'+esc("https://openlibrary.org"+key)+'" target="_blank" rel="noopener noreferrer">'+(canRead?"بررسی مطالعه یا امانت":"مشاهده اطلاعات کتاب")+' ↗</a></article>';}).join(""):'<div class="cinema-empty">کتابی پیدا نشد.</div>';
+}catch(e){root.innerHTML='<div class="cinema-empty">اتصال به فهرست کتاب‌ها برقرار نشد؛ بعداً دوباره تلاش کن.</div>';}
 }
 document.querySelectorAll("[data-library-tab]").forEach(b=>b.addEventListener("click",()=>{const books=b.dataset.libraryTab==="books";document.querySelectorAll("[data-library-tab]").forEach(x=>x.classList.toggle("active",x===b));$("library-books-panel").hidden=!books;$("library-games-panel").hidden=books;}));
-$("library-book-submit")?.addEventListener("click",()=>searchRadarBooks(false));\n$("library-book-more")?.addEventListener("click",()=>{libraryBookPage++;searchRadarBooks(true)});
+$("library-book-submit")?.addEventListener("click",searchRadarBooks);
 $("library-book-search")?.addEventListener("keydown",e=>{if(e.key==="Enter")searchRadarBooks();});
-$("library-game-search")?.addEventListener("input",e=>searchGameCatalog(e.target.value));
+$("library-game-search")?.addEventListener("input",e=>renderGameStories(e.target.value));
 renderGameStories();
 let activeFilter="همه";
 function isChildAtTime(age){const digits=String(age??"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));const match=digits.match(/\d+/);return !!match&&Number(match[0])<18;}
