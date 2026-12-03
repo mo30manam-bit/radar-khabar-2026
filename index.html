@@ -84,8 +84,13 @@ html[data-theme="dark"] .weather-toolbar,html[data-theme="dark"] .weather-card,h
 .contact-float .bubble-icon{width:30px;height:30px;border-radius:50%;background:#ffffff24;display:grid;place-items:center;font-size:18px}
 .mobile-dock{display:none}.news-card{position:relative}.save-story{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;border:2px solid #b77916;background:#fff7e6;color:#62400b;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px #00000012}.save-story.saved{background:#fff0ef;color:#a51f2b;border-color:#c83a46}.save-story:focus-visible{outline:3px solid #247eb3;outline-offset:2px}html[data-theme="dark"] .save-story{background:#3a321f;color:#ffe0a0;border-color:#b98b3e}html[data-theme="dark"] .save-story.saved{background:#492b30;color:#ffb6bb;border-color:#d45a64}
 .news-card .card-bottom{gap:7px;flex-wrap:wrap}.news-card .card-bottom>span{margin-left:auto}
-@media(max-width:700px){body{padding-bottom:72px}.contact-float{right:14px;bottom:84px;padding:10px 13px}.mobile-dock{position:fixed;z-index:70;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #10182012}.mobile-dock button{border:0;background:transparent;color:#65717a;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;font:inherit;font-size:10px}.mobile-dock button strong{font-size:18px;line-height:1}.mobile-dock button:active,.mobile-dock button.active{color:var(--red);font-weight:900}}
+@media(max-width:700px){body{padding-bottom:72px}.contact-float{right:14px;bottom:84px;padding:10px 13px}.mobile-dock{position:fixed;z-index:70;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #10182012}.mobile-dock button{border:0;background:transparent;color:#65717a;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;font:inherit;font-size:10px}.mobile-dock button strong{font-size:18px;line-height:1}.mobile-dock button:active,.mobile-dock button.active{color:var(--red);font-weight:900}}
 html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}html[data-theme="dark"] .save-story{background:#263743;color:#e7edf1;border-color:#40515c}html[data-theme="dark"] .save-story.saved{background:#492b30;color:#ffb6bb}
+
+/* Radar cinema library */
+.cinema-intro{display:flex;flex-direction:column;gap:5px;background:linear-gradient(120deg,#101820,#263b4b);color:#fff;padding:19px 22px;margin-bottom:17px;border-right:4px solid var(--red)}.cinema-intro strong{font-size:18px}.cinema-intro span{font-size:11px;color:#d4dce2;line-height:1.9}.cinema-toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 20px}.cinema-toolbar input{flex:1;min-width:220px;background:#fff;border:1px solid var(--line);padding:12px 14px;outline:none;color:var(--ink);font:inherit;font-size:12px}.cinema-toolbar input:focus{border-color:var(--red)}.cinema-filters{display:flex;gap:6px;flex-wrap:wrap}.cinema-filters button,.cinema-more-wrap button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;font:inherit;font-size:11px;cursor:pointer}.cinema-filters button.active,.cinema-more-wrap button{background:var(--navy);color:#fff;border-color:var(--navy)}.cinema-section-title{display:flex;align-items:center;justify-content:space-between;margin:18px 0 12px}.cinema-section-title h3{margin:0;font-size:17px}.cinema-section-title span{font-size:10px;color:var(--muted)}.cinema-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}.cinema-card{min-width:0;background:#fff;border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 5px 16px #15212b09}.cinema-poster{height:245px;background:linear-gradient(145deg,#17232d,#344653 58%,#8d3037);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.cinema-poster img{width:100%;height:100%;object-fit:cover;display:block}.cinema-poster-fallback{color:#fff;padding:18px;text-align:center;font-size:16px;font-weight:900;line-height:1.8}.cinema-type{position:absolute;top:9px;right:9px;background:#101820dc;color:#fff;padding:4px 8px;font-size:9px}.cinema-info{padding:11px;display:flex;flex-direction:column;gap:7px;flex:1}.cinema-info h4{font-size:12px;line-height:1.8;margin:0}.cinema-meta{font-size:10px;color:var(--muted);line-height:1.8}.cinema-genres{font-size:9px;color:var(--muted);line-height:1.7;min-height:16px}.cinema-actions{display:flex;gap:6px;margin-top:auto}.cinema-actions a{flex:1;text-align:center;background:#f1eee8;color:var(--ink);padding:8px 4px;font-size:9px;font-weight:800}.cinema-actions a.primary{background:var(--red);color:#fff}.cinema-empty{grid-column:1/-1;background:#fff;border:1px solid var(--line);padding:30px;text-align:center;color:var(--muted);font-size:12px}.cinema-more-wrap{text-align:center;margin:18px 0}.cinema-credits{border-top:1px solid var(--line);margin-top:24px;padding-top:12px;font-size:10px;color:var(--muted);line-height:2}.cinema-credits a{color:var(--red);font-weight:800}
+@media(max-width:1000px){.cinema-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:700px){.cinema-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cinema-poster{height:220px}.cinema-toolbar{align-items:stretch}.cinema-toolbar input{min-width:100%}.cinema-filters{width:100%}.cinema-filters button{flex:1}.mobile-dock{grid-template-columns:repeat(6,minmax(0,1fr))}.mobile-dock button{font-size:9px}}
+html[data-theme="dark"] .cinema-card,html[data-theme="dark"] .cinema-toolbar input,html[data-theme="dark"] .cinema-filters button{background:#172630;color:#e8edf0;border-color:#344754}html[data-theme="dark"] .cinema-actions a{background:#263743;color:#e8edf0}html[data-theme="dark"] .cinema-actions a.primary{background:var(--red);color:#fff}html[data-theme="dark"] .cinema-empty{background:#172630;color:#c6d0d6;border-color:#344754}
 </style>
 </head>
 <body>
@@ -146,6 +151,15 @@ html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}htm
 </section>
 <section class="section-view" id="world"><div class="section-heading"><h2>جهان و امنیت</h2><p>ایران، منطقه و تحولات بین‌المللی مرتبط</p></div><div class="news-grid" id="world-grid"></div></section>
 <section class="section-view" id="movies"><div class="section-heading"><h2>سینما و فیلم</h2><p>اخبار فیلم‌ها، اکران‌ها، جشنواره‌ها و صنعت سینما</p></div><div class="news-grid" id="movies-grid"></div></section>
+<section class="section-view" id="cinema-library">
+ <div class="section-heading"><h2>تماشا | آرشیو فیلم و سریال</h2><p>کشف آثار و دسترسی به اطلاعات منابع رسمی</p></div>
+ <div class="cinema-intro"><strong>دنیای فیلم و سریال رادار</strong><span>آرشیو اطلاعاتی و جست‌وجوی آثار؛ بدون نیاز به سرور یا فضای ذخیره‌سازی اختصاصی</span></div>
+ <div class="cinema-toolbar"><input id="cinema-search" type="search" placeholder="نام فیلم یا سریال را جست‌وجو کن…" aria-label="جست‌وجو در آرشیو سینما"><div class="cinema-filters"><button type="button" class="active" data-cinema-filter="all">همه</button><button type="button" data-cinema-filter="movie">فیلم‌ها</button><button type="button" data-cinema-filter="show">سریال‌ها</button></div></div>
+ <div class="cinema-section-title"><h3 id="cinema-list-title">پیشنهادهای فیلم</h3><span id="cinema-count"></span></div>
+ <div class="cinema-grid" id="cinema-grid"><div class="cinema-empty">برای دریافت آرشیو، چند لحظه صبر کن…</div></div>
+ <div class="cinema-more-wrap"><button type="button" id="cinema-more" hidden>نمایش آثار بیشتر</button></div>
+ <div class="cinema-credits">اطلاعات سریال‌ها از <a href="https://www.tvmaze.com/" target="_blank" rel="noopener noreferrer">TVmaze</a> دریافت می‌شود (مجوز CC BY-SA). این بخش فایل فیلم یا سریال میزبانی نمی‌کند و برای تماشا به صفحه اطلاعات/منبع رسمی اثر هدایت می‌کند.</div>
+</section>
 <section class="section-view" id="anime"><div class="section-heading"><h2>انیمه</h2><p>خبرهای انیمه، مانگا، فصل‌های تازه و آثار ژاپنی</p></div><div class="news-grid" id="anime-grid"></div></section>
 <section class="section-view" id="animation"><div class="section-heading"><h2>انیمیشن</h2><p>اخبار انیمیشن، استودیوها و آثار پویانمایی</p></div><div class="news-grid" id="animation-grid"></div></section>
 <section class="section-view" id="sports"><div class="section-heading"><h2>ورزش</h2><p>فوتبال، فرمول یک و دیگر رویدادهای ورزشی</p></div><div class="news-grid" id="sports-grid"></div></section>
@@ -182,6 +196,7 @@ html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}htm
 <button type="button" data-mobile-view="all"><strong>▤</strong>آرشیو</button>
 <button type="button" data-mobile-view="saved"><strong>♡</strong>نشان‌شده‌ها</button>
 <button type="button" data-mobile-view="ai-chat"><strong>✦</strong>دستیار</button>
+<button type="button" data-mobile-view="cinema-library"><strong>▶</strong>تماشا</button>
 <button type="button" data-mobile-view="settings"><strong>⚙</strong><span data-i18n="settingsShort">تنظیمات</span></button>
 </nav>
 <script>
@@ -211,6 +226,7 @@ function sourceItems(name){return allItems.filter(n=>n.source===name)}
 function setupNav(){const nav=document.querySelector(".nav");if(nav&&!nav.dataset.radarBound){nav.dataset.radarBound="1";nav.addEventListener("click",event=>{const button=event.target.closest("button[data-view]");if(!button||!nav.contains(button))return;event.preventDefault();showView(button.dataset.view)})}document.querySelectorAll("[data-jump]").forEach(a=>{if(a.dataset.radarBound)return;a.dataset.radarBound="1";a.addEventListener("click",e=>{e.preventDefault();showView(a.dataset.jump)})})}
 function showView(id){
  if(id==="saved")renderSaved();
+ if(id==="cinema-library")loadCinemaLibrary();
  const target=document.getElementById(id);
  if(!target||!target.classList.contains("section-view")){console.warn("Radar view not found:",id);return}
  const sections=document.querySelectorAll("main .section-view");
@@ -233,6 +249,7 @@ function showView(id){
   button.classList.toggle("active",active);
   button.setAttribute("aria-current",active?"page":"false");
  });
+ document.querySelectorAll(".mobile-dock button[data-mobile-view]").forEach(button=>button.classList.toggle("active",button.dataset.mobileView===id));
  if(id==="ai-chat"){
   target.style.minHeight="55vh";
   target.style.setProperty("display","block","important");
@@ -292,6 +309,60 @@ renderGrid("animation-grid",allItems.filter(n=>n.category==="انیمیشن"));
 renderGrid("sports-grid",allItems.filter(n=>n.category==="ورزش"));
 renderGrid("gaming-grid",allItems.filter(n=>n.category==="گیم"));
 renderArchive()}
+
+const cinemaMovies=[
+ {title:"Interstellar",year:"2014",genres:"علمی‌تخیلی · درام"},
+ {title:"Dune: Part Two",year:"2024",genres:"علمی‌تخیلی · ماجراجویی"},
+ {title:"Oppenheimer",year:"2023",genres:"درام · تاریخی"},
+ {title:"The Batman",year:"2022",genres:"اکشن · جنایی"},
+ {title:"Parasite",year:"2019",genres:"درام · هیجان‌انگیز"},
+ {title:"Spider-Man: Across the Spider-Verse",year:"2023",genres:"انیمیشن · اکشن"},
+ {title:"The Shawshank Redemption",year:"1994",genres:"درام"},
+ {title:"The Lord of the Rings: The Fellowship of the Ring",year:"2001",genres:"فانتزی · ماجراجویی"},
+ {title:"Everything Everywhere All at Once",year:"2022",genres:"علمی‌تخیلی · کمدی"},
+ {title:"Top Gun: Maverick",year:"2022",genres:"اکشن · درام"}
+];
+let cinemaShows=[],cinemaPage=0,cinemaFilter="all",cinemaLoaded=false,cinemaQuery="";
+function cinemaCard(item,type){
+ const title=esc(item.title||item.name||"بدون عنوان");
+ const year=item.year||(item.premiered?String(item.premiered).slice(0,4):"");
+ const genres=item.genres||((item.genres||[]).join(" · "));
+ const image=item.image||null;
+ const href=type==="show"?(item.url||"https://www.tvmaze.com/"):"https://www.themoviedb.org/search?query="+encodeURIComponent(item.title);
+ const imageHtml=image?'<img src="'+esc(image)+'" alt="'+title+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">':'';
+ return '<article class="cinema-card"><div class="cinema-poster">'+imageHtml+'<div class="cinema-poster-fallback" '+(image?'style="display:none"':'')+'>'+title+'</div><span class="cinema-type">'+(type==="show"?"سریال":"فیلم")+'</span></div><div class="cinema-info"><h4>'+title+'</h4><div class="cinema-meta">'+esc(year||"سال نامشخص")+'</div><div class="cinema-genres">'+esc(genres||"ژانر ثبت نشده")+'</div><div class="cinema-actions"><a class="primary" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">اطلاعات اثر ↗</a>'+(type==="show"&&item.officialSite?'<a href="'+esc(item.officialSite)+'" target="_blank" rel="noopener noreferrer">وب‌سایت رسمی</a>':'')+'</div></div></article>';
+}
+function renderCinema(){
+ const grid=$("cinema-grid");if(!grid)return;
+ const q=cinemaQuery.trim().toLocaleLowerCase();
+ let movies=cinemaMovies.filter(x=>!q||x.title.toLocaleLowerCase().includes(q));
+ let shows=cinemaShows.filter(x=>!q||String(x.name||"").toLocaleLowerCase().includes(q));
+ let items=[];
+ if(cinemaFilter!=="show")items=items.concat(movies.map(x=>({item:x,type:"movie"})));
+ if(cinemaFilter!=="movie")items=items.concat(shows.map(x=>({item:{title:x.name,year:x.premiered?String(x.premiered).slice(0,4):"",genres:x.genres||[],image:x.image&&x.image.medium,url:x.url,officialSite:x.officialSite},type:"show"})));
+ $("cinema-list-title").textContent=cinemaFilter==="movie"?"فیلم‌ها":cinemaFilter==="show"?"سریال‌ها":"فیلم‌ها و سریال‌ها";
+ $("cinema-count").textContent=items.length.toLocaleString("fa-IR")+" اثر";
+ grid.innerHTML=items.length?items.slice(0,cinemaPage*24+24).map(x=>cinemaCard(x.item,x.type)).join(""):'<div class="cinema-empty">موردی پیدا نشد. عنوان دیگری را جست‌وجو کن.</div>';
+ $("cinema-more").hidden=items.length<=cinemaPage*24+24;
+}
+async function loadCinemaLibrary(){
+ if(cinemaLoaded)return;cinemaLoaded=true;
+ const grid=$("cinema-grid");if(grid)grid.innerHTML='<div class="cinema-empty">در حال دریافت فهرست سریال‌ها…</div>';
+ renderCinema();
+ try{
+  const response=await fetch("https://api.tvmaze.com/shows?page=0",{headers:{Accept:"application/json"}});
+  if(!response.ok)throw new Error("TVmaze "+response.status);
+  const data=await response.json();
+  cinemaShows=(Array.isArray(data)?data:[]).filter(x=>x&&x.name).sort((a,b)=>(b.rating?.average||0)-(a.rating?.average||0));
+  cinemaPage=0;renderCinema();
+ }catch(error){
+  if(grid)grid.innerHTML='<div class="cinema-empty">دریافت خودکار سریال‌ها فعلاً ممکن نشد. فیلم‌های منتخب همچنان در دسترس‌اند؛ اتصال اینترنت را بررسی و دوباره وارد این بخش شو.</div>'+cinemaMovies.map(x=>cinemaCard(x,"movie")).join("");
+ }
+}
+$("cinema-search")?.addEventListener("input",event=>{cinemaQuery=event.target.value;cinemaPage=0;renderCinema()});
+document.querySelectorAll("[data-cinema-filter]").forEach(button=>button.addEventListener("click",()=>{cinemaFilter=button.dataset.cinemaFilter;cinemaPage=0;document.querySelectorAll("[data-cinema-filter]").forEach(x=>x.classList.toggle("active",x===button));renderCinema()}));
+$("cinema-more")?.addEventListener("click",()=>{cinemaPage++;renderCinema()});
+
 let activeFilter="همه";
 function isChildAtTime(age){const digits=String(age??"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));const match=digits.match(/\d+/);return !!match&&Number(match[0])<18;}
 function childMark(person){return isChildAtTime(person.age)?' <span class="child-mark" role="img" aria-label="کودک؛ کمتر از ۱۸ سال" title="کمتر از ۱۸ سال">🕊</span>':"";}
