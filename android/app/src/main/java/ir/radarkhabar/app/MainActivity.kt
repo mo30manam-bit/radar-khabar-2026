@@ -40,6 +40,11 @@ import androidx.biometric.BiometricPrompt
 import android.graphics.Color
 import android.graphics.RenderEffect
 import android.graphics.Shader
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.view.MotionEvent
+import android.widget.TextView
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -216,7 +221,17 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface fun securityStatus(): String =
             JSONObject().put("enabled", securityPrefs.getBoolean("enabled", false))
                 .put("biometric", securityPrefs.getBoolean("biometric", false))
-                .put("biometricAvailable", biometricAvailable()).toString()
+                .put("biometricAvailable", biometricAvailable())
+                .put("pattern", patternConfigured()).toString()
+        @JavascriptInterface fun setupSecurityPattern() { runOnUiThread { promptPatternSetup() } }
+        @JavascriptInterface fun removeSecurityPattern() {
+            runOnUiThread {
+                verifyPasswordDialog("برای حذف الگوی ذخیره‌شده، رمز اصلی برنامه را وارد کن.") {
+                    securityPrefs.edit().remove("pattern_salt").remove("pattern_hash").apply()
+                    Toast.makeText(this@MainActivity, "الگوی امنیتی حذف شد.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
         @JavascriptInterface fun enableSecurity() { runOnUiThread { promptNewPassword() } }
         @JavascriptInterface fun disableSecurity() { runOnUiThread { verifyPasswordDialog("برای خاموش کردن امنیت، رمز فعلی را وارد کن.") {
             securityPrefs.edit().putBoolean("enabled", false).putBoolean("biometric", false).putBoolean("lock_on_resume", false).apply()
@@ -566,6 +581,118 @@ class MainActivity : AppCompatActivity() {
     private fun biometricAvailable(): Boolean =
         BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
 
+    private inner class PatternLockView(context: Context, private val onPatternComplete: (List<Int>) -> Unit) : View(context) {
+        private val selected = mutableListOf<Int>()
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val path = Path()
+        private val centers = ArrayList<Pair<Float, Float>>(9)
+        private var tracking = false
+        init {
+            minimumHeight = (250 * resources.displayMetrics.density).toInt()
+            contentDescription = "الگوی امنیتی ۹ نقطه‌ای؛ حداقل چهار نقطه را به هم وصل کن"
+            isFocusable = true
+        }
+        private fun buildCenters() {
+            centers.clear()
+            val side = minOf(width.toFloat(), height.toFloat()) * 0.72f
+            val left = (width - side) / 2f
+            val top = (height - side) / 2f
+            for (row in 0..2) for (col in 0..2) centers.add(Pair(left + side * (col + 0.5f) / 3f, top + side * (row + 0.5f) / 3f))
+        }
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            buildCenters()
+            val radius = minOf(width.toFloat(), height.toFloat()) * 0.72f * 0.055f
+            if (selected.isNotEmpty()) {
+                path.reset()
+                selected.forEachIndexed { index, point ->
+                    val (x, y) = centers[point]
+                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                paint.color = Color.rgb(189, 48, 56); paint.strokeWidth = radius * 0.55f
+                paint.style = Paint.Style.STROKE; paint.strokeCap = Paint.Cap.ROUND; paint.strokeJoin = Paint.Join.ROUND
+                canvas.drawPath(path, paint)
+            }
+            centers.forEachIndexed { index, point ->
+                paint.style = Paint.Style.FILL
+                paint.color = if (selected.contains(index)) Color.rgb(189, 48, 56) else Color.rgb(130, 140, 150)
+                canvas.drawCircle(point.first, point.second, if (selected.contains(index)) radius * 1.18f else radius, paint)
+                if (selected.contains(index)) { paint.color = Color.WHITE; canvas.drawCircle(point.first, point.second, radius * 0.34f, paint) }
+            }
+        }
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> { selected.clear(); tracking = true; addNearest(event.x, event.y); parent?.requestDisallowInterceptTouchEvent(true); invalidate(); return true }
+                MotionEvent.ACTION_MOVE -> { if (tracking) { addNearest(event.x, event.y); invalidate() }; return true }
+                MotionEvent.ACTION_UP -> {
+                    if (tracking) {
+                        addNearest(event.x, event.y); tracking = false
+                        val result = selected.toList(); selected.clear(); invalidate()
+                        if (result.size >= 4) onPatternComplete(result)
+                        else Toast.makeText(context, "الگو باید حداقل ۴ نقطه داشته باشد.", Toast.LENGTH_SHORT).show()
+                    }
+                    parent?.requestDisallowInterceptTouchEvent(false); return true
+                }
+                MotionEvent.ACTION_CANCEL -> { tracking = false; selected.clear(); invalidate(); parent?.requestDisallowInterceptTouchEvent(false); return true }
+            }
+            return true
+        }
+        private fun addNearest(x: Float, y: Float) {
+            if (centers.size != 9) buildCenters()
+            val limit = minOf(width.toFloat(), height.toFloat()) * 0.72f * 0.19f
+            val nearest = centers.indices.minByOrNull { i ->
+                val dx = centers[i].first - x; val dy = centers[i].second - y; dx * dx + dy * dy
+            } ?: return
+            val dx = centers[nearest].first - x; val dy = centers[nearest].second - y
+            if (dx * dx + dy * dy <= limit * limit && !selected.contains(nearest)) selected.add(nearest)
+        }
+    }
+
+    private fun savePattern(pattern: List<Int>) {
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val hash = hashPassword(pattern.joinToString(","), salt)
+        securityPrefs.edit().putString("pattern_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+            .putString("pattern_hash", Base64.encodeToString(hash, Base64.NO_WRAP)).apply()
+    }
+    private fun verifyPattern(pattern: List<Int>): Boolean = try {
+        val salt = Base64.decode(securityPrefs.getString("pattern_salt", "") ?: "", Base64.NO_WRAP)
+        val saved = Base64.decode(securityPrefs.getString("pattern_hash", "") ?: "", Base64.NO_WRAP)
+        java.security.MessageDigest.isEqual(saved, hashPassword(pattern.joinToString(","), salt))
+    } catch (_: Exception) { false }
+    private fun patternConfigured(): Boolean = !securityPrefs.getString("pattern_hash", "").isNullOrBlank()
+
+    private fun promptPatternSetup() {
+        if (!securityPrefs.getBoolean("enabled", false)) {
+            Toast.makeText(this, "ابتدا قفل امنیتی را فعال کن.", Toast.LENGTH_SHORT).show(); return
+        }
+        var first: List<Int>? = null
+        lateinit var prompt: TextView
+        lateinit var dialog: AlertDialog
+        val patternView = PatternLockView(this) { current ->
+            if (first == null) {
+                first = current
+                prompt.text = "حالا همان الگو را برای تأیید دوباره رسم کن."
+                Toast.makeText(this, "الگو ثبت شد؛ دوباره رسمش کن.", Toast.LENGTH_SHORT).show()
+            } else if (first == current) {
+                savePattern(current)
+                Toast.makeText(this, "الگوی امنیتی ذخیره شد.", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            } else {
+                first = null
+                prompt.text = "الگوها یکسان نبودند. از ابتدا رسم کن."
+                Toast.makeText(this, "الگوها یکسان نیستند؛ دوباره تلاش کن.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        val layout = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL; setPadding(32, 12, 32, 0)
+            prompt = TextView(this@MainActivity).apply { text = "یک الگوی حداقل ۴ نقطه‌ای رسم کن."; textSize = 14f; gravity = Gravity.CENTER }
+            addView(prompt, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(patternView, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (280 * resources.displayMetrics.density).toInt()))
+        }
+        dialog = AlertDialog.Builder(this).setTitle("تنظیم الگوی امنیتی").setView(layout).setNegativeButton("انصراف", null).create()
+        dialog.show()
+    }
+
     private fun hashPassword(password: String, salt: ByteArray): ByteArray {
         val spec = PBEKeySpec(password.toCharArray(), salt, 120000, 256)
         return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
@@ -644,9 +771,22 @@ class MainActivity : AppCompatActivity() {
         securityLockVisible = true
         setSecurityBackgroundBlur(true)
         val field = EditText(this).apply { hint = "رمز برنامه"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
-        val dialog = AlertDialog.Builder(this).setTitle("قفل امنیتی رادار")
-            .setMessage("رمز برنامه را وارد کن یا از زیست‌سنجی استفاده کن.")
-            .setView(field).setCancelable(false).setPositiveButton("باز کردن", null)
+        lateinit var dialog: AlertDialog
+        val lockContent = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL; setPadding(32, 8, 32, 0)
+            addView(TextView(this@MainActivity).apply { text = "برای ورود، رمز برنامه یا الگوی ثبت‌شده را وارد کن."; textSize = 14f })
+            addView(field, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            if (patternConfigured()) {
+                addView(TextView(this@MainActivity).apply { text = "یا الگوی امنیتی را رسم کن:"; textSize = 14f; gravity = Gravity.CENTER; setPadding(0, 14, 0, 0) })
+                addView(PatternLockView(this@MainActivity) { pattern ->
+                    if (verifyPattern(pattern)) {
+                        securityLockVisible = false; setSecurityBackgroundBlur(false); lastActivityAt = SystemClock.elapsedRealtime(); dialog.dismiss()
+                    } else Toast.makeText(this@MainActivity, "الگو صحیح نیست؛ دوباره تلاش کن.", Toast.LENGTH_SHORT).show()
+                }, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (230 * resources.displayMetrics.density).toInt()))
+            }
+        }
+        dialog = AlertDialog.Builder(this).setTitle("قفل امنیتی رادار")
+            .setView(lockContent).setCancelable(false).setPositiveButton("باز کردن با رمز", null)
             .apply { if (securityPrefs.getBoolean("biometric", false) && biometricAvailable()) setNeutralButton("اثر انگشت / چهره", null) }.create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
