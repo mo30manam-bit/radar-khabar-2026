@@ -95,6 +95,14 @@ async function shortsRoutes(request,env,allowed){
  return json({error:"not_found"},404,allowed);
 }
 function xmlText(block,tag){const re=new RegExp("<"+tag+"(?:\s[^>]*)?>([\s\S]*?)</"+tag+">","i"),m=block.match(re);return m?m[1].replace(/<!\[CDATA\[|\]\]>/g,"").replace(/<[^>]+>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").trim():""}
+async function youtubeDurationSeconds(videoId){
+ try{
+  const response=await fetch("https://www.youtube.com/watch?v="+encodeURIComponent(videoId),{headers:{"User-Agent":"Mozilla/5.0 (compatible; RadarKhabar/1.0)","Accept-Language":"en-US,en;q=0.8"},signal:AbortSignal.timeout(7000)});
+  if(!response.ok)return null;const html=await response.text();if(html.length>5000000)return null;
+  const match=html.match(/"lengthSeconds"\\s*:\\s*"?(\\d+)"?/)||html.match(/"approxDurationMs"\\s*:\\s*"?(\\d+)"?/);
+  if(!match)return null;return html.includes("approxDurationMs")&&!html.includes('"lengthSeconds"')?Math.round(Number(match[1])/1000):Number(match[1]);
+ }catch(_){return null}
+}
 async function collectShortFeeds(env){
  const kv=env.RADAR_NOTIFICATIONS;if(!kv)return;
  const storedFeeds=(await kv.get(FEED_KEY,"json"))||[];
@@ -104,15 +112,23 @@ async function collectShortFeeds(env){
   try{
    const response=await fetch(feed.url,{headers:{"User-Agent":"RadarKhabar/1.0 (+public RSS reader)","Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml"},signal:AbortSignal.timeout(10000)});
    if(!response.ok)continue;const xml=await response.text();if(xml.length>1500000)continue;
-   const blocks=xml.match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)>/gi)||[];
-   for(const block of blocks.slice(0,60)){
+   const blocks=xml.match(/<(?:item|entry)(?:\\s[^>]*)?>[\\s\\S]*?<\\/(?:item|entry)>/gi)||[];
+   const candidates=[];
+   for(const block of blocks.slice(0,25)){
     let link=xmlText(block,"link");const href=block.match(/<link\\b[^>]*href=["']([^"']+)["']/i);if(href)link=href[1];
     const yt=xmlText(block,"yt:videoId");if(yt)link="https://www.youtube.com/watch?v="+yt;
+    const info=videoProvider(link);if(!info||info.provider!=="youtube"||known.has(link))continue;
     const duration=block.match(/<media:content\\b[^>]*duration=["'](\\d+)["']/i)||block.match(/<yt:duration\\b[^>]*seconds=["'](\\d+)["']/i);
-    if(!duration||Number(duration[1])>180)continue;
-    const info=videoProvider(link);if(!info||known.has(link))continue;
-    const title=xmlText(block,"title")||"ویدیوی کوتاه";
-    items.unshift({id:crypto.randomUUID(),url:link,provider:info.provider,videoId:info.videoId,title:title.slice(0,180),category:"عمومی",source:feed.name,createdAt:new Date().toISOString()});known.add(link);
+    candidates.push({block,link,info,seconds:duration?Number(duration[1]):null});
+   }
+   const checked=await Promise.all(candidates.slice(0,20).map(async item=>{
+    if(item.seconds===null)item.seconds=await youtubeDurationSeconds(item.info.videoId);
+    return item;
+   }));
+   for(const item of checked){
+    if(item.seconds===null||item.seconds>180||known.has(item.link))continue;
+    const title=xmlText(item.block,"title")||"ویدیوی کوتاه";
+    items.unshift({id:crypto.randomUUID(),url:item.link,provider:item.info.provider,videoId:item.info.videoId,title:title.slice(0,180),category:"عمومی",source:feed.name,createdAt:new Date().toISOString()});known.add(item.link);
    }
   }catch(e){console.warn("Short-video feed failed:",feed.name,e?.message||e)}
  }
