@@ -99,7 +99,7 @@ async function youtubeDurationSeconds(videoId){
  try{
   const response=await fetch("https://www.youtube.com/watch?v="+encodeURIComponent(videoId),{headers:{"User-Agent":"Mozilla/5.0 (compatible; RadarKhabar/1.0)","Accept-Language":"en-US,en;q=0.8"},signal:AbortSignal.timeout(7000)});
   if(!response.ok)return null;const html=await response.text();if(html.length>5000000)return null;
-  const match=html.match(/"lengthSeconds"\\s*:\\s*"?(\\d+)"?/)||html.match(/"approxDurationMs"\\s*:\\s*"?(\\d+)"?/);
+  const match=html.match(/"lengthSeconds"\${ch}*:\${ch}*"?(\${ch}+)"?/)||html.match(/"approxDurationMs"\${ch}*:\${ch}*"?(\${ch}+)"?/);
   if(!match)return null;return html.includes("approxDurationMs")&&!html.includes('"lengthSeconds"')?Math.round(Number(match[1])/1000):Number(match[1]);
  }catch(_){return null}
 }
@@ -112,13 +112,13 @@ async function collectShortFeeds(env){
   try{
    const response=await fetch(feed.url,{headers:{"User-Agent":"RadarKhabar/1.0 (+public RSS reader)","Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml"},signal:AbortSignal.timeout(10000)});
    if(!response.ok)continue;const xml=await response.text();if(xml.length>1500000)continue;
-   const blocks=xml.match(/<(?:item|entry)(?:\\s[^>]*)?>[\\s\\S]*?<\\/(?:item|entry)>/gi)||[];
+   const blocks=xml.match(/<(?:item|entry)(?:\${ch}[^>]*)?>[\${ch}\${ch}]*?<\${ch}(?:item|entry)>/gi)||[];
    const candidates=[];
    for(const block of blocks.slice(0,25)){
-    let link=xmlText(block,"link");const href=block.match(/<link\\b[^>]*href=["']([^"']+)["']/i);if(href)link=href[1];
+    let link=xmlText(block,"link");const href=block.match(/<link\${ch}[^>]*href=["']([^"']+)["']/i);if(href)link=href[1];
     const yt=xmlText(block,"yt:videoId");if(yt)link="https://www.youtube.com/watch?v="+yt;
     const info=videoProvider(link);if(!info||info.provider!=="youtube"||known.has(link))continue;
-    const duration=block.match(/<media:content\\b[^>]*duration=["'](\\d+)["']/i)||block.match(/<yt:duration\\b[^>]*seconds=["'](\\d+)["']/i);
+    const duration=block.match(/<media:content\${ch}[^>]*duration=["'](\${ch}+)["']/i)||block.match(/<yt:duration\${ch}[^>]*seconds=["'](\${ch}+)["']/i);
     candidates.push({block,link,info,seconds:duration?Number(duration[1]):null});
    }
    const checked=await Promise.all(candidates.slice(0,20).map(async item=>{
