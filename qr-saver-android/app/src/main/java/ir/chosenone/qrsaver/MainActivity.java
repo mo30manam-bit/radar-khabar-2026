@@ -29,7 +29,7 @@ import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 public class MainActivity extends Activity {
-    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription=""; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver;
+    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver;
     final int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2;
     static final int CAMERA_REQ=77;
 
@@ -231,7 +231,7 @@ public class MainActivity extends Activity {
     String formatTitle(String f){if(f==null)return "QR";switch(f){case "QR_CODE":return "QR";case "CODE_128":return "Code 128";case "CODE_39":return "Code 39";case "EAN_13":return "EAN-13";case "EAN_8":return "EAN-8";case "UPC_A":return "UPC-A";case "UPC_E":return "UPC-E";case "ITF":return "ITF";case "CODABAR":return "Codabar";case "PDF_417":return "PDF417";case "DATA_MATRIX":return "Data Matrix";case "AZTEC":return "Aztec";default:return f;}}
     void acceptValue(String value,String format){
         if(format==null||format.trim().isEmpty())format="QR_CODE";final String f=format;
-        if(pendingRecordId!=-1){long id=pendingRecordId;if(id==-2){id=db.add(pendingRecordName,value,pendingRecordDescription,currentFolder,f);toast("کد جدید با نام و توضیحات ذخیره شد");}else{db.updateRecord(id,pendingRecordName,pendingRecordDescription,value,f);toast("نام، توضیحات و محتوای کد به‌روزرسانی شد");}saveCodeImage(id,value,f);pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";replaceId=-1;refresh();return;} if(replaceId>=0){db.replaceValue(replaceId,value,f);saveCodeImage(replaceId,value,f);replaceId=-1;refresh();toast("کد جایگزین شد و تصویر جدید ساخته شد");return;}
+        if(pendingRecordId!=-1){long id=pendingRecordId;String finalFormat=pendingRecordFormat==null||pendingRecordFormat.isEmpty()?f:pendingRecordFormat;if(id==-2){id=db.add(pendingRecordName,value,pendingRecordDescription,currentFolder,finalFormat);toast("کد جدید با نام و توضیحات ذخیره شد");}else{db.updateRecord(id,pendingRecordName,pendingRecordDescription,value,finalFormat);toast("نام، توضیحات و محتوای کد به‌روزرسانی شد");}saveCodeImage(id,value,finalFormat);pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";replaceId=-1;refresh();return;} if(replaceId>=0){db.replaceValue(replaceId,value,f);saveCodeImage(replaceId,value,f);replaceId=-1;refresh();toast("کد جایگزین شد و تصویر جدید ساخته شد");return;}
         EditText name=new EditText(this);name.setSingleLine(true);name.setHint("نام دلخواه کد");
         LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setPadding(18,14,18,14);frame.setBackground(rounded(0xff123b50,18));
         TextView heading=label("✓  کد شناسایی شد  ·  "+formatTitle(f),14,0xff8fe9e0);frame.addView(heading);name.setTextSize(14);frame.addView(name);
@@ -444,23 +444,34 @@ public class MainActivity extends Activity {
     void renameQr(long id,String old){editRecord(id,old,"","","QR_CODE");}
     void editRecord(long id,String oldName,String oldDescription,String oldValue,String oldFormat){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,4,12,4);
-        EditText name=new EditText(this);name.setSingleLine(true);name.setHint("نام کد (مثلاً کارت بانکی یا لینک سایت)");name.setText(oldName==null?"":oldName);box.addView(name);
+        EditText name=new EditText(this);name.setSingleLine(true);name.setHint("نام کد");name.setText(oldName==null?"":oldName);box.addView(name);
         EditText description=new EditText(this);description.setHint("توضیحات دلخواه");description.setMinLines(2);description.setGravity(Gravity.TOP|Gravity.RIGHT);description.setText(oldDescription==null?"":oldDescription);box.addView(description);
         EditText value=new EditText(this);value.setHint("محتوای کد (قابل ویرایش دستی)");value.setMinLines(2);value.setGravity(Gravity.TOP|Gravity.RIGHT);value.setText(oldValue==null?"":oldValue);box.addView(value);
-        final AlertDialog dialog=new AlertDialog.Builder(this).setTitle(id<0?"افزودن کد با مشخصات دلخواه":"ویرایش اطلاعات و کد").setView(box).setNegativeButton("بستن",null).setNeutralButton("ذخیره دستی",null).create();
+        String[] formatNames={"QR Code","Code 128","Code 39","EAN-13","EAN-8","UPC-A","UPC-E","ITF","Codabar","PDF417","Data Matrix","Aztec"};
+        String[] formats={"QR_CODE","CODE_128","CODE_39","EAN_13","EAN_8","UPC_A","UPC_E","ITF","CODABAR","PDF_417","DATA_MATRIX","AZTEC"};
+        int selected=0;for(int i=0;i<formats.length;i++)if(formats[i].equals(oldFormat)){selected=i;break;}
+        TextView formatLabel=label("نوع کد خروجی",12,cyan);formatLabel.setPadding(0,10,0,3);box.addView(formatLabel);
+        Spinner formatSpinner=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,formatNames);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);formatSpinner.setAdapter(adapter);formatSpinner.setSelection(selected);box.addView(formatSpinner);
+        final AlertDialog dialog=new AlertDialog.Builder(this).setTitle(id<0?"افزودن کد":"ویرایش / جایگزینی کد").setView(box).setNegativeButton("بستن",null).setNeutralButton("ذخیره تغییرات",null).setPositiveButton("اسکن با دوربین",null).create();
         dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(w->{
-            String n=name.getText().toString().trim(),desc=description.getText().toString().trim(),val=value.getText().toString().trim();
+            String n=name.getText().toString().trim(),desc=description.getText().toString().trim(),val=value.getText().toString().trim(),fmt=formats[formatSpinner.getSelectedItemPosition()];
             if(n.isEmpty()){toast("نام کد را وارد کن");return;}if(val.isEmpty()){toast("محتوای کد را وارد کن یا از دوربین/گالری بگیر");return;}
-            String fmt=oldFormat==null||oldFormat.isEmpty()?"QR_CODE":oldFormat;
-            try{if(id<0){long newId=db.add(n,val,desc,currentFolder,fmt);saveCodeImage(newId,val,fmt);}else{db.updateRecord(id,n,desc,val,fmt);saveCodeImage(id,val,fmt);}dialog.dismiss();refresh();toast("اطلاعات و محتوای کد ذخیره شد");}catch(Exception e){toast("ذخیره انجام نشد: "+e.getMessage());}
+            try{if(id<0){long newId=db.add(n,val,desc,currentFolder,fmt);saveCodeImage(newId,val,fmt);}else{db.updateRecord(id,n,desc,val,fmt);saveCodeImage(id,val,fmt);}dialog.dismiss();refresh();toast("کد و نوع آن ذخیره شد");}catch(Exception e){toast("ذخیره انجام نشد: "+e.getMessage());}
         }));
-        dialog.setButton(AlertDialog.BUTTON_POSITIVE,"اسکن با دوربین",(d,w)->{});
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String n=name.getText().toString().trim();if(n.isEmpty()){toast("ابتدا نام کد را وارد کن");return;}
+            pendingRecordId=id<0?-2:id;pendingRecordName=n;pendingRecordDescription=description.getText().toString().trim();pendingRecordFormat=formats[formatSpinner.getSelectedItemPosition()];
+            dialog.dismiss();startScan();
+        });
         dialog.setButton(AlertDialog.BUTTON_NEGATIVE,"انتخاب از گالری",(d,w)->{});
         dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{pendingRecordId=id<0?-2:id;pendingRecordName=name.getText().toString().trim();pendingRecordDescription=description.getText().toString().trim();if(pendingRecordName.isEmpty()){toast("ابتدا نام کد را وارد کن");return;}dialog.dismiss();startScan();});
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{pendingRecordId=id<0?-2:id;pendingRecordName=name.getText().toString().trim();pendingRecordDescription=description.getText().toString().trim();if(pendingRecordName.isEmpty()){toast("ابتدا نام کد را وارد کن");return;}dialog.dismiss();Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,15);});
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v->{
+            String n=name.getText().toString().trim();if(n.isEmpty()){toast("ابتدا نام کد را وارد کن");return;}
+            pendingRecordId=id<0?-2:id;pendingRecordName=n;pendingRecordDescription=description.getText().toString().trim();pendingRecordFormat=formats[formatSpinner.getSelectedItemPosition()];
+            dialog.dismiss();Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,15);
+        });
     }
-    void importImageForPending(Uri uri){ProgressDialog pd=new ProgressDialog(this);pd.setMessage("در حال خواندن کد از تصویر…");pd.setCancelable(false);pd.show();new AsyncTask<Void,Void,Result>(){protected Result doInBackground(Void...v){try{BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,o);}int sample=1;while(Math.max(o.outWidth/sample,o.outHeight/sample)>3000)sample*=2;Bitmap b;try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.Options x=new BitmapFactory.Options();x.inSampleSize=sample;b=BitmapFactory.decodeStream(in,null,x);}if(b==null)return null;Result[] found=decodeResultsFromImage(b);b.recycle();return found.length>0?found[0]:null;}catch(Exception e){return null;}}protected void onPostExecute(Result found){if(pd.isShowing())pd.dismiss();if(found==null){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";toast("کدی در تصویر پیدا نشد");return;}acceptValue(found.getText(),found.getBarcodeFormat().name());}}.execute();
+    void importImageForPending(Uri uri){ProgressDialog pd=new ProgressDialog(this);pd.setMessage("در حال خواندن کد از تصویر…");pd.setCancelable(false);pd.show();new AsyncTask<Void,Void,Result>(){protected Result doInBackground(Void...v){try{BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,o);}int sample=1;while(Math.max(o.outWidth/sample,o.outHeight/sample)>3000)sample*=2;Bitmap b;try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.Options x=new BitmapFactory.Options();x.inSampleSize=sample;b=BitmapFactory.decodeStream(in,null,x);}if(b==null)return null;Result[] found=decodeResultsFromImage(b);b.recycle();return found.length>0?found[0]:null;}catch(Exception e){return null;}}protected void onPostExecute(Result found){if(pd.isShowing())pd.dismiss();if(found==null){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";toast("کدی در تصویر پیدا نشد");return;}acceptValue(found.getText(),found.getBarcodeFormat().name());}}.execute();
     }
     void renameFolder(String old){EditText e=new EditText(this);e.setSingleLine(true);e.setText(old.substring(old.lastIndexOf('/')+1));new AlertDialog.Builder(this).setTitle("تغییر نام پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.renameFolder(old,n);refresh();}}).show();}
     void chooseManualFormat(){String[] names={"QR","Code 128","Code 39","EAN-13","EAN-8","UPC-A","UPC-E","ITF","Codabar","PDF417","Data Matrix","Aztec"};String[] codes={"QR_CODE","CODE_128","CODE_39","EAN_13","EAN_8","UPC_A","UPC_E","ITF","CODABAR","PDF_417","DATA_MATRIX","AZTEC"};new AlertDialog.Builder(this).setTitle("نوع کد برای ساخت").setItems(names,(d,w)->manualCodeDialog(codes[w])).show();}
