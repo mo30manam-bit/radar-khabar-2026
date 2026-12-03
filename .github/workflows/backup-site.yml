@@ -56,4 +56,5 @@ jobs:
           TAG="site-backup-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" radar-khabar-full-backup.zip SHA256SUMS.txt \
             --title "Radar Khabar full backup ${GITHUB_RUN_NUMBER}" \
-            --notes "Complete source snapshot including the website, feed data, scripts, Cloudflare Worker, workflows and documentation. Commit: ${GITHUB_SHA}. The .git history is not included."
+            --notes "Complete source snapshot including the website, feed data, scripts, Cloudflare Worker, Android app sources, workflows and documentation. Commit: ${GITHUB_SHA}. The .git history is not included." \
+            --latest=false
