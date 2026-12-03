@@ -5,8 +5,8 @@
     <application
         android:allowBackup="false"
         android:label="رادار خبر"
-        android:icon="@drawable/ic_radar"
-        android:roundIcon="@drawable/ic_radar"
+        android:icon="@drawable-nodpi/ic_chosen_one"
+        android:roundIcon="@drawable-nodpi/ic_chosen_one"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity
