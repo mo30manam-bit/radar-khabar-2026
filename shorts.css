@@ -125,3 +125,15 @@ body.shorts-modal-open{overflow:hidden}
     font-size:9px !important;
   }
 }
+
+/* Collapsible dropdown search for Shorts Explore */
+.shorts-explore-toolbar{position:relative}
+.shorts-search-dropdown{position:relative;display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;z-index:5}
+.shorts-search-toggle{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--white);color:var(--ink);font-size:23px;line-height:1;cursor:pointer}
+.shorts-search-dropdown #shorts-search{position:absolute;top:calc(100% + 7px);right:0;width:0;min-width:0;max-width:0;flex:0 0 0;padding:0;border:0;opacity:0;visibility:hidden;pointer-events:none;transition:width .2s ease,opacity .18s ease;box-shadow:0 8px 24px #0002}
+.shorts-search-dropdown.is-open #shorts-search{width:min(230px,75vw);min-width:min(230px,75vw);max-width:min(230px,75vw);flex:0 0 min(230px,75vw);padding:9px 12px;border:1px solid var(--line);opacity:1;visibility:visible;pointer-events:auto;background:var(--paper)}
+.shorts-search-dropdown.is-open .shorts-search-toggle{border-color:var(--red);color:var(--red)}
+@media(max-width:600px){
+ .shorts-search-toggle{width:32px;height:32px}
+ .shorts-search-dropdown.is-open #shorts-search{width:min(190px,78vw);min-width:min(190px,78vw);max-width:min(190px,78vw);flex-basis:min(190px,78vw)}
+}
