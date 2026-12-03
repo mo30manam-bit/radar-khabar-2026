@@ -72,13 +72,67 @@ public class MainActivity extends Activity {
     void pickImage(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,10);}
     void pickFolder(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);startActivityForResult(i,11);}
     void importImage(Uri uri,String folder){
-        try(InputStream in=getContentResolver().openInputStream(uri)){
-            Bitmap b=BitmapFactory.decodeStream(in);if(b==null)throw new Exception();
-            int w=b.getWidth(),h=b.getHeight();int[] px=new int[w*h];b.getPixels(px,0,w,0,0,w,h);
-            Result r=new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(w,h,px))));
+        try{
+            BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
+            try(InputStream probe=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(probe,null,bounds);}
+            int sample=1;while(Math.max(bounds.outWidth/sample,bounds.outHeight/sample)>3600)sample*=2;
+            BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;opts.inPreferredConfig=Bitmap.Config.ARGB_8888;
+            Bitmap bitmap;try(InputStream in=getContentResolver().openInputStream(uri)){bitmap=BitmapFactory.decodeStream(in,null,opts);}
+            if(bitmap==null)throw new Exception("تصویر قابل خواندن نیست");
+            Result result=decodeQrFromImage(bitmap);
+            bitmap.recycle();
+            if(result==null)throw new Exception("QR پیدا نشد");
             String n=displayName(uri);if(n.lastIndexOf('.')>0)n=n.substring(0,n.lastIndexOf('.'));
-            db.add(n,r.getText(),folder);refresh();toast("وارد شد: "+n);
-        }catch(Exception e){toast("QR قابل خواندن در تصویر پیدا نشد");}
+            db.add(n,result.getText(),folder);refresh();toast("وارد شد: "+n);
+        }catch(OutOfMemoryError e){System.gc();toast("حجم تصویر بیش از توان پردازش گوشی است");}
+        catch(Exception e){toast("QR در تصویر پیدا نشد؛ تصویر واضح‌تر یا برش نزدیک‌تر را امتحان کن");}
+    }
+    Result decodeQrFromImage(Bitmap source){
+        ArrayList<Bitmap> candidates=new ArrayList<>();
+        candidates.add(source);
+        int w=source.getWidth(),h=source.getHeight();
+        // Overlapping regions help when the QR occupies only a small part of a larger photo.
+        if(w>=240&&h>=240){
+            int cw=(int)(w*0.68f),ch=(int)(h*0.68f);
+            candidates.add(Bitmap.createBitmap(source,(w-cw)/2,(h-ch)/2,cw,ch));
+            int hw=w/2,hh=h/2;
+            candidates.add(Bitmap.createBitmap(source,0,0,hw,hh));
+            candidates.add(Bitmap.createBitmap(source,w-hw,0,hw,hh));
+            candidates.add(Bitmap.createBitmap(source,0,h-hh,hw,hh));
+            candidates.add(Bitmap.createBitmap(source,w-hw,h-hh,hw,hh));
+        }
+        Result found=null;
+        for(Bitmap candidate:candidates){
+            found=tryDecodeBitmap(candidate,false);if(found==null)found=tryDecodeBitmap(candidate,true);
+            if(found!=null)break;
+            if(candidate!=source&&!candidate.isRecycled())candidate.recycle();
+        }
+        for(Bitmap candidate:candidates)if(candidate!=source&&!candidate.isRecycled())candidate.recycle();
+        return found;
+    }
+    Result tryDecodeBitmap(Bitmap bitmap,boolean enhance){
+        int w=bitmap.getWidth(),h=bitmap.getHeight();if(w<40||h<40)return null;
+        int[] pixels=new int[w*h];bitmap.getPixels(pixels,0,w,0,0,w,h);
+        if(enhance){
+            for(int i=0;i<pixels.length;i++){
+                int color=pixels[i],r=(color>>16)&255,g=(color>>8)&255,b=color&255;
+                int y=(int)(0.299*r+0.587*g+0.114*b);
+                y=Math.max(0,Math.min(255,(int)((y-128)*1.65+128)));
+                pixels[i]=0xff000000|(y<<16)|(y<<8)|y;
+            }
+        }
+        RGBLuminanceSource luminance=new RGBLuminanceSource(w,h,pixels);
+        EnumMap<DecodeHintType,Object> hints=new EnumMap<>(DecodeHintType.class);
+        hints.put(DecodeHintType.POSSIBLE_FORMATS,Collections.singletonList(BarcodeFormat.QR_CODE));
+        hints.put(DecodeHintType.TRY_HARDER,Boolean.TRUE);
+        hints.put(DecodeHintType.ALSO_INVERTED,Boolean.TRUE);
+        for(int pass=0;pass<4;pass++){
+            LuminanceSource src=(pass==1||pass==3)?luminance.invert():luminance;
+            Binarizer bin=(pass<2)?new HybridBinarizer(src):new GlobalHistogramBinarizer(src);
+            try{MultiFormatReader reader=new MultiFormatReader();reader.setHints(hints);return reader.decodeWithState(new BinaryBitmap(bin));}
+            catch(NotFoundException e){}catch(ChecksumException e){}catch(FormatException e){}
+        }
+        return null;
     }
     String displayName(Uri u){String n="QR";try(Cursor c=getContentResolver().query(u,null,null,null,null)){if(c!=null&&c.moveToFirst()){int x=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(x>=0)n=c.getString(x);}}catch(Exception e){}return n;}
     void importTree(Uri tree){try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception e){}int n=walk(tree,DocumentsContract.getTreeDocumentId(tree),"");refresh();toast(n+" تصویر QR وارد شد");}
