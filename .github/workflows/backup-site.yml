@@ -1,0 +1,57 @@
+name: Full Site Backup
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "shorts.css"
+      - "shorts.js"
+      - "cloudflare-worker/**"
+      - "wrangler.toml"
+      - "scripts/**"
+      - "README.md"
+      - ".github/workflows/backup-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar-khabar-full-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete repository
+        uses: actions/checkout@v7
+      - name: Validate source files
+        run: |
+          node --check shorts.js
+          node --check cloudflare-worker/radar-ai.js
+          python -m py_compile scripts/collect_news.py
+          python -m json.tool data/news.json > /dev/null
+      - name: Build full source backup
+        run: |
+          set -euo pipefail
+          zip -qr radar-khabar-full-backup.zip . -x ".git/*" "./.git/*" "*/__pycache__/*"
+          sha256sum radar-khabar-full-backup.zip > SHA256SUMS.txt
+          echo "Backup size:"
+          ls -lh radar-khabar-full-backup.zip
+      - name: Save downloadable workflow artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: radar-khabar-full-backup-${{ github.run_number }}
+          path: |
+            radar-khabar-full-backup.zip
+            SHA256SUMS.txt
+          retention-days: 90
+      - name: Publish backup as GitHub Release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="site-backup-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" radar-khabar-full-backup.zip SHA256SUMS.txt \
+            --title "Radar Khabar full backup ${GITHUB_RUN_NUMBER}" \
+            --notes "Complete source snapshot including the website, feed data, scripts, Cloudflare Worker, workflows and documentation. Commit: ${GITHUB_SHA}. The .git history is not included."
