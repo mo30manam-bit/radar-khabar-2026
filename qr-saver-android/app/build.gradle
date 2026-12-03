@@ -30,5 +30,10 @@ dependencies {
     // Required by ZXing's CaptureManager for runtime camera permissions.
     implementation 'androidx.core:core:1.15.0'
     implementation 'androidx.biometric:biometric:1.1.0'
+    // Avoid legacy Kotlin JDK7/JDK8 stdlib artifacts duplicating classes in Kotlin stdlib 1.8+.
+    configurations.configureEach {
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+    }
 }
 // QC Man 2.19 - Settings menu, theme, languages and app lock.
