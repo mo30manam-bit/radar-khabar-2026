@@ -333,18 +333,9 @@ html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color
 </section>
 
 <section class="section-view" id="shorts">
- <div class="section-heading"><h2>ویدیوهای کوتاه رادار خبر</h2><p>ویدیوهای منتخب از منابع عمومی و رسمی</p></div>
- <div class="shorts-toolbar"><div><strong id="shorts-status">در حال دریافت ویدیوها…</strong><small>برای دیدن ویدیوی بعدی، به بالا یا پایین سوایپ کن.</small></div><input id="shorts-search" type="search" placeholder="جست‌وجو در ویدیوهای کوتاه…" aria-label="جست‌وجوی ویدیوهای کوتاه"><button type="button" id="shorts-admin-toggle">پنل مدیریت ویدیوها</button></div>
+ <div class="section-heading shorts-explore-heading"><h2>اکسپلور ویدیوها</h2><p>ویدیوهای تازه از دنیای سرگرمی، بازی، ورزش، علم و بیشتر</p></div>
+ <div class="shorts-toolbar shorts-explore-toolbar"><div class="shorts-count"><span class="shorts-live-dot"></span><strong id="shorts-status">در حال دریافت ویدیوها…</strong></div><input id="shorts-search" type="search" placeholder="جست‌وجو در ویدیوها…" aria-label="جست‌وجوی ویدیوهای کوتاه"></div>
  <div id="shorts-categories" class="shorts-categories" aria-label="دسته‌بندی ویدیوها"></div>
- <div id="shorts-admin" class="shorts-admin" hidden>
-  <div class="shorts-admin-login"><label for="shorts-admin-password">رمز مدیر</label><input id="shorts-admin-password" type="password" autocomplete="current-password" placeholder="رمز ورود مدیر"><button type="button" id="shorts-admin-login">ورود</button><span id="shorts-admin-status" role="status"></span></div>
-  <div id="shorts-admin-tools" hidden>
-   <form id="shorts-add-form"><h3>افزودن ویدیو</h3><input id="shorts-video-url" type="url" required placeholder="لینک YouTube، Shorts، TikTok، Instagram یا MP4"><input id="shorts-video-title" maxlength="180" placeholder="عنوان ویدیو"><select id="shorts-video-category"><option>عمومی</option><option>ایران</option><option>جهان</option><option>سینما</option><option>انیمه</option><option>انیمیشن</option><option>ورزش</option><option>گیم</option></select><button type="submit">ثبت ویدیو</button></form>
-   <form id="shorts-feed-form"><h3>افزودن خوراک خودکار ویدیو</h3><input id="shorts-feed-name" maxlength="100" placeholder="نام منبع (مثلاً کانال یوتیوب)" required><input id="shorts-feed-url" type="url" placeholder="آدرس RSS / YouTube channel feed" required><button type="submit">ثبت منبع خودکار</button></form>
-   <div class="shorts-admin-stats"><div><strong>آمار بازدید سایت</strong><button type="button" id="shorts-admin-refresh-stats">به‌روزرسانی آمار</button></div><div id="shorts-admin-stats-list">برای مشاهدهٔ آمار وارد پنل مدیر شو.</div></div>
-   <p class="shorts-admin-hint">برای یوتیوب از خوراک کانال با قالب feeds/videos.xml?channel_id=… استفاده کن. منابع باید خوراک عمومی و مجاز داشته باشند.</p>
-  </div>
- </div>
  <div id="shorts-feed" class="shorts-feed"><div class="shorts-empty">هنوز ویدیویی ثبت نشده است. مدیر می‌تواند لینک ویدیو یا خوراک منبع را اضافه کند.</div></div>
 </section>
 <section class="section-view" id="contact">
