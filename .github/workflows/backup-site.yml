@@ -59,3 +59,5 @@ jobs:
             --title "Radar Khabar full backup ${GITHUB_RUN_NUMBER}" \
             --notes "Complete source snapshot including the website, feed data, scripts, Cloudflare Worker, Android app sources, workflows and documentation. Commit: ${GITHUB_SHA}. The .git history is not included." \
             --latest=false
+
+# Trigger a fresh full backup of the current repository snapshot.
