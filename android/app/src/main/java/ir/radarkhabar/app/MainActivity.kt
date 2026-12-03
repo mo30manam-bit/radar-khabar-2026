@@ -229,6 +229,7 @@ class MainActivity : AppCompatActivity() {
                 verifyPasswordDialog("برای حذف الگوی ذخیره‌شده، رمز اصلی برنامه را وارد کن.") {
                     securityPrefs.edit().remove("pattern_salt").remove("pattern_hash").apply()
                     Toast.makeText(this@MainActivity, "الگوی امنیتی حذف شد.", Toast.LENGTH_SHORT).show()
+                    webView.post { webView.evaluateJavascript("window.dispatchEvent(new Event('radar-security-changed'))", null) }
                 }
             }
         }
@@ -676,6 +677,7 @@ class MainActivity : AppCompatActivity() {
             } else if (first == current) {
                 savePattern(current)
                 Toast.makeText(this, "الگوی امنیتی ذخیره شد.", Toast.LENGTH_SHORT).show()
+                webView.post { webView.evaluateJavascript("window.dispatchEvent(new Event('radar-security-changed'))", null) }
                 dialog.dismiss()
             } else {
                 first = null
