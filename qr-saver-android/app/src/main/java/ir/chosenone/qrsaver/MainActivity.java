@@ -276,14 +276,49 @@ public class MainActivity extends Activity {
     void acceptValue(String value){acceptValue(value,"QR_CODE");}
     String formatTitle(String f){if(f==null)return "QR";switch(f){case "QR_CODE":return "QR";case "CODE_128":return "Code 128";case "CODE_39":return "Code 39";case "EAN_13":return "EAN-13";case "EAN_8":return "EAN-8";case "UPC_A":return "UPC-A";case "UPC_E":return "UPC-E";case "ITF":return "ITF";case "CODABAR":return "Codabar";case "PDF_417":return "PDF417";case "DATA_MATRIX":return "Data Matrix";case "AZTEC":return "Aztec";default:return f;}}
     void acceptValue(String value,String format){
-        if(format==null||format.trim().isEmpty())format="QR_CODE";final String f=format;
-        if(pendingRecordId!=-1){long id=pendingRecordId;String finalFormat=pendingRecordFormat==null||pendingRecordFormat.isEmpty()?f:pendingRecordFormat;if(id==-2){id=db.add(pendingRecordName,value,pendingRecordDescription,currentFolder,finalFormat);confirmChange(id==-2?"تأیید ثبت کد":"تأیید تغییر کد",id==-2?"کد اسکن‌شده برای «"+pendingRecordName+"» ثبت شود؟":"کد قبلی با محتوای جدید جایگزین شود؟",()->{if(id==-2){long newId=db.add(pendingRecordName,value,pendingRecordDescription,currentFolder,finalFormat);if(pendingBankTemplateId>=0){db.deleteBankTemplate(pendingBankTemplateId);pendingBankTemplateId=-1;}saveCodeImage(newId,value,finalFormat);toast("کد با نام آماده ذخیره شد");}else{Cursor before=db.getRecord(id);String oldValue=before.moveToFirst()?before.getString(2):"";before.close();db.updateRecord(id,pendingRecordName,pendingRecordDescription,value,finalFormat,oldValue.equals(value)?"EDIT":"REPLACE");saveCodeImage(id,value,finalFormat);toast(oldValue.equals(value)?"اطلاعات کد ویرایش شد":"بارکد جدید جایگزین شد؛ نسخه قبلی در سوابق ماند");}pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";refresh();});return;} if(replaceId>=0){long target=replaceId;confirmChange("تأیید جایگزینی","کد قبلی با کد اسکن‌شده جایگزین شود؟",()->{db.replaceValue(target,value,f);saveCodeImage(target,value,f);replaceId=-1;refresh();toast("کد جایگزین شد و تصویر جدید ساخته شد");});return;}
+        if(format==null||format.trim().isEmpty())format="QR_CODE";
+        final String f=format;
+        if(pendingRecordId!=-1){
+            final long targetId=pendingRecordId;
+            final String finalFormat=pendingRecordFormat==null||pendingRecordFormat.isEmpty()?f:pendingRecordFormat;
+            final String finalName=pendingRecordName;
+            final String finalDescription=pendingRecordDescription;
+            final long templateId=pendingBankTemplateId;
+            if(targetId==-2){
+                confirmChange("تأیید ثبت کد","کد اسکن‌شده برای «"+finalName+"» ثبت شود؟",()->{
+                    long newId=db.add(finalName,value,finalDescription,currentFolder,finalFormat);
+                    if(templateId>=0)db.deleteBankTemplate(templateId);
+                    saveCodeImage(newId,value,finalFormat);
+                    pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;
+                    refresh();toast("کد با نام آماده ذخیره شد");
+                });
+            }else{
+                Cursor before=db.getRecord(targetId);String oldValue=before.moveToFirst()?before.getString(2):"";before.close();
+                confirmChange("تأیید تغییر کد","اطلاعات یا محتوای کد «"+finalName+"» تغییر کند؟",()->{
+                    db.updateRecord(targetId,finalName,finalDescription,value,finalFormat,oldValue.equals(value)?"EDIT":"REPLACE");
+                    saveCodeImage(targetId,value,finalFormat);
+                    pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;
+                    refresh();toast(oldValue.equals(value)?"اطلاعات کد ویرایش شد":"بارکد جدید جایگزین شد؛ نسخه قبلی در سوابق ماند");
+                });
+            }
+            return;
+        }
+        if(replaceId>=0){
+            final long target=replaceId;
+            confirmChange("تأیید جایگزینی","کد قبلی با کد اسکن‌شده جایگزین شود؟",()->{
+                db.replaceValue(target,value,f);saveCodeImage(target,value,f);replaceId=-1;refresh();toast("کد جایگزین شد و تصویر جدید ساخته شد");
+            });
+            return;
+        }
         EditText name=new EditText(this);name.setSingleLine(true);name.setHint("نام دلخواه کد");
         LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setPadding(18,14,18,14);frame.setBackground(rounded(0xff123b50,18));
         TextView heading=label("✓  کد شناسایی شد  ·  "+formatTitle(f),14,0xff8fe9e0);frame.addView(heading);name.setTextSize(14);frame.addView(name);
         TextView valueView=label(value,15,Color.WHITE);valueView.setPadding(0,10,0,10);frame.addView(valueView);
-        frame.addView(label("اگر همین کد است، تأیید و ذخیره را بزن.",11,0xffc4d9e8));
-        new AlertDialog.Builder(this).setTitle("تأیید کد پیدا‌شده").setView(frame).setNegativeButton("اسکن دوباره",(d,w)->startScan()).setNeutralButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty())n=formatTitle(f)+" "+System.currentTimeMillis();String finalName=n;confirmChange("تأیید نهایی ذخیره","کد شناسایی‌شده با نام «"+finalName+"» ذخیره شود؟",()->{long id=db.add(finalName,value,currentFolder,f);saveCodeImage(id,value,f);refresh();toast("کد ذخیره شد و تصویرش ساخته شد");});}).show();
+        frame.addView(label("اگر همین کد است، ادامه را بزن.",11,0xffc4d9e8));
+        new AlertDialog.Builder(this).setTitle("تأیید کد پیدا‌شده").setView(frame).setNegativeButton("اسکن دوباره",(d,w)->startScan()).setNeutralButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{
+            String n=name.getText().toString().trim();if(n.isEmpty())n=formatTitle(f)+" "+System.currentTimeMillis();final String finalName=n;
+            confirmChange("تأیید نهایی ذخیره","کد شناسایی‌شده با نام «"+finalName+"» ذخیره شود؟",()->{long id=db.add(finalName,value,currentFolder,f);saveCodeImage(id,value,f);refresh();toast("کد ذخیره شد و تصویرش ساخته شد");});
+        }).show();
     }
     void pickImage(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,10);}
     void pickFolder(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);startActivityForResult(i,11);}
