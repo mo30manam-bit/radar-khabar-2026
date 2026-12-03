@@ -194,26 +194,33 @@ def get_items(root, source, filter_iran):
     return found
 
 all_items, statuses = [], []
-for feed in FEEDS:
+
+def fetch_feed(feed):
     source, url, filter_iran = feed[:3]
     parser_type = feed[3] if len(feed) > 3 else "rss"
     category_override = feed[4] if len(feed) > 4 else None
     try:
         req = Request(url, headers={
-            "User-Agent": "RadarKhabar/1.1 (+https://github.com/mo30manam-bit/radar-khabar-2026)",
+            "User-Agent": "RadarKhabar/1.2 (+https://github.com/mo30manam-bit/radar-khabar-2026)",
             "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"
         })
-        with urlopen(req, timeout=25) as response:
+        with urlopen(req, timeout=15) as response:
             raw = response.read(5000000)
         items = get_telegram_items(raw, source) if parser_type == "telegram" else get_items(ET.fromstring(raw), source, filter_iran)
         if category_override:
             for item in items:
                 item["category"] = category_override
-        all_items.extend(items)
-        statuses.append({"source": source, "ok": True, "items": len(items)})
+        return items, {"source": source, "ok": True, "items": len(items)}
     except Exception as exc:
-        statuses.append({"source": source, "ok": False, "items": 0, "error": str(exc)[:180]})
+        return [], {"source": source, "ok": False, "items": 0, "error": str(exc)[:180]}
 
+# Fetch publishers concurrently instead of waiting up to 25 seconds for each feed in sequence.
+with ThreadPoolExecutor(max_workers=12) as pool:
+    results = list(pool.map(fetch_feed, FEEDS))
+for items, status in results:
+    all_items.extend(items)
+    statuses.append(status)
+print("Feed collection:", sum(1 for status in statuses if status["ok"]), "of", len(FEEDS), "sources succeeded")
 
 # Translate non-Persian headlines and summaries before publishing.
 # Original text is retained in the JSON for transparency and source verification.
@@ -235,9 +242,9 @@ def translate_to_persian(value):
         headers={"User-Agent": "Mozilla/5.0 (compatible; RadarKhabar/1.2)"}
     )
     last_error = None
-    for attempt in range(4):
+    for attempt in range(3):
         try:
-            with urlopen(request, timeout=18) as response:
+            with urlopen(request, timeout=10) as response:
                 translated = json.loads(response.read().decode("utf-8"))
             parts = translated[0] if translated and translated[0] else []
             result = "".join(part[0] for part in parts if part and part[0]).strip()
@@ -246,7 +253,7 @@ def translate_to_persian(value):
             return result
         except Exception as exc:
             last_error = exc
-            if attempt < 3:
+            if attempt < 2:
                 time.sleep(2 ** (attempt + 1))
     raise last_error
 
@@ -276,7 +283,7 @@ def translate_item(item):
 
 translation_failures = 0
 translated_items = []
-with ThreadPoolExecutor(max_workers=2) as pool:
+with ThreadPoolExecutor(max_workers=8) as pool:
     for news_item, failed in pool.map(translate_item, all_items):
         if failed:
             translation_failures += 1
