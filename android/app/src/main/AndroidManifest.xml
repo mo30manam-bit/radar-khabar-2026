@@ -20,4 +20,5 @@
             </intent-filter>
         </activity>
     </application>
+    <!-- Launcher icon uses the symbol-only Radar mark. -->
 </manifest>
