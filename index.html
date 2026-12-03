@@ -87,6 +87,7 @@ html[data-theme="dark"] .weather-toolbar,html[data-theme="dark"] .weather-card,h
 @media(max-width:700px){body{padding-bottom:72px}.contact-float{right:14px;bottom:84px;padding:10px 13px}.mobile-dock{position:fixed;z-index:70;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #10182012}.mobile-dock button{border:0;background:transparent;color:#65717a;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;font:inherit;font-size:10px}.mobile-dock button strong{font-size:18px;line-height:1}.mobile-dock button:active,.mobile-dock button.active{color:var(--red);font-weight:900}}
 html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}html[data-theme="dark"] .save-story{background:#263743;color:#e7edf1;border-color:#40515c}html[data-theme="dark"] .save-story.saved{background:#492b30;color:#ffb6bb}
 
+.library-home{margin:8px 0 28px}.library-home-heading,.library-search-heading{margin:0 0 12px}.library-home-heading h3,.library-search-heading h3{margin:0 0 4px;font-size:16px}.library-home-heading span,.library-search-heading span{font-size:10px;color:var(--muted)}.library-category-chips{display:flex;gap:7px;overflow-x:auto;padding:5px 1px 13px;margin-bottom:8px;scrollbar-width:thin}.library-category-chips button{white-space:nowrap;flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 13px;font:inherit;font-size:10px;cursor:pointer}.library-category-chips button.active{background:var(--navy);color:#fff;border-color:var(--navy)}.library-featured-card{min-height:180px}.library-featured-card .book-cover{height:115px;object-fit:contain;object-position:left center;float:left;margin:0 0 8px 10px;max-width:76px}.library-featured-card h3{clear:both}.library-featured-card .library-read{margin-top:auto}.library-featured-card .book-cover-fallback{height:80px;width:60px;background:linear-gradient(145deg,#17232d,#8d3037);color:white;display:grid;place-items:center;float:left;margin:0 0 8px 10px;font-size:23px}
 /* Radar digital library */
 .library-tabs{display:flex;gap:8px;margin:0 0 16px}.library-tabs button,.library-search button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 16px;font:inherit;font-size:11px;cursor:pointer}.library-tabs button.active,.library-search button{background:var(--navy);color:#fff;border-color:var(--navy)}.library-search{display:flex;gap:8px;margin:0 0 12px}.library-search input{flex:1;min-width:0;border:1px solid var(--line);background:#fff;padding:12px 14px;font:inherit;font-size:12px}.library-note{background:#eee9df;border-right:3px solid var(--gold);padding:11px 14px;font-size:10px;line-height:2;margin:0 0 16px}.library-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.library-card{background:#fff;border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:8px}.library-card h3{font-size:13px;line-height:1.8;margin:0}.library-card p{font-size:10px;line-height:2;color:#65717a;margin:0}.library-card small{font-size:9px;color:var(--muted)}.library-card a{display:block;margin-top:auto;text-align:center;background:var(--red);color:#fff;padding:8px;font-size:10px;font-weight:800}.library-story{white-space:pre-line}@media(max-width:900px){.library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.library-grid{grid-template-columns:1fr}.library-search{flex-wrap:wrap}.library-search input{flex-basis:100%}.library-search button{width:100%}.library-tabs button{flex:1}}
 /* Radar cinema library */
@@ -166,7 +167,22 @@ html[data-theme="dark"] .cinema-card,html[data-theme="dark"] .cinema-toolbar inp
 <div class="section-heading"><h2 data-i18n="libraryTitle">کتابخونه | کتاب‌ها و داستان بازی‌ها</h2><p data-i18n="libraryDesc">کتاب‌های دیجیتال و روایت بازی‌های ویدیویی</p></div>
 <div class="cinema-intro"><strong data-i18n="libraryIntro">کتابخونه رادار</strong><span data-i18n="libraryIntroDesc">جست‌وجوی کتاب در فهرست جهانی و مطالعه نسخه‌های دارای دسترسی مجاز؛ همراه با داستان‌ بازی‌ها</span></div>
 <div class="library-tabs"><button type="button" class="active" data-library-tab="books" data-i18n="libraryBooks">کتاب‌های دیجیتال</button><button type="button" data-library-tab="games" data-i18n="libraryGames">داستان بازی‌ها</button></div>
-<section id="library-books-panel"><div class="library-search"><input id="library-book-search" type="search" placeholder="نام کتاب یا نویسنده را جست‌وجو کن…" data-i18n-placeholder="libraryBookSearch"><button id="library-book-submit" type="button" data-i18n="librarySearch">جست‌وجو</button></div><p class="library-note">جست‌وجو در Open Library. مطالعه کامل فقط برای نسخه‌هایی ممکن است که دسترسی دیجیتال مجاز دارند؛ همه کتاب‌ها رایگان نیستند.</p><div class="library-grid" id="library-book-results"><div class="cinema-empty">برای دیدن کتاب‌ها یک عنوان یا نام نویسنده جست‌وجو کن.</div></div></section>
+<section id="library-books-panel">
+<div class="library-home">
+ <div class="library-home-heading"><h3>از کتابخونه شروع کن</h3><span>مجموعه‌های پیشنهادی؛ برای دیدن کتاب‌ها نیازی به جست‌وجو نیست</span></div>
+ <div class="library-category-chips" id="library-category-chips">
+  <button type="button" class="active" data-book-category="trending">محبوب و پرطرفدار</button>
+  <button type="button" data-book-category="fiction">رمان و داستان</button>
+  <button type="button" data-book-category="science">علم و دانش</button>
+  <button type="button" data-book-category="history">تاریخ</button>
+  <button type="button" data-book-category="psychology">روان‌شناسی</button>
+  <button type="button" data-book-category="philosophy">فلسفه</button>
+  <button type="button" data-book-category="fantasy">فانتزی و ماجراجویی</button>
+ </div>
+ <div id="library-featured-books" class="library-grid"><div class="cinema-empty">در حال دریافت مجموعه‌های پیشنهادی کتابخونه…</div></div>
+</div>
+<div class="library-search-heading"><h3>جست‌وجوی همه کتاب‌ها</h3><span>عنوان، نویسنده یا موضوع دلخواهت را پیدا کن</span></div>
+<div class="library-search"><input id="library-book-search" type="search" placeholder="نام کتاب یا نویسنده را جست‌وجو کن…" data-i18n-placeholder="libraryBookSearch"><button id="library-book-submit" type="button" data-i18n="librarySearch">جست‌وجو</button></div><p class="library-note">جست‌وجو در Open Library. مطالعه کامل فقط برای نسخه‌هایی ممکن است که دسترسی دیجیتال مجاز دارند؛ همه کتاب‌ها رایگان نیستند.</p><div class="library-grid" id="library-book-results"><div class="cinema-empty">برای دیدن کتاب‌ها یک عنوان یا نام نویسنده جست‌وجو کن.</div></div></section>
 <section id="library-games-panel" hidden><div class="library-search"><input id="library-game-search" type="search" placeholder="نام بازی را جست‌وجو کن…" data-i18n-placeholder="libraryGameSearch"></div><p class="library-note">داستان‌ها با بیان اختصاصی رادار خلاصه شده‌اند و متن کامل دیالوگ‌ها یا اسکریپت‌های دارای حق‌نشر نیستند؛ ممکن است اسپویل داشته باشند.</p><div class="library-grid" id="library-game-results"></div></section>
 <div class="cinema-credits">منابع کتاب: <a href="https://openlibrary.org/" target="_blank" rel="noopener noreferrer">Open Library</a> و <a href="https://www.gutenberg.org/" target="_blank" rel="noopener noreferrer">Project Gutenberg</a>.</div>
 </section>
@@ -390,6 +406,43 @@ const root=$("library-game-results");if(!root)return;const q=query.trim().toLowe
 const list=radarGameStories.filter(g=>(g.title+" "+g.genre).toLowerCase().includes(q));
 root.innerHTML=list.length?list.map(g=>'<article class="library-card"><small>'+esc(g.genre)+'</small><h3>'+esc(g.title)+'</h3><p class="library-story">'+esc(g.story)+'</p><a href="https://www.google.com/search?q='+encodeURIComponent(g.title+" official game story")+'" target="_blank" rel="noopener noreferrer">اطلاعات و منابع بیشتر ↗</a></article>').join(""):'<div class="cinema-empty">بازی در فهرست اولیه نیست؛ عنوان دیگری جست‌وجو کن.</div>';
 }
+const libraryCategories={
+trending:{label:"محبوب و پرطرفدار",url:"https://openlibrary.org/trending/weekly.json?limit=12"},
+fiction:{label:"رمان و داستان",url:"https://openlibrary.org/subjects/fiction.json?limit=12"},
+science:{label:"علم و دانش",url:"https://openlibrary.org/subjects/science.json?limit=12"},
+history:{label:"تاریخ",url:"https://openlibrary.org/subjects/history.json?limit=12"},
+psychology:{label:"روان‌شناسی",url:"https://openlibrary.org/subjects/psychology.json?limit=12"},
+philosophy:{label:"فلسفه",url:"https://openlibrary.org/subjects/philosophy.json?limit=12"},
+fantasy:{label:"فانتزی و ماجراجویی",url:"https://openlibrary.org/subjects/fantasy.json?limit=12"}
+};
+let activeBookCategory="trending";
+function renderFeaturedBookList(works){
+const root=$("library-featured-books");if(!root)return;
+if(!works.length){root.innerHTML='<div class="cinema-empty">برای این مجموعه فعلاً کتابی پیدا نشد.</div>';return;}
+root.innerHTML=works.map(w=>{
+const title=esc(w.title||"بدون عنوان");
+const author=esc((w.authors||[]).map(a=>a.name).filter(Boolean).slice(0,2).join("، ")||"نویسنده نامشخص");
+const year=w.first_publish_year||"";
+const cover=w.cover_id?"https://covers.openlibrary.org/b/id/"+Number(w.cover_id)+"-M.jpg":"";
+const key=String(w.key||"");
+return '<article class="library-card library-featured-card">'+(cover?'<img class="book-cover" src="'+esc(cover)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="book-cover-fallback">▤</div>')+'<small>'+esc(String(year))+'</small><h3>'+title+'</h3><p>'+author+'</p><a class="library-read" href="'+esc("https://openlibrary.org"+key)+'" target="_blank" rel="noopener noreferrer">مشاهده کتاب / مطالعه ↗</a></article>';
+}).join("");
+}
+async function loadBookCategory(category){
+activeBookCategory=category;
+document.querySelectorAll("[data-book-category]").forEach(b=>b.classList.toggle("active",b.dataset.bookCategory===category));
+const root=$("library-featured-books");if(!root)return;
+root.innerHTML='<div class="cinema-empty">در حال دریافت مجموعه «'+esc(libraryCategories[category].label)+'»…</div>';
+try{
+const response=await fetch(libraryCategories[category].url,{headers:{Accept:"application/json"}});
+if(!response.ok)throw Error("Open Library response "+response.status);
+const data=await response.json();
+const works=Array.isArray(data.works)?data.works:Array.isArray(data.works?.docs)?data.works.docs:Array.isArray(data.works)?data.works:[];
+renderFeaturedBookList(works);
+}catch(e){root.innerHTML='<div class="cinema-empty">دریافت این مجموعه موقتاً ممکن نشد. دوباره روی دسته بزن یا از جست‌وجو استفاده کن.</div>';}
+}
+document.querySelectorAll("[data-book-category]").forEach(b=>b.addEventListener("click",()=>loadBookCategory(b.dataset.bookCategory)));
+loadBookCategory("trending");
 async function searchRadarBooks(){
 const input=$("library-book-search"),root=$("library-book-results");const q=input.value.trim();if(!q){root.innerHTML='<div class="cinema-empty">نام کتاب یا نویسنده را وارد کن.</div>';return;}
 root.innerHTML='<div class="cinema-empty">در حال جست‌وجو…</div>';
