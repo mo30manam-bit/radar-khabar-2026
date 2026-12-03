@@ -91,44 +91,82 @@ function setupNewsObserver(){observeNewsCards();const mo=new MutationObserver(()
 function identify(url){try{const u=new URL(url);let m;if(/(^|\.)youtu\.be$|(^|\.)youtube\.com$/.test(u.hostname)){m=u.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{6,})/);const id=m?.[1]||u.searchParams.get("v");if(id)return{provider:"youtube",id}}if(/(^|\.)tiktok\.com$/.test(u.hostname)){m=u.pathname.match(/\/video\/(\d+)/);if(m)return{provider:"tiktok",id:m[1]}}if(/(^|\.)instagram\.com$/.test(u.hostname)){m=u.pathname.match(/\/(?:reel|reels|p)\/([\w-]+)/);if(m)return{provider:"instagram",id:m[1]}}if(/\.mp4(?:$|\?)/i.test(u.href))return{provider:"mp4",id:u.href}}catch(_){}return null}
 function embedUrl(v){if(v.provider==="youtube")return"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(v.videoId)+"?autoplay=1&mute=1&playsinline=1&controls=1&rel=0";if(v.provider==="tiktok")return"https://www.tiktok.com/player/v1/"+encodeURIComponent(v.videoId)+"?autoplay=1&controls=1";if(v.provider==="instagram")return"https://www.instagram.com/reel/"+encodeURIComponent(v.videoId)+"/embed/";return""}
 let shortsPage=0;
-const SHORTS_PAGE_SIZE=5;
-let shortsObserver=null;
+const SHORTS_PAGE_SIZE=18;
+let shortsObserver=null,activeCategory="همه",activeVideoIndex=-1;
+const videoModal=(()=>{
+ const el=document.createElement("div");el.id="shorts-player-modal";el.className="shorts-player-modal";el.hidden=true;
+ el.innerHTML='<button class="shorts-modal-close" type="button" aria-label="بستن">×</button><button class="shorts-modal-prev" type="button" aria-label="ویدیوی قبلی">‹</button><div class="shorts-modal-stage"><div class="shorts-modal-player"></div><div class="shorts-modal-caption"></div></div><button class="shorts-modal-next" type="button" aria-label="ویدیوی بعدی">›</button>';
+ document.body.appendChild(el);
+ el.querySelector(".shorts-modal-close").addEventListener("click",closeVideo);
+ el.querySelector(".shorts-modal-prev").addEventListener("click",()=>openVideo(activeVideoIndex-1));
+ el.querySelector(".shorts-modal-next").addEventListener("click",()=>openVideo(activeVideoIndex+1));
+ el.addEventListener("click",e=>{if(e.target===el)closeVideo()});
+ return el;
+})();
+function currentList(){return videos.filter(v=>activeCategory==="همه"||v.category===activeCategory)}
+function renderCategories(){
+ const bar=$("shorts-categories");if(!bar)return;
+ const categories=["همه",...new Set(videos.map(v=>v.category||"عمومی"))];
+ bar.innerHTML=categories.map(c=>'<button type="button" class="shorts-category'+(activeCategory===c?' active':'')+'" data-category="'+safe(c)+'">'+safe(c)+'</button>').join("");
+ bar.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{activeCategory=b.dataset.category;renderCategories();renderVideos()}));
+}
+function thumbnailFor(v){
+ if(v.thumbnail)return v.thumbnail;
+ if(v.provider==="youtube"&&v.videoId)return "https://i.ytimg.com/vi/"+encodeURIComponent(v.videoId)+"/hqdefault.jpg";
+ return "";
+}
+function openVideo(index){
+ const list=filteredVideos;if(!list.length)return;
+ activeVideoIndex=(index+list.length)%list.length;
+ const v=list[activeVideoIndex],holder=videoModal.querySelector(".shorts-modal-player");
+ holder.innerHTML="";
+ const provider=v.provider||"youtube";
+ if(provider==="mp4"){
+  const player=document.createElement("video");player.src=v.url;player.controls=true;player.autoplay=true;player.playsInline=true;player.className="shorts-modal-video";holder.appendChild(player);player.play().catch(()=>{});
+ }else{
+  const frame=document.createElement("iframe");frame.src=embedUrl(v);frame.title=v.title||"ویدیوی کوتاه";frame.allow="autoplay; encrypted-media; picture-in-picture; web-share";frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";holder.appendChild(frame);
+ }
+ videoModal.querySelector(".shorts-modal-caption").textContent=(v.title||"ویدیوی کوتاه")+" · "+(v.source||provider);
+ videoModal.hidden=false;document.body.classList.add("shorts-modal-open");
+ countView("short:"+v.id,v.title||"ویدیوی کوتاه",null);
+ videoModal.querySelector(".shorts-modal-prev").disabled=list.length<2;
+ videoModal.querySelector(".shorts-modal-next").disabled=list.length<2;
+}
+function closeVideo(){videoModal.hidden=true;videoModal.querySelector(".shorts-modal-player").innerHTML="";document.body.classList.remove("shorts-modal-open")}
 function renderVideos(reset=true){
  const root=$("shorts-feed");if(!root)return;
  const q=($("shorts-search")?.value||"").trim().toLocaleLowerCase("fa");
- filteredVideos=videos.filter(v=>!q||[v.title,v.category,v.source,v.provider,v.url].join(" ").toLocaleLowerCase("fa").includes(q));
- if(reset){shortsPage=0;root.innerHTML="";if(shortsObserver)shortsObserver.disconnect()}
- if(!filteredVideos.length){root.innerHTML='<div class="shorts-empty">'+(q?"ویدیویی با این عبارت پیدا نشد.":"فعلاً ویدیویی در فهرست نیست؛ اتصال فهرست را بررسی می‌کنیم.")+'</div>';return}
+ filteredVideos=currentList().filter(v=>!q||[v.title,v.category,v.source,v.provider,v.url].join(" ").toLocaleLowerCase("fa").includes(q));
+ if(reset){shortsPage=0;root.innerHTML=""}
+ if(!filteredVideos.length){root.innerHTML='<div class="shorts-empty">'+(q?"ویدیویی با این عبارت پیدا نشد.":"فعلاً ویدیویی در این دسته نیست.")+'</div>';return}
  const batch=filteredVideos.slice(shortsPage*SHORTS_PAGE_SIZE,(shortsPage+1)*SHORTS_PAGE_SIZE);
  if(!batch.length)return;
- const html=batch.map(v=>{
-  const provider=v.provider||"youtube";
-  const player=provider==="mp4"?'<video class="shorts-player" data-video-player src="'+safe(v.url)+'" controls muted playsinline loop preload="none"></video>':'<iframe class="shorts-player" data-video-player data-embed="'+safe(embedUrl(v))+'" title="'+safe(v.title||"ویدیوی کوتاه")+'" allow="autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
-  return '<article class="shorts-slide" data-short-id="'+safe(v.id)+'">'+player+'<span class="shorts-source">'+safe(v.source||provider.toUpperCase())+'</span><div class="shorts-overlay"><h3>'+safe(v.title||"ویدیوی کوتاه")+'</h3><p>'+safe(v.category||"عمومی")+'</p></div></article>';
+ const html=batch.map((v,i)=>{
+  const thumb=thumbnailFor(v),idx=shortsPage*SHORTS_PAGE_SIZE+i;
+  return '<button type="button" class="shorts-card" data-video-index="'+idx+'" aria-label="پخش '+safe(v.title||"ویدیو")+'"><span class="shorts-thumb">'+(thumb?'<img loading="lazy" src="'+safe(thumb)+'" alt="" onerror="this.style.display=\'none\'">':'<span class="shorts-thumb-placeholder">▶</span>')+'<span class="shorts-play">▶</span><span class="shorts-duration">'+(v.duration?Math.floor(v.duration/60)+":"+String(v.duration%60).padStart(2,"0"):"SHORT")+'</span></span><span class="shorts-card-info"><strong>'+safe(v.title||"ویدیوی کوتاه")+'</strong><small>'+safe(v.source||v.provider||"منبع عمومی")+'</small></span></button>';
  }).join("");
  root.insertAdjacentHTML("beforeend",html);shortsPage++;
- if(shortsObserver)shortsObserver.disconnect();
- shortsObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{
-  const slide=entry.target,player=slide.querySelector("[data-video-player]");
-  if(entry.isIntersecting&&entry.intersectionRatio>.55){if(player.tagName==="IFRAME"){if(!player.src)player.src=player.dataset.embed}else player.play().catch(()=>{});countView("short:"+slide.dataset.shortId,slide.querySelector("h3")?.textContent,null)}
-  else{if(player.tagName==="IFRAME")player.removeAttribute("src");else player.pause()}
- }),{threshold:[0,.55]});
- root.querySelectorAll(".shorts-slide").forEach(slide=>shortsObserver.observe(slide));
- if(shortsPage*SHORTS_PAGE_SIZE<filteredVideos.length){const sentinel=document.createElement("div");sentinel.className="shorts-load-more";sentinel.textContent="برای ویدیوهای بیشتر ادامه بده…";root.appendChild(sentinel);const more=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)){more.disconnect();sentinel.remove();renderVideos(false)}},{root,rootMargin:"500px 0px"});more.observe(sentinel)}
+ if(shortsPage*SHORTS_PAGE_SIZE<filteredVideos.length){
+  const sentinel=document.createElement("div");sentinel.className="shorts-load-more";sentinel.textContent="در حال آماده‌سازی ویدیوهای بیشتر…";root.appendChild(sentinel);
+  const more=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)){more.disconnect();sentinel.remove();renderVideos(false)}},{rootMargin:"500px 0px"});
+  more.observe(sentinel);
+ }
 }
+$("shorts-feed")?.addEventListener("click",e=>{const card=e.target.closest("[data-video-index]");if(card)openVideo(Number(card.dataset.videoIndex))});
+document.addEventListener("keydown",e=>{if(videoModal.hidden)return;if(e.key==="Escape")closeVideo();if(e.key==="ArrowLeft")openVideo(activeVideoIndex+1);if(e.key==="ArrowRight")openVideo(activeVideoIndex-1)});
 async function loadShorts(){
  const status=$("shorts-status");
  const mergeItems=items=>{const map=new Map(videos.map(v=>[v.url,v]));(items||[]).forEach(v=>{if(v&&v.url)map.set(v.url,v)});videos=[...map.values()].sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")))};
  try{const response=await fetch("./data/shorts.json",{cache:"no-store",signal:AbortSignal.timeout(6000)});if(response.ok){const data=await response.json();mergeItems(data.items)}}catch(_){}
  mergeItems(BUILTIN_SHORTS);
- if(status)status.textContent=faNumber(videos.length)+" ویدیو · موضوعات متنوع";
- renderVideos();
- try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);const response=await fetch(API+"/shorts/list",{cache:"no-store",signal:controller.signal});clearTimeout(timer);if(response.ok){const data=await response.json();mergeItems(data.items);if(status)status.textContent=faNumber(videos.length)+" ویدیو · فید به‌روز";renderVideos()}}
+ if(status)status.textContent=faNumber(videos.length)+" ویدیو · اکسپلور موضوعی";
+ renderCategories();renderVideos();
+ try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);const response=await fetch(API+"/shorts/list",{cache:"no-store",signal:controller.signal});clearTimeout(timer);if(response.ok){const data=await response.json();mergeItems(data.items);if(status)status.textContent=faNumber(videos.length)+" ویدیو · فید به‌روز";renderCategories();renderVideos()}}
  catch(_){if(status)status.textContent=faNumber(videos.length)+" ویدیوی آماده · اتصال خودکار موقتاً در دسترس نیست"}
 }
 function setAdminStatus(t,error=false){const el=$("shorts-admin-status");if(el){el.textContent=t;el.style.color=error?"#d44":"var(--green)"}}
 async function loadAdminStats(){const el=$("shorts-admin-stats-list");if(!el)return;try{const d=await api("/analytics/stats");updateTotal(d.total);el.innerHTML="<strong>مجموع بازدیدها: "+faNumber(d.total)+"</strong><ol>"+(d.items||[]).slice(0,10).map(x=>"<li>"+safe(x.title||"محتوای بدون عنوان")+" — "+faNumber(x.count)+" بازدید</li>").join("")+"</ol>"}catch(e){el.textContent="دریافت آمار ناموفق بود: "+e.message}}
-$("shorts-search")?.addEventListener("input",renderVideos);
+$("shorts-search")?.addEventListener("input",()=>renderVideos());
 $("shorts-admin-toggle")?.addEventListener("click",()=>{$("shorts-admin").hidden=!$("shorts-admin").hidden});
 $("shorts-admin-login")?.addEventListener("click",async()=>{const p=$("shorts-admin-password")?.value||"";if(!p){setAdminStatus("رمز را وارد کن.",true);return}try{await fetch(API+"/admin/auth",{method:"POST",headers:{Authorization:"Bearer "+p,"Content-Type":"application/json"},body:"{}"}).then(async r=>{if(!r.ok)throw Error((await r.json()).error||"ورود ناموفق")});adminToken=p;$("shorts-admin-password").value="";$("shorts-admin-tools").hidden=false;setAdminStatus("ورود مدیر موفق بود.");loadAdminStats()}catch(e){adminToken="";setAdminStatus("ورود انجام نشد: "+e.message,true)}});
 $("shorts-admin-refresh-stats")?.addEventListener("click",loadAdminStats);
