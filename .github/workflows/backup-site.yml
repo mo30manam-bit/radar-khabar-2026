@@ -10,6 +10,8 @@ on:
       - "wrangler.toml"
       - "scripts/**"
       - "README.md"
+      - "android/**"
+      - "app-version.json"
       - ".github/workflows/backup-site.yml"
   workflow_dispatch:
 
