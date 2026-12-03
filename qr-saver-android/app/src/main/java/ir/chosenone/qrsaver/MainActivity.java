@@ -267,7 +267,7 @@ public class MainActivity extends Activity {
     }
     void pickImage(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,10);}
     void pickFolder(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);startActivityForResult(i,11);}
-    void importImage(Uri uri,String folder){ProgressDialog pd=new ProgressDialog(this);pd.setMessage("در حال بررسی تصویر…");pd.setCancelable(false);pd.show();new AsyncTask<Void,Void,ScanReport>(){protected ScanReport doInBackground(Void...v){ScanReport r=new ScanReport();r.total=1;scanOneImage(uri,folder,r);return r;}protected void onPostExecute(ScanReport r){if(pd.isShowing())pd.dismiss();refresh();showScanReport(r,"گزارش اسکن تصویر");}}.execute();}
+    void importImage(Uri uri,String folder){confirmChange("تأیید ورود تصویر","تصویر انتخاب‌شده اسکن شود و کدهای پیدا‌شده به آرشیو اضافه شوند؟",()->{ProgressDialog pd=new ProgressDialog(this);pd.setMessage("در حال بررسی تصویر…");pd.setCancelable(false);pd.show();new AsyncTask<Void,Void,ScanReport>(){protected ScanReport doInBackground(Void...v){ScanReport r=new ScanReport();r.total=1;scanOneImage(uri,folder,r);return r;}protected void onPostExecute(ScanReport r){if(pd.isShowing())pd.dismiss();refresh();showScanReport(r,"گزارش اسکن تصویر");}}.execute();});}
     int importImageNow(Uri uri,String folder){
         try{
             BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
@@ -396,15 +396,17 @@ public class MainActivity extends Activity {
         report.processed++;return report;
     }
     void importTree(Uri tree){
-        try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception e){}
         String rootName=displayName(DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree)));if(rootName==null||rootName.isEmpty())rootName="پوشه واردشده";
         final String folderName=rootName,rootId=DocumentsContract.getTreeDocumentId(tree);
-        ProgressDialog pd=new ProgressDialog(this);pd.setTitle("ورود پوشه");pd.setMessage("در حال شمارش فایل‌ها…");pd.setCancelable(false);pd.show();
-        new AsyncTask<Void,String,ScanReport>(){
-            protected ScanReport doInBackground(Void...v){ScanReport report=new ScanReport();db.addFolder(folderName);walkWithReport(tree,rootId,folderName,report,message->publishProgress(message));return report;}
-            protected void onProgressUpdate(String...s){if(pd.isShowing())pd.setMessage(s[0]);}
-            protected void onPostExecute(ScanReport report){if(pd.isShowing())pd.dismiss();refresh();showScanReport(report,"گزارش اسکن پوشه");}
-        }.execute();
+        confirmChange("تأیید ورود پوشه","فایل‌های تصویری پوشه «"+folderName+"» اسکن و کدهای پیدا‌شده به آرشیو اضافه شوند؟",()->{
+            try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception e){}
+            ProgressDialog pd=new ProgressDialog(this);pd.setTitle("ورود پوشه");pd.setMessage("در حال شمارش فایل‌ها…");pd.setCancelable(false);pd.show();
+            new AsyncTask<Void,String,ScanReport>(){
+                protected ScanReport doInBackground(Void...v){ScanReport report=new ScanReport();db.addFolder(folderName);walkWithReport(tree,rootId,folderName,report,message->publishProgress(message));return report;}
+                protected void onProgressUpdate(String...s){if(pd.isShowing())pd.setMessage(s[0]);}
+                protected void onPostExecute(ScanReport report){if(pd.isShowing())pd.dismiss();refresh();showScanReport(report,"گزارش اسکن پوشه");}
+            }.execute();
+        });
     }
     void walkWithReport(Uri tree,String docId,String parent,ScanReport report,ScanProgress progress){
         Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,docId);
@@ -739,7 +741,7 @@ public class MainActivity extends Activity {
             shareFile(target,"application/json","آرشیو QC من");
         }catch(Exception e){toast("ساخت فایل آرشیو ناموفق بود: "+e.getMessage());}
     }
-    void showTemplates(){String[] a={"ذخیره آرشیو فعلی به‌عنوان قالب پیش‌فرض","ساخت مجدد از قالب پیش‌فرض","خروجی قالب برای گوشی دیگر","وارد کردن قالب از فایل"};new AlertDialog.Builder(this).setTitle("قالب پوشه و QR").setItems(a,(d,w)->{if(w==0){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putString("default_template",db.exportJson()).apply();toast("قالب پیش‌فرض ذخیره شد");}else if(w==1){String t=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("default_template","");if(t.isEmpty()){toast("هنوز قالبی ذخیره نشده");return;}confirmChange("تأیید ساخت مجدد قالب","اطلاعات قالب پیش‌فرض به آرشیو فعلی اضافه شود؟",()->{try{db.importJson(t);ensureAllQrImages();refresh();toast("ساختار قالب دوباره ساخته شد");}catch(Exception e){toast("قالب ذخیره‌شده معتبر نیست");}});}else if(w==2){pendingTemplate=db.exportJson();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"qr-folder-template.json");startActivityForResult(i,12);}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,13);}}).show();}
+    void showTemplates(){String[] a={"ذخیره آرشیو فعلی به‌عنوان قالب پیش‌فرض","ساخت مجدد از قالب پیش‌فرض","خروجی قالب برای گوشی دیگر","وارد کردن قالب از فایل"};new AlertDialog.Builder(this).setTitle("قالب پوشه و QR").setItems(a,(d,w)->{if(w==0){confirmChange("تأیید ذخیره قالب","وضعیت فعلی پوشه‌ها و آرشیو به‌عنوان قالب پیش‌فرض ذخیره شود؟",()->{getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putString("default_template",db.exportJson()).apply();toast("قالب پیش‌فرض ذخیره شد");});}else if(w==1){String t=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("default_template","");if(t.isEmpty()){toast("هنوز قالبی ذخیره نشده");return;}confirmChange("تأیید ساخت مجدد قالب","اطلاعات قالب پیش‌فرض به آرشیو فعلی اضافه شود؟",()->{try{db.importJson(t);ensureAllQrImages();refresh();toast("ساختار قالب دوباره ساخته شد");}catch(Exception e){toast("قالب ذخیره‌شده معتبر نیست");}});}else if(w==2){pendingTemplate=db.exportJson();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"qr-folder-template.json");startActivityForResult(i,12);}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,13);}}).show();}
     void writeTemplate(Uri u){try(OutputStream o=getContentResolver().openOutputStream(u)){o.write(pendingTemplate.getBytes("UTF-8"));toast("فایل قالب آماده شد");}catch(Exception e){toast("ذخیره قالب ناموفق بود");}}
     void readTemplate(Uri u){try(InputStream in=getContentResolver().openInputStream(u)){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[8192];int n;while((n=in.read(z))>0)b.write(z,0,n);String imported=new String(b.toByteArray(),"UTF-8");confirmChange("تأیید وارد کردن قالب","اطلاعات این فایل به آرشیو فعلی اضافه شود؟",()->{try{db.importJson(imported);ensureAllQrImages();refresh();toast("قالب وارد شد");}catch(Exception e){toast("فایل قالب معتبر نیست");}});}catch(Exception e){toast("فایل قالب معتبر نیست");}}
     Button small(String s){Button b=new Button(this);b.setText(s);b.setTextSize(11);b.setTextColor(cyan);b.setAllCaps(false);b.setTypeface(uiFont!=null?uiFont:Typeface.create("sans-serif",Typeface.NORMAL));b.setPadding(10,6,10,6);b.setMinHeight(0);b.setStateListAnimator(null);b.setBackground(rounded(panel2,14));return b;}
