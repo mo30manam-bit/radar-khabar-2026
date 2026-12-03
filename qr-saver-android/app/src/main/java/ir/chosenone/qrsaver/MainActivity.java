@@ -239,7 +239,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         refresh();
     }
-    void confirmChange(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(title).setMessage(message+"\n\nاین تغییر فقط پس از تأیید نهایی تو انجام می‌شود.").setNegativeButton("انصراف",null).setPositiveButton("تأیید نهایی",(d,w)->action.run()).show();}
+    void confirmChange(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(title).setMessage(message+"\n\nاین تغییر فقط پس از تأیید نهایی تو انجام می‌شود.").setNegativeButton("انصراف",(d,w)->{if(pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;}replaceId=-1;}).setPositiveButton("تأیید نهایی",(d,w)->action.run()).show();}
     void startScan(){
         if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},CAMERA_REQ);return;}
         try { IntentIntegrator i=new IntentIntegrator(this);i.setCaptureActivity(QRScanActivity.class);i.setDesiredBarcodeFormats(IntentIntegrator.ALL_CODE_TYPES);i.setPrompt("QR یا بارکد را مقابل دوربین بگیرید");i.setBeepEnabled(false);i.setOrientationLocked(false);i.initiateScan(); }
