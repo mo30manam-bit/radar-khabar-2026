@@ -152,6 +152,24 @@ function renderVideos(reset=true){
   more.observe(sentinel);
  }
 }
+
+const shortsSearchToggle=$("shorts-search-toggle"),shortsSearchDropdown=$("shorts-search-dropdown"),shortsSearchInput=$("shorts-search");
+shortsSearchToggle?.addEventListener("click",()=>{
+ const open=shortsSearchDropdown.classList.toggle("is-open");
+ shortsSearchToggle.setAttribute("aria-expanded",String(open));
+ shortsSearchToggle.setAttribute("aria-label",open?"بستن جست‌وجوی ویدیوها":"باز کردن جست‌وجوی ویدیوها");
+ if(open){shortsSearchInput.tabIndex=0;shortsSearchInput.focus()}else{shortsSearchInput.tabIndex=-1}
+});
+document.addEventListener("click",e=>{
+ if(shortsSearchDropdown?.classList.contains("is-open")&&!shortsSearchDropdown.contains(e.target)){
+  shortsSearchDropdown.classList.remove("is-open");
+  shortsSearchToggle?.setAttribute("aria-expanded","false");
+  shortsSearchToggle?.setAttribute("aria-label","باز کردن جست‌وجوی ویدیوها");
+  if(shortsSearchInput)shortsSearchInput.tabIndex=-1;
+ }
+});
+shortsSearchInput?.addEventListener("keydown",e=>{if(e.key==="Escape"){shortsSearchDropdown.classList.remove("is-open");shortsSearchToggle?.setAttribute("aria-expanded","false");shortsSearchToggle?.focus();shortsSearchInput.tabIndex=-1}});
+
 $("shorts-feed")?.addEventListener("click",e=>{const card=e.target.closest("[data-video-index]");if(card)openVideo(Number(card.dataset.videoIndex))});
 document.addEventListener("keydown",e=>{if(videoModal.hidden)return;if(e.key==="Escape")closeVideo();if(e.key==="ArrowLeft")openVideo(activeVideoIndex+1);if(e.key==="ArrowRight")openVideo(activeVideoIndex-1)});
 async function loadShorts(){
