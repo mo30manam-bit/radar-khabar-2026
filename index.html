@@ -84,7 +84,7 @@ html[data-theme="dark"] .weather-toolbar,html[data-theme="dark"] .weather-card,h
 .contact-float .bubble-icon{width:30px;height:30px;border-radius:50%;background:#ffffff24;display:grid;place-items:center;font-size:18px}
 .mobile-dock{display:none}.news-card{position:relative}.save-story{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;border:2px solid #b77916;background:#fff7e6;color:#62400b;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px #00000012}.save-story.saved{background:#fff0ef;color:#a51f2b;border-color:#c83a46}.save-story:focus-visible{outline:3px solid #247eb3;outline-offset:2px}html[data-theme="dark"] .save-story{background:#3a321f;color:#ffe0a0;border-color:#b98b3e}html[data-theme="dark"] .save-story.saved{background:#492b30;color:#ffb6bb;border-color:#d45a64}
 .news-card .card-bottom{gap:7px;flex-wrap:wrap}.news-card .card-bottom>span{margin-left:auto}
-@media(max-width:700px){body{padding-bottom:72px}.contact-float{right:14px;bottom:84px;padding:10px 13px}.mobile-dock{position:fixed;z-index:70;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #10182012}.mobile-dock button{border:0;background:transparent;color:#65717a;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;font:inherit;font-size:10px}.mobile-dock button strong{font-size:18px;line-height:1}.mobile-dock button:active,.mobile-dock button.active{color:var(--red);font-weight:900}}
+@media(max-width:700px){body{padding-bottom:72px}.contact-float{right:14px;bottom:84px;padding:10px 13px}.mobile-dock{position:fixed;z-index:70;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #10182012}.mobile-dock button{border:0;background:transparent;color:#65717a;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;font:inherit;font-size:10px}.mobile-dock button strong{font-size:18px;line-height:1}.mobile-dock button:active,.mobile-dock button.active{color:var(--red);font-weight:900}}
 html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}html[data-theme="dark"] .save-story{background:#263743;color:#e7edf1;border-color:#40515c}html[data-theme="dark"] .save-story.saved{background:#492b30;color:#ffb6bb}
 </style>
 </head>
@@ -105,7 +105,7 @@ html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}htm
 <p style="font-size:11px;line-height:2;color:var(--muted);margin:0 0 14px">پیام از طریق Cloudflare ذخیره می‌شود و اپ‌های اندرویدی در پس‌زمینه آن را بررسی می‌کنند. رمز فقط تا زمان خروج یا بستن صفحه در حافظهٔ همین صفحه می‌ماند.</p>
 <div style="display:grid;gap:10px;max-width:620px">
 <label for="radar-admin-password" style="font-size:11px;font-weight:700">رمز ورود مدیر</label>
-<div style="display:flex;gap:8px"><input id="radar-admin-password" type="password" autocomplete="current-password" placeholder="رمز مدیر" style="flex:1;min-width:0;padding:11px;border:1px solid var(--line);background:var(--paper);font:inherit;font-size:12px"><button id="radar-admin-login" type="button" style="border:1px solid var(--line);background:var(--soft);padding:0 14px;cursor:pointer">ورود</button></div>
+<div style="display:flex;gap:8px;align-items:stretch"><input id="radar-admin-password" type="password" autocomplete="current-password" placeholder="رمز مدیر" style="flex:1;min-width:0;width:0;padding:11px;border:1px solid var(--line);background:var(--paper);font:inherit;font-size:12px"><button id="radar-admin-toggle-password" type="button" aria-label="نمایش رمز" aria-pressed="false" title="نمایش یا پنهان‌کردن رمز" style="min-width:46px;border:1px solid var(--line);background:var(--soft);padding:0 12px;cursor:pointer;font-size:18px">👁</button><button id="radar-admin-login" type="button" style="border:1px solid var(--line);background:var(--soft);padding:0 14px;cursor:pointer">ورود</button></div>
 <label for="radar-admin-message" style="font-size:11px;font-weight:700">متن اعلان</label>
 <textarea id="radar-admin-message" rows="3" placeholder="متن پیام همگانی..." disabled style="width:100%;padding:11px;border:1px solid var(--line);background:var(--paper);font:inherit;font-size:12px;resize:vertical"></textarea>
 <button id="radar-admin-send" type="button" disabled style="padding:12px;border:0;background:var(--navy);color:#fff;font:inherit;font-size:12px;opacity:.55;cursor:not-allowed">ارسال اعلان برای گوشی‌ها</button>
@@ -397,12 +397,20 @@ async function load(){setupNav();try{const r=await fetch("data/news.json?"+Date.
 (function initRadarBroadcastPanel(){
  const endpoint="https://radar-khabar-ai.mo30manam.workers.dev";
  const passwordInput=document.getElementById("radar-admin-password");
+ const visibilityButton=document.getElementById("radar-admin-toggle-password");
  const loginButton=document.getElementById("radar-admin-login");
  const messageInput=document.getElementById("radar-admin-message");
  const sendButton=document.getElementById("radar-admin-send");
  const status=document.getElementById("radar-admin-status");
  if(!passwordInput||!loginButton||!messageInput||!sendButton||!status)return;
  let adminPassword="";
+ visibilityButton?.addEventListener("click",()=>{
+  const show=passwordInput.type==="password";
+  passwordInput.type=show?"text":"password";
+  visibilityButton.textContent=show?"🙈":"👁";
+  visibilityButton.setAttribute("aria-label",show?"پنهان‌کردن رمز":"نمایش رمز");
+  visibilityButton.setAttribute("aria-pressed",String(show));
+ });
  function setStatus(message,error=false){status.textContent=message;status.style.color=error?"#bd3038":"var(--green)";}
  function setLoggedIn(value){
   messageInput.disabled=!value;sendButton.disabled=!value;
