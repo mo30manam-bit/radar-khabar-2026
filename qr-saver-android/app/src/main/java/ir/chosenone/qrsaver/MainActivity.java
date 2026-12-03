@@ -29,7 +29,7 @@ import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 public class MainActivity extends Activity {
-    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver;
+    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver;
     final int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2;
     static final int CAMERA_REQ=77;
 
@@ -209,7 +209,7 @@ public class MainActivity extends Activity {
         toolRow3.addView(shareArchive,toolHalf6);
         shareArchive.setOnClickListener(v->shareArchiveFile());
         LinearLayout toolRow4=new LinearLayout(this);toolRow4.setOrientation(0);LinearLayout.LayoutParams tr4p=new LinearLayout.LayoutParams(-1,-2);tr4p.topMargin=9;tools.addView(toolRow4,tr4p);
-        Button bubble=small(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");bubble.setTextColor(cyan);bubble.setGravity(Gravity.CENTER);LinearLayout.LayoutParams bubblep=new LinearLayout.LayoutParams(-1,48);toolRow4.addView(bubble,bubblep);bubble.setOnClickListener(v->toggleBackgroundBubble());
+        bubbleToggleButton=small(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");bubbleToggleButton.setTextColor(cyan);bubbleToggleButton.setGravity(Gravity.CENTER);LinearLayout.LayoutParams bubblep=new LinearLayout.LayoutParams(-1,48);toolRow4.addView(bubbleToggleButton,bubblep);bubbleToggleButton.setOnClickListener(v->toggleBackgroundBubble());
 
         LinearLayout listHead=new LinearLayout(this);listHead.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams lhp=new LinearLayout.LayoutParams(-1,-2);lhp.topMargin=24;lhp.bottomMargin=10;page.addView(listHead,lhp);
@@ -244,27 +244,32 @@ public class MainActivity extends Activity {
     }
     void toggleBackgroundBubble(){
         boolean enabled=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false);
-        if(enabled){confirmChange("خاموش کردن حباب","سرویس پس‌زمینه و حباب شناور متوقف شود؟",()->{getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("bubble_enabled",false).apply();Intent stop=new Intent(this,FloatingBubbleService.class);stop.setAction(FloatingBubbleService.ACTION_STOP);startService(stop);toast("حباب شناور خاموش شد");});return;}
+        if(enabled){confirmChange("خاموش کردن حباب","سرویس پس‌زمینه و حباب شناور متوقف شود؟",()->{getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("bubble_enabled",false).apply();Intent stop=new Intent(this,FloatingBubbleService.class);stop.setAction(FloatingBubbleService.ACTION_STOP);startService(stop);if(bubbleToggleButton!=null)bubbleToggleButton.setText("فعال‌سازی پس‌زمینه و حباب");toast("حباب شناور خاموش شد");});return;}
         confirmChange("فعال‌سازی حالت پس‌زمینه","سرویس اعلان‌دار QC من و حباب شناور فعال شود؟ برای نمایش حباب باید مجوز نمایش روی برنامه‌های دیگر را بدهی.",()->{
             if(Build.VERSION.SDK_INT>=23&&!Settings.canDrawOverlays(this)){Intent i=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));startActivityForResult(i,16);}
             else startBubbleService();
         });
     }
     void startBubbleService(){
-        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},78);}
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},78);return;}
+        activateBubbleService();
+    }
+    void activateBubbleService(){
         getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("bubble_enabled",true).apply();
         Intent i=new Intent(this,FloatingBubbleService.class);
         if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
+        if(bubbleToggleButton!=null)bubbleToggleButton.setText("خاموش کردن حباب شناور");
         toast("حالت پس‌زمینه و حباب فعال شد");
     }
     void confirmChange(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(title).setMessage(message+"\n\nاین تغییر فقط پس از تأیید نهایی تو انجام می‌شود.").setNegativeButton("انصراف",(d,w)->{if(pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;}replaceId=-1;}).setPositiveButton("تأیید نهایی",(d,w)->action.run()).show();}
+    @Override protected void onResume(){super.onResume();if(bubbleToggleButton!=null)bubbleToggleButton.setText(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("quick_scan",false)){intent.removeExtra("quick_scan");new Handler().postDelayed(this::startScan,350);}}
     void startScan(){
         if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},CAMERA_REQ);return;}
         try { IntentIntegrator i=new IntentIntegrator(this);i.setCaptureActivity(QRScanActivity.class);i.setDesiredBarcodeFormats(IntentIntegrator.ALL_CODE_TYPES);i.setPrompt("QR یا بارکد را مقابل دوربین بگیرید");i.setBeepEnabled(false);i.setOrientationLocked(false);i.initiateScan(); }
         catch(Exception e){toast("اسکنر اجرا نشد: "+e.getMessage());}
     }
-    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else new AlertDialog.Builder(this).setTitle("دسترسی دوربین لازم است").setMessage("برای اسکن QR، مجوز دوربین را از تنظیمات برنامه فعال کن.").setPositiveButton("متوجه شدم",null).show();}else if(requestCode==78){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("bubble_enabled",true).apply();Intent i=new Intent(this,FloatingBubbleService.class);if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}}
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else new AlertDialog.Builder(this).setTitle("دسترسی دوربین لازم است").setMessage("برای اسکن QR، مجوز دوربین را از تنظیمات برنامه فعال کن.").setPositiveButton("متوجه شدم",null).show();}else if(requestCode==78){activateBubbleService();}}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode==16){if(Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(this))startBubbleService();else toast("مجوز نمایش حباب داده نشد؛ حالت شناور فعال نشد");return;}
