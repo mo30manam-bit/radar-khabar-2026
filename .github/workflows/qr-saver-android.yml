@@ -43,6 +43,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Install bundled Persian font
+        run: |
+          mkdir -p app/src/main/assets
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/Vazirmatn%5Bwght%5D.ttf" --output app/src/main/assets/Vazirmatn.ttf
+          test -s app/src/main/assets/Vazirmatn.ttf
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug --stacktrace
       - name: Verify APK exists
