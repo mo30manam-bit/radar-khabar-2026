@@ -2,6 +2,9 @@ name: Update Radar Khabar
 on:
   push:
     branches: [main]
+    paths:
+      - "scripts/**"
+      - ".github/workflows/update-news.yml"
   schedule:
     - cron: "17,47 * * * *"
   workflow_dispatch:
@@ -9,10 +12,16 @@ on:
 permissions:
   contents: read
 
+# Keep only one collector running. New scheduled runs wait instead of racing
+# and overwriting one another's news edition.
+concurrency:
+  group: radar-khabar-news-collector
+  cancel-in-progress: false
+
 jobs:
   collect:
     runs-on: ubuntu-latest
-    # GitHub enforces a hard maximum of 6 hours per job.
+    # GitHub's hard maximum is 6 hours; the next scheduled run retries if needed.
     timeout-minutes: 350
     permissions:
       contents: write
@@ -23,7 +32,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Keep retrying collection and publishing until successful
+      - name: Retry collection and publishing until successful
         shell: bash
         run: |
           set -uo pipefail
@@ -33,16 +42,16 @@ jobs:
 
           while true; do
             attempt=$((attempt + 1))
-            echo "News refresh attempt $attempt (continuous retry)"
+            echo "News refresh attempt $attempt"
 
             if ! git fetch origin main || ! git reset --hard origin/main; then
-              echo "Could not sync main; will retry."
+              echo "Could not sync main; retrying."
             elif python scripts/collect_news.py; then
               git add data/news.json
 
-              # No new articles is not a failure: collection completed successfully.
+              # A successful collection with no changes is still success.
               if git diff --cached --quiet; then
-                echo "Collector succeeded; no new feed items to publish."
+                echo "Collection succeeded; no new feed items to publish."
                 exit 0
               fi
 
