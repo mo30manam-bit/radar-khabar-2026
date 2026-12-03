@@ -137,7 +137,7 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 val host = uri.host ?: return true
-                return if (host == "mo30manam-bit.github.io" || host == "radar-khabar-ai.mo30manam.workers.dev") {
+                return if (host == "mo30manam-bit.github.io") {
                     false
                 } else {
                     startActivity(Intent(Intent.ACTION_VIEW, uri))
