@@ -50,7 +50,11 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
-        if(result!=null && result.getContents()!=null) acceptValue(result.getContents());
+        if(result!=null && result.getContents()!=null) { acceptValue(result.getContents()); return; }
+        if(resultCode==RESULT_OK && data!=null && data.getData()!=null) {
+            if(requestCode==10) importImage(data.getData(),"");
+            else if(requestCode==11) importTree(data.getData());
+        }
     }
     void acceptValue(String value){
         if(replaceId>=0){db.replaceValue(replaceId,value);replaceId=-1;refresh();toast("QR جایگزین شد؛ نام و پوشه حفظ شدند");return;}
