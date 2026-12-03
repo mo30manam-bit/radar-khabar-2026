@@ -58,15 +58,7 @@ class MainActivity : AppCompatActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
             val completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-            if (completedId != activeUpdateDownloadId) return
-            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            val uri = manager.getUriForDownloadedFile(completedId)
-            if (uri == null) {
-                Toast.makeText(this@MainActivity, "دانلود کامل نشد یا فایل قابل دسترسی نیست؛ دوباره تلاش کن.", Toast.LENGTH_LONG).show()
-                return
-            }
-            pendingInstallerUri = uri
-            launchApkInstaller(uri)
+            handleCompletedUpdateDownload(completedId)
         }
     }
     private val updateEnforcementHandler = Handler(Looper.getMainLooper())
@@ -312,10 +304,44 @@ class MainActivity : AppCompatActivity() {
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "radar-khabar-$versionName.apk")
             val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             activeUpdateDownloadId = manager.enqueue(request)
+            getSharedPreferences("radar_app_updates", Context.MODE_PRIVATE).edit()
+                .putLong("active_download_id", activeUpdateDownloadId)
+                .remove("installer_prompted_download_id")
+                .apply()
             Toast.makeText(this, "پس از پایان دانلود، صفحهٔ نصب خودکار باز می‌شود.", Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
             Toast.makeText(this, "شروع دانلود ممکن نشد. دوباره تلاش کن.", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun handleCompletedUpdateDownload(downloadId: Long) {
+        val prefs = getSharedPreferences("radar_app_updates", Context.MODE_PRIVATE)
+        if (downloadId <= 0L || downloadId != prefs.getLong("active_download_id", -1L)) return
+        if (prefs.getLong("installer_prompted_download_id", -1L) == downloadId) return
+
+        val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val cursor = manager.query(DownloadManager.Query().setFilterById(downloadId))
+        val successful = try {
+            cursor.use {
+                it.moveToFirst() &&
+                    it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL
+            }
+        } catch (_: Exception) {
+            false
+        }
+        if (!successful) {
+            Toast.makeText(this, "دانلود به پایان نرسید یا ناموفق بود؛ وضعیت دانلود را بررسی کن.", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val uri = manager.getUriForDownloadedFile(downloadId)
+        if (uri == null) {
+            Toast.makeText(this, "فایل دانلودشده پیدا نشد؛ از اعلان دانلود آن را باز کن.", Toast.LENGTH_LONG).show()
+            return
+        }
+        prefs.edit().putLong("installer_prompted_download_id", downloadId).apply()
+        pendingInstallerUri = uri
+        launchApkInstaller(uri)
     }
 
     private fun launchApkInstaller(uri: Uri) {
@@ -332,8 +358,8 @@ class MainActivity : AppCompatActivity() {
                     .show()
                 return
             }
-            val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
+            val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+                setData(uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -345,6 +371,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (pendingInstallerUri == null) {
+            val savedDownloadId = getSharedPreferences("radar_app_updates", Context.MODE_PRIVATE)
+                .getLong("active_download_id", -1L)
+            if (savedDownloadId > 0L) handleCompletedUpdateDownload(savedDownloadId)
+        }
         pendingInstallerUri?.let { uri ->
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
                 pendingInstallerUri = null
