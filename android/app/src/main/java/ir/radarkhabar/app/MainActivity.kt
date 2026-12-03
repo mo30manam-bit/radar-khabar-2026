@@ -7,6 +7,9 @@ import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.app.AlertDialog
 import android.app.DownloadManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
@@ -38,6 +41,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
@@ -220,6 +225,9 @@ class MainActivity : AppCompatActivity() {
                     packageManager.getPackageInfo(packageName, 0).versionCode
                 }
                 runOnUiThread {
+                    if (latestCode > currentCode) {
+                        notifyAppUpdateAvailable(latestCode, latestName)
+                    }
                     if (latestCode > currentCode && (mandatory || !suppressOptionalPrompt)) {
                         val builder = AlertDialog.Builder(this)
                             .setTitle(if (mandatory) "به‌روزرسانی اجباری رادار خبر" else "نسخهٔ جدید رادار خبر")
@@ -251,6 +259,47 @@ class MainActivity : AppCompatActivity() {
                 connection?.disconnect()
             }
         }.start()
+    }
+
+    private fun notifyAppUpdateAvailable(versionCode: Int, versionName: String) {
+        val prefs = getSharedPreferences("radar_app_updates", Context.MODE_PRIVATE)
+        if (prefs.getInt("last_notified_version_code", 0) >= versionCode) return
+
+        val channelId = "radar_app_updates"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId,
+                "به‌روزرسانی‌های رادار خبر",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "اعلان انتشار نسخه‌های جدید اپلیکیشن"
+            }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            this, 4102, openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("نسخهٔ جدید رادار خبر منتشر شد")
+            .setContentText("نسخهٔ $versionName آمادهٔ دریافت است؛ برای به‌روزرسانی اپ را باز کنید.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("نسخهٔ $versionName منتشر شده و آمادهٔ دریافت است. برای دانلود و نصب، رادار خبر را باز کنید."))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        try {
+            NotificationManagerCompat.from(this).notify(4102, notification)
+            prefs.edit().putInt("last_notified_version_code", versionCode).apply()
+        } catch (_: SecurityException) {
+            // Notification permission may be denied by the user; the in-app update prompt still works.
+        }
     }
 
     private fun downloadUpdate(apkUrl: String, versionName: String) {
