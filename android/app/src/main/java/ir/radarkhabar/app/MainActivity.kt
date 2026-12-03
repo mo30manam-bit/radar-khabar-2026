@@ -161,7 +161,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkForAppUpdate(showUpToDate: Boolean = true) {
-        Toast.makeText(this, "در حال بررسی نسخهٔ جدید…", Toast.LENGTH_SHORT).show()
+        if (showUpToDate) Toast.makeText(this, "در حال بررسی نسخهٔ جدید…", Toast.LENGTH_SHORT).show()
         Thread {
             var connection: HttpURLConnection? = null
             try {
