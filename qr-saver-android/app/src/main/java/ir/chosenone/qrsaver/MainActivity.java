@@ -665,7 +665,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(title).setView(scroll).setPositiveButton("باشه",null).show();
     }
     void refresh(){
-        if(list==null)return;list.removeAllViews();
+        if(list==null)return;if(isBankFolder(currentFolder))db.ensureBankFolderDefaults(currentFolder);list.removeAllViews();
         LinearLayout bulk=new LinearLayout(this);bulk.setGravity(Gravity.CENTER_VERTICAL);bulk.setOrientation(0);
         Button all=small("انتخاب همه");all.setOnClickListener(v->{Cursor x=db.search(search==null?"":search.getText().toString());while(x.moveToNext())selectedIds.add(x.getLong(0));x.close();refresh();});compactAction(bulk,all);
         Button none=small("لغو انتخاب");none.setOnClickListener(v->{selectedIds.clear();refresh();});compactAction(bulk,none);
@@ -676,11 +676,11 @@ public class MainActivity extends Activity {
         if(!currentFolder.isEmpty()){LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER_VERTICAL);TextView where=label("📂  "+currentFolder+"   ‹ بستن پوشه",13,cyan);where.setPadding(10,9,10,9);where.setBackground(rounded(panel2,12));where.setOnClickListener(v->{currentFolder=parentFolder(currentFolder);refresh();});nav.addView(where,new LinearLayout.LayoutParams(-1,-2));list.addView(nav);}
         LinearLayout folderBar=new LinearLayout(this);folderBar.setGravity(Gravity.RIGHT);Button subFolder=small("＋ زیرپوشه جدید");subFolder.setOnClickListener(v->createSubFolder());folderBar.addView(subFolder);list.addView(folderBar);
         Cursor fc=db.folders();while(fc.moveToNext()){String fp=fc.getString(0);if(!parentFolder(fp).equals(currentFolder))continue;String shortName=fp.substring(fp.lastIndexOf('/')+1);LinearLayout fr=new LinearLayout(this);fr.setPadding(12,7,12,7);fr.setGravity(Gravity.CENTER_VERTICAL);fr.setBackground(rounded(panel2,14));LinearLayout.LayoutParams fpp=new LinearLayout.LayoutParams(-1,-2);fpp.bottomMargin=6;list.addView(fr,fpp);TextView ft=label("📁  "+shortName,14,cyan);fr.addView(ft,new LinearLayout.LayoutParams(0,-2,1));fr.setOnClickListener(v->{currentFolder=fp;refresh();});if(!"بانک".equals(fp)){Button rn=small("تغییرنام");rn.setOnClickListener(v->renameFolder(fp));fr.addView(rn);Button fd=small("حذف");fd.setTextColor(0xffff7777);fd.setOnClickListener(v->deleteFolder(fp));fr.addView(fd);}}fc.close();
-        if("بانک".equals(currentFolder)||currentFolder.startsWith("بانک ")){
+        if(isBankFolder(currentFolder)){
             LinearLayout bankHead=new LinearLayout(this);bankHead.setGravity(Gravity.CENTER_VERTICAL);
             TextView bankTitle=label("قالب آماده بانک · برای هر قطعه کد اسکن کن",13,cyan);bankHead.addView(bankTitle,new LinearLayout.LayoutParams(0,-2,1));
             Button addBankItem=small("＋ افزودن عنوان");addBankItem.setOnClickListener(v->addBankTemplateDialog());bankHead.addView(addBankItem);
-            if(currentFolder.startsWith("بانک ")){Button duplicateBank=small("⧉ تکثیر قالب");duplicateBank.setOnClickListener(v->duplicateBankFolder(currentFolder));bankHead.addView(duplicateBank);}
+            if(!"بانک".equals(currentFolder)){Button duplicateBank=small("⧉ تکثیر قالب");duplicateBank.setOnClickListener(v->duplicateBankFolder(currentFolder));bankHead.addView(duplicateBank);}
             if("بانک".equals(currentFolder)){Button addBankFolder=small("＋ بانک جدید");addBankFolder.setOnClickListener(v->createNamedBankFolder());bankHead.addView(addBankFolder);}
             list.addView(bankHead);
             Cursor bt=db.bankTemplates(currentFolder);
@@ -761,7 +761,7 @@ public class MainActivity extends Activity {
         EditText suffix=new EditText(this);suffix.setSingleLine(true);suffix.setHint("مثلاً بانک صادرات یا بانک مسکن");
         new AlertDialog.Builder(this).setTitle("تکثیر قالب بانک").setMessage("فهرست عنوان‌های آماده و تمام QRهای ثبت‌شدهٔ پوشه «"+sourceFolder+"» در یک پوشهٔ مستقل کپی می‌شوند. پوشهٔ اصلی دست‌نخورده می‌ماند.").setView(suffix).setNegativeButton("انصراف",null).setPositiveButton("تکثیر",(d,w)->{
             String name=suffix.getText().toString().trim();if(name.isEmpty()){toast("نام پوشهٔ جدید را وارد کن");return;}
-            String destination=name.startsWith("بانک ")?name:"بانک "+name;
+            String destination=name.startsWith("بانک")?name:"بانک "+name;
             if(destination.equals(sourceFolder)){toast("نام پوشهٔ جدید باید متفاوت باشد");return;}
             confirmChange("تأیید تکثیر قالب","یک کپی مستقل از فهرست آمادهٔ «"+sourceFolder+"» با نام «"+destination+"» ساخته شود؟",()->{
                 int copied=db.duplicateBankTemplateFolder(sourceFolder,destination);
@@ -780,6 +780,7 @@ public class MainActivity extends Activity {
     }
     void createFolder(){EditText e=new EditText(this);e.setSingleLine(true);e.setHint("نام پوشه");new AlertDialog.Builder(this).setTitle("ساخت پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){String p=currentFolder.isEmpty()?n:currentFolder+"/"+n;confirmChange("تأیید ساخت پوشه","پوشه «"+p+"» ساخته شود؟",()->{db.addFolder(p);refresh();});}}).show();}
     void createSubFolder(){createFolder();}
+    boolean isBankFolder(String path){if(path==null||path.isEmpty())return false;int i=path.lastIndexOf('/');String name=i<0?path:path.substring(i+1);return name.startsWith("بانک");}
     String parentFolder(String path){int i=path.lastIndexOf('/');return i<0?"":path.substring(0,i);}
     void renameQr(long id,String old){editRecord(id,old,"","","QR_CODE");}
     void editDescription(long id,String name,String oldDescription,String value,String format){
@@ -1012,6 +1013,7 @@ public class MainActivity extends Activity {
         void seedBankFolder(String folder){SQLiteDatabase d=getWritableDatabase();for(String n:bankDefaults()){ContentValues x=new ContentValues();x.put("name",n);x.put("folder",folder);d.insertWithOnConflict("bank_templates_v2",null,x,SQLiteDatabase.CONFLICT_IGNORE);}}
         void ensureBankDefaults(){addFolderPath("بانک");SQLiteDatabase d=getWritableDatabase();d.execSQL("CREATE TABLE IF NOT EXISTS bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder))");d.execSQL("CREATE TABLE IF NOT EXISTS bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)");Cursor c=d.rawQuery("SELECT value FROM bank_template_meta WHERE key='root_seeded'",null);boolean seeded=c.moveToFirst();c.close();if(!seeded){seedBankFolder("بانک");ContentValues flag=new ContentValues();flag.put("key","root_seeded");flag.put("value","1");d.insertWithOnConflict("bank_template_meta",null,flag,SQLiteDatabase.CONFLICT_IGNORE);}}
         void createBankFolder(String folder){addFolderPath(folder);seedBankFolder(folder);}
+        void ensureBankFolderDefaults(String folder){SQLiteDatabase d=getWritableDatabase();String key="folder_seeded:"+folder;Cursor c=d.rawQuery("SELECT 1 FROM bank_template_meta WHERE key=?",new String[]{key});boolean seeded=c.moveToFirst();c.close();if(!seeded){seedBankFolder(folder);ContentValues flag=new ContentValues();flag.put("key",key);flag.put("value","1");d.insertWithOnConflict("bank_template_meta",null,flag,SQLiteDatabase.CONFLICT_IGNORE);}}
         int duplicateBankTemplateFolder(String source,String destination){
             SQLiteDatabase d=getWritableDatabase();
             Cursor exists=d.rawQuery("SELECT COUNT(*) FROM folders WHERE path=?",new String[]{destination});
