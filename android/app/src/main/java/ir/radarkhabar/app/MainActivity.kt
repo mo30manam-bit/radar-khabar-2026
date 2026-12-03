@@ -3,6 +3,8 @@ package ir.radarkhabar.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.Context
@@ -44,6 +46,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private var lastBackPressedAt = 0L
+    private var activeUpdateDownloadId = -1L
+    private var pendingInstallerUri: Uri? = null
+    private var downloadReceiverRegistered = false
+    private val updateDownloadReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
+            val completedId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+            if (completedId != activeUpdateDownloadId) return
+            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val uri = manager.getUriForDownloadedFile(completedId)
+            if (uri == null) {
+                Toast.makeText(this@MainActivity, "دانلود کامل نشد یا فایل قابل دسترسی نیست؛ دوباره تلاش کن.", Toast.LENGTH_LONG).show()
+                return
+            }
+            pendingInstallerUri = uri
+            launchApkInstaller(uri)
+        }
+    }
     private val updateEnforcementHandler = Handler(Looper.getMainLooper())
     private val updateEnforcementCheck = object : Runnable {
         override fun run() {
@@ -64,6 +84,14 @@ class MainActivity : AppCompatActivity() {
         window.navigationBarColor = Color.rgb(16, 24, 32)
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
         setContentView(R.layout.activity_main)
+        val downloadFilter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(updateDownloadReceiver, downloadFilter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(updateDownloadReceiver, downloadFilter)
+        }
+        downloadReceiverRegistered = true
 
         // Keep the WebView below the status bar and camera/display cutout.
         val appRoot = findViewById<FrameLayout>(R.id.app_root)
@@ -234,10 +262,45 @@ class MainActivity : AppCompatActivity() {
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "radar-khabar-$versionName.apk")
             val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            manager.enqueue(request)
-            Toast.makeText(this, "دانلود آغاز شد؛ پس از تکمیل، فایل APK را از اعلان دانلود باز کن.", Toast.LENGTH_LONG).show()
+            activeUpdateDownloadId = manager.enqueue(request)
+            Toast.makeText(this, "پس از پایان دانلود، صفحهٔ نصب خودکار باز می‌شود.", Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
             Toast.makeText(this, "شروع دانلود ممکن نشد. دوباره تلاش کن.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun launchApkInstaller(uri: Uri) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+                AlertDialog.Builder(this)
+                    .setTitle("اجازهٔ نصب به‌روزرسانی")
+                    .setMessage("برای نصب نسخهٔ جدید، اجازهٔ نصب برنامه از منبع رادار خبر را در تنظیمات فعال کن. سپس به اپ برگرد تا صفحهٔ نصب باز شود.")
+                    .setPositiveButton("رفتن به تنظیمات") { _, _ ->
+                        pendingInstallerUri = uri
+                        startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                    }
+                    .setNegativeButton("بعداً", null)
+                    .show()
+                return
+            }
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(installIntent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "فایل دریافت شد؛ اعلان دانلود را باز کن تا نصب انجام شود.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        pendingInstallerUri?.let { uri ->
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
+                pendingInstallerUri = null
+                launchApkInstaller(uri)
+            }
         }
     }
 
@@ -256,6 +319,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         updateEnforcementHandler.removeCallbacks(updateEnforcementCheck)
+        if (downloadReceiverRegistered) unregisterReceiver(updateDownloadReceiver)
         super.onDestroy()
     }
 
