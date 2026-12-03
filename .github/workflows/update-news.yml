@@ -15,14 +15,14 @@ permissions:
 # Keep only one collector running. New scheduled runs wait instead of racing
 # and overwriting one another's news edition.
 concurrency:
-  group: radar-khabar-news-collector
-  cancel-in-progress: false
+  group: radar-khabar-news-collector-v2
+  cancel-in-progress: true
 
 jobs:
   collect:
     runs-on: ubuntu-latest
     # GitHub's hard maximum is 6 hours; the next scheduled run retries if needed.
-    timeout-minutes: 350
+    timeout-minutes: 12
     permissions:
       contents: write
     steps:
@@ -40,9 +40,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           attempt=0
 
-          while true; do
+          max_attempts=3
+          while [ "$attempt" -lt "$max_attempts" ]; do
             attempt=$((attempt + 1))
-            echo "News refresh attempt $attempt"
+            echo "News refresh attempt $attempt of $max_attempts"
 
             if ! git fetch origin main || ! git reset --hard origin/main; then
               echo "Could not sync main; retrying."
@@ -65,5 +66,10 @@ jobs:
               echo "Feed collection failed; retrying."
             fi
 
-            sleep 30
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              sleep 15
+            fi
           done
+
+          echo "News collection failed after $max_attempts bounded attempts."
+          exit 1
