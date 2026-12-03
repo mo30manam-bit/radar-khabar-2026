@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
     }
     void startScan(){
         if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},CAMERA_REQ);return;}
-        try { IntentIntegrator i=new IntentIntegrator(this);i.setCaptureActivity(com.journeyapps.barcodescanner.CaptureActivity.class);i.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE);i.setPrompt("کد QR را مقابل دوربین بگیرید");i.setBeepEnabled(false);i.setOrientationLocked(false);i.initiateScan(); }
+        try { IntentIntegrator i=new IntentIntegrator(this);i.setCaptureActivity(QRScanActivity.class);i.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE);i.setPrompt("کد QR را مقابل دوربین بگیرید");i.setBeepEnabled(false);i.setOrientationLocked(false);i.initiateScan(); }
         catch(Exception e){toast("اسکنر اجرا نشد: "+e.getMessage());}
     }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else toast("برای اسکن QR باید دسترسی دوربین را فعال کنی");}}
