@@ -35,32 +35,138 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) { super.onCreate(b); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); build(); }
     GradientDrawable rounded(int color,int r){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(r);return d;}
-    TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.RIGHT);t.setTextDirection(View.TEXT_DIRECTION_RTL);return t;}
-    Button btn(String s, boolean primary){Button b=new Button(this);b.setText(s);b.setTextColor(primary?0xff061525:ink);b.setTextSize(14);b.setAllCaps(false);b.setTypeface(null,1);b.setPadding(12,8,12,8);b.setBackground(rounded(primary?blue:panel2,18));return b;}
+    TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.RIGHT);t.setTextDirection(View.TEXT_DIRECTION_RTL);t.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));t.setIncludeFontPadding(false);return t;}
+    Button btn(String s, boolean primary){Button b=new Button(this);b.setText(s);b.setTextColor(primary?0xff061925:ink);b.setTextSize(13);b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));b.setPadding(12,8,12,8);b.setMinHeight(0);b.setStateListAnimator(null);b.setBackground(rounded(primary?cyan:panel2,18));return b;}
     void build(){
-        ScrollView root=new ScrollView(this);root.setFillViewport(true);root.setBackgroundColor(bg);
-        LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setPadding(18,18,18,24);root.addView(page);
-        LinearLayout hero=new LinearLayout(this);hero.setOrientation(1);hero.setGravity(Gravity.CENTER);hero.setPadding(18,20,18,22);hero.setBackground(rounded(panel,26));
-        TextView mark=label("▦",48,blue);mark.setGravity(Gravity.CENTER);mark.setTypeface(null,1);hero.addView(mark);
-        TextView title=label("QC من",27,ink);title.setGravity(Gravity.CENTER);title.setTypeface(null,1);hero.addView(title);
-        TextView sub=label("آرشیو تصویری و هوشمند QR",13,muted);sub.setGravity(Gravity.CENTER);hero.addView(sub);page.addView(hero);
-        LinearLayout actions=new LinearLayout(this);actions.setOrientation(1);actions.setPadding(14,14,14,14);actions.setBackground(rounded(panel,22));
-        TextView actionsTitle=label("منوی اصلی",17,ink);actionsTitle.setTypeface(null,1);actions.addView(actionsTitle);
-        TextView actionsHint=label("افزودن QR به آرشیو",12,muted);LinearLayout.LayoutParams hintp=new LinearLayout.LayoutParams(-1,-2);hintp.topMargin=3;hintp.bottomMargin=10;actions.addView(actionsHint,hintp);
-        Button scan=btn("اسکن با دوربین",true);scan.setOnClickListener(v->startScan());actions.addView(scan,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout row=new LinearLayout(this);row.setOrientation(0);row.setPadding(0,8,0,0);
-        Button image=btn("ورود از تصویر",false);image.setOnClickListener(v->pickImage());LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,-2,1);half.rightMargin=5;row.addView(image,half);
-        Button folder=btn("ورود از پوشه",false);folder.setOnClickListener(v->pickFolder());LinearLayout.LayoutParams half2=new LinearLayout.LayoutParams(0,-2,1);half2.leftMargin=5;row.addView(folder,half2);actions.addView(row);
-        LinearLayout rowMake=new LinearLayout(this);rowMake.setPadding(0,8,0,0);Button manual=btn("ساخت دستی QR",true);manual.setOnClickListener(v->manualQrDialog());rowMake.addView(manual,new LinearLayout.LayoutParams(0,-2,1));actions.addView(rowMake);
-        LinearLayout row2=new LinearLayout(this);row2.setOrientation(0);row2.setPadding(0,8,0,0);
-        Button makeFolder=btn("ساخت پوشه",false);makeFolder.setOnClickListener(v->createFolder());row2.addView(makeFolder,new LinearLayout.LayoutParams(0,-2,1));
-        Button templates=btn("قالب‌ها",false);templates.setOnClickListener(v->showTemplates());LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=8;row2.addView(templates,tp);Button profile=btn("پروفایل",false);profile.setOnClickListener(v->showProfile());LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(0,-2,1);pp.leftMargin=8;row2.addView(profile,pp);actions.addView(row2);
-        LinearLayout.LayoutParams actionp=new LinearLayout.LayoutParams(-1,-2);actionp.topMargin=18;page.addView(actions,actionp);
-        TextView savedTitle=label("کدهای ذخیره‌شده",18,ink);savedTitle.setTypeface(null,1);LinearLayout.LayoutParams st=new LinearLayout.LayoutParams(-1,-2);st.topMargin=24;st.bottomMargin=10;page.addView(savedTitle,st);
-        search=new EditText(this);search.setSingleLine(true);search.setTextColor(ink);search.setHintTextColor(muted);search.setHint("جست‌وجو در نام، محتوا یا پوشه");search.setTextSize(14);search.setPadding(16,12,16,12);search.setBackground(rounded(panel,16));page.addView(search,new LinearLayout.LayoutParams(-1,-2));
-        list=new LinearLayout(this);list.setOrientation(1);list.setPadding(0,14,0,0);page.addView(list,new LinearLayout.LayoutParams(-1,-2));
-        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh();}public void afterTextChanged(Editable e){}});
-        setContentView(root);refresh();
+        ScrollView root=new ScrollView(this);
+        root.setFillViewport(true);
+        root.setBackgroundColor(bg);
+        root.setClipToPadding(false);
+        LinearLayout page=new LinearLayout(this);
+        page.setOrientation(1);
+        page.setPadding(18,18,18,28);
+        root.addView(page);
+
+        LinearLayout top=new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(2,2,2,14);
+        LinearLayout brand=new LinearLayout(this);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        TextView logo=label("QC",17,0xff071521);
+        logo.setGravity(Gravity.CENTER);
+        logo.setBackground(rounded(cyan,16));
+        logo.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        brand.addView(logo,new LinearLayout.LayoutParams(46,46));
+        LinearLayout brandText=new LinearLayout(this);
+        brandText.setOrientation(1);
+        brandText.setPadding(11,0,0,0);
+        TextView appName=label("QC من",20,ink);
+        appName.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        brandText.addView(appName);
+        TextView tagline=label("آرشیو هوشمند کدهای QR",11,muted);
+        brandText.addView(tagline);
+        top.addView(brandText);
+        View gap=new View(this);
+        top.addView(gap,new LinearLayout.LayoutParams(0,1,1));
+        Button profile=small("◉");
+        profile.setTextSize(20);
+        profile.setTextColor(ink);
+        profile.setBackground(rounded(panel2,18));
+        top.addView(profile,new LinearLayout.LayoutParams(46,46));
+        profile.setOnClickListener(v->showProfile());
+        page.addView(top);
+
+        LinearLayout hero=new LinearLayout(this);
+        hero.setOrientation(1);
+        hero.setPadding(20,20,20,20);
+        GradientDrawable heroBg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff123b50,0xff15304b,0xff20294a});
+        heroBg.setCornerRadius(26);
+        hero.setBackground(heroBg);
+        TextView eyebrow=label("اسکن سریع و مدیریت آسان",12,0xff8fe9e0);
+        hero.addView(eyebrow);
+        TextView heroTitle=label("همه کدها،
+یک‌جا و همیشه در دسترس",23,Color.WHITE);
+        heroTitle.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        LinearLayout.LayoutParams htp=new LinearLayout.LayoutParams(-1,-2);htp.topMargin=8;hero.addView(heroTitle,htp);
+        TextView heroSub=label("ذخیره، دسته‌بندی و بازیابی QRها فقط روی گوشی شما",12,0xffc4d9e8);
+        LinearLayout.LayoutParams hsp=new LinearLayout.LayoutParams(-1,-2);hsp.topMargin=7;hero.addView(heroSub,hsp);
+        LinearLayout stats=new LinearLayout(this);
+        stats.setGravity(Gravity.CENTER_VERTICAL);
+        stats.setPadding(0,16,0,0);
+        TextView count=label("▦  "+db.count()+" کد ذخیره‌شده",12,Color.WHITE);
+        count.setPadding(12,8,12,8);count.setBackground(rounded(0x3346d9d0,30));
+        stats.addView(count);
+        TextView foldersCount=label("▣  "+db.folderCount()+" پوشه",12,Color.WHITE);
+        foldersCount.setPadding(12,8,12,8);
+        LinearLayout.LayoutParams fcp=new LinearLayout.LayoutParams(-2,-2);fcp.leftMargin=8;stats.addView(foldersCount,fcp);
+        hero.addView(stats);
+        page.addView(hero);
+
+        TextView section=label("شروع سریع",16,ink);
+        section.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        LinearLayout.LayoutParams secp=new LinearLayout.LayoutParams(-1,-2);secp.topMargin=22;secp.bottomMargin=10;page.addView(section,secp);
+
+        Button scan=btn("⌗     اسکن QR با دوربین",true);
+        scan.setTextSize(16);
+        scan.setGravity(Gravity.CENTER);
+        scan.setPadding(16,16,16,16);
+        scan.setBackground(rounded(0xff35d6c1,20));
+        scan.setOnClickListener(v->startScan());
+        page.addView(scan,new LinearLayout.LayoutParams(-1,-2));
+
+        LinearLayout row1=new LinearLayout(this);row1.setOrientation(0);
+        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=10;page.addView(row1,rp);
+        Button image=btn("▧  انتخاب از تصویر",false);
+        image.setOnClickListener(v->pickImage());
+        LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,58,1);half.rightMargin=5;row1.addView(image,half);
+        Button manual=btn("＋  ساخت QR جدید",false);
+        manual.setOnClickListener(v->manualQrDialog());
+        LinearLayout.LayoutParams half2=new LinearLayout.LayoutParams(0,58,1);half2.leftMargin=5;row1.addView(manual,half2);
+
+        LinearLayout row2=new LinearLayout(this);row2.setOrientation(0);
+        LinearLayout.LayoutParams r2p=new LinearLayout.LayoutParams(-1,-2);r2p.topMargin=10;page.addView(row2,r2p);
+        Button folder=btn("▣  ورود پوشه",false);
+        folder.setOnClickListener(v->pickFolder());
+        LinearLayout.LayoutParams half3=new LinearLayout.LayoutParams(0,54,1);half3.rightMargin=5;row2.addView(folder,half3);
+        Button create=btn("▤  پوشه جدید",false);
+        create.setOnClickListener(v->createFolder());
+        LinearLayout.LayoutParams half4=new LinearLayout.LayoutParams(0,54,1);half4.leftMargin=5;row2.addView(create,half4);
+
+        LinearLayout tools=new LinearLayout(this);tools.setGravity(Gravity.CENTER_VERTICAL);tools.setPadding(14,12,14,12);tools.setBackground(rounded(panel,18));
+        LinearLayout.LayoutParams toolp=new LinearLayout.LayoutParams(-1,-2);toolp.topMargin=10;page.addView(tools,toolp);
+        TextView toolsTitle=label("ابزارهای آرشیو",13,ink);toolsTitle.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        tools.addView(toolsTitle,new LinearLayout.LayoutParams(0,-2,1));
+        Button templates=small("قالب‌ها");
+        templates.setTextColor(cyan);tools.addView(templates);templates.setOnClickListener(v->showTemplates());
+        Button account=small("پروفایل");
+        account.setTextColor(cyan);tools.addView(account);account.setOnClickListener(v->showProfile());
+
+        LinearLayout listHead=new LinearLayout(this);listHead.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams lhp=new LinearLayout.LayoutParams(-1,-2);lhp.topMargin=24;lhp.bottomMargin=10;page.addView(listHead,lhp);
+        TextView savedTitle=label("آرشیو QRهای من",18,ink);
+        savedTitle.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        listHead.addView(savedTitle,new LinearLayout.LayoutParams(0,-2,1));
+        TextView savedHint=label("مدیریت و جست‌وجو",11,muted);listHead.addView(savedHint);
+        search=new EditText(this);
+        search.setSingleLine(true);search.setTextColor(ink);search.setHintTextColor(muted);
+        search.setHint("⌕   جست‌وجو در نام، محتوا یا پوشه");
+        search.setTextSize(13);search.setPadding(16,13,16,13);
+        search.setBackground(rounded(panel,16));
+        search.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
+        page.addView(search,new LinearLayout.LayoutParams(-1,-2));
+        list=new LinearLayout(this);list.setOrientation(1);list.setPadding(0,12,0,0);
+        page.addView(list,new LinearLayout.LayoutParams(-1,-2));
+        TextView privacy=label("🔒  اطلاعات شما فقط روی همین گوشی نگهداری می‌شود",10,muted);
+        privacy.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams privp=new LinearLayout.LayoutParams(-1,-2);privp.topMargin=24;page.addView(privacy,privp);
+
+        search.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int st,int c,int a){}
+            public void onTextChanged(CharSequence s,int st,int before,int count){refresh();}
+            public void afterTextChanged(Editable e){}
+        });
+        setContentView(root);
+        refresh();
     }
     void startScan(){
         if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},CAMERA_REQ);return;}
@@ -214,7 +320,7 @@ public class MainActivity extends Activity {
     void showTemplates(){String[] a={"ذخیره آرشیو فعلی به‌عنوان قالب پیش‌فرض","ساخت مجدد از قالب پیش‌فرض","خروجی قالب برای گوشی دیگر","وارد کردن قالب از فایل"};new AlertDialog.Builder(this).setTitle("قالب پوشه و QR").setItems(a,(d,w)->{if(w==0){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putString("default_template",db.exportJson()).apply();toast("قالب پیش‌فرض ذخیره شد");}else if(w==1){String t=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("default_template","");if(t.isEmpty()){toast("هنوز قالبی ذخیره نشده");return;}try{db.importJson(t);ensureAllQrImages();refresh();toast("ساختار قالب دوباره ساخته شد");}catch(Exception e){toast("قالب ذخیره‌شده معتبر نیست");}}else if(w==2){pendingTemplate=db.exportJson();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"qr-folder-template.json");startActivityForResult(i,12);}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,13);}}).show();}
     void writeTemplate(Uri u){try(OutputStream o=getContentResolver().openOutputStream(u)){o.write(pendingTemplate.getBytes("UTF-8"));toast("فایل قالب آماده شد");}catch(Exception e){toast("ذخیره قالب ناموفق بود");}}
     void readTemplate(Uri u){try(InputStream in=getContentResolver().openInputStream(u)){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[8192];int n;while((n=in.read(z))>0)b.write(z,0,n);db.importJson(new String(b.toByteArray(),"UTF-8"));ensureAllQrImages();refresh();toast("قالب وارد شد");}catch(Exception e){toast("فایل قالب معتبر نیست");}}
-    Button small(String s){Button b=new Button(this);b.setText(s);b.setTextSize(11);b.setTextColor(blue);b.setAllCaps(false);b.setBackgroundColor(0x00000000);return b;}
+    Button small(String s){Button b=new Button(this);b.setText(s);b.setTextSize(11);b.setTextColor(cyan);b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setPadding(10,6,10,6);b.setMinHeight(0);b.setStateListAnimator(null);b.setBackground(rounded(panel2,14));return b;}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     static class DB extends SQLiteOpenHelper{
         DB(Context c){super(c,"qrsaver.db",null,3);}
