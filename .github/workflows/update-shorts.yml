@@ -46,22 +46,3 @@ jobs:
           echo "Could not publish refreshed Shorts catalogue after retries."
           exit 1
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-      - name: Upload updated website
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: .
-      - name: Deploy website with refreshed video catalogue
-        uses: actions/deploy-pages@v5
-      - name: Create complete site and app backup
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          zip -qr radar-khabar-full-backup.zip . -x ".git/*" "./.git/*" "*/__pycache__/*"
-          sha256sum radar-khabar-full-backup.zip > SHA256SUMS.txt
-          gh release create "site-backup-shorts-${GITHUB_RUN_ID}" radar-khabar-full-backup.zip SHA256SUMS.txt \
-            --title "Radar Khabar complete backup ${GITHUB_RUN_NUMBER}" \
-            --notes "Full source backup including the refreshed short-video catalogue, website and Android source. Commit: ${GITHUB_SHA}. Git history and secrets are excluded." \
-            --latest=false
