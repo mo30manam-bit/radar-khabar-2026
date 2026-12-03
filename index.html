@@ -228,7 +228,8 @@ html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color
 <div class="settings-row"><div><strong>رنگ تأکیدی</strong><p>رنگ دکمه‌ها، پیوندها و جزئیات را تغییر بده.</p></div><select id="accent-select" aria-label="رنگ تأکیدی"><option value="red">قرمز رادار</option><option value="blue">آبی</option><option value="green">سبز</option><option value="purple">بنفش</option><option value="orange">نارنجی</option></select></div>
 <div class="settings-row"><div><strong>فونت برنامه</strong><p>ظاهر نوشته‌ها را مطابق سلیقه‌ات انتخاب کن.</p></div><select id="font-select" aria-label="فونت برنامه"><option value="vazir">وزیرمتن</option><option value="tahoma">Tahoma</option><option value="system">فونت سیستم</option><option value="serif">سریف / کلاسیک</option></select></div>
 <div class="settings-row"><div><strong>اندازه نوشته‌ها</strong><p>اندازه متن‌های برنامه را کوچک یا بزرگ کن.</p></div><select id="font-size-select" aria-label="اندازه نوشته‌ها"><option value="normal">معمولی</option><option value="small">کوچک</option><option value="large">بزرگ</option><option value="xlarge">خیلی بزرگ</option></select></div>
-<div class="settings-row"><div><strong>نظرات کاربران</strong><p>مشاهده و ثبت دیدگاه‌های عمومی مطالب</p></div><button type="button" class="theme-toggle" data-open-comments>ورود به نظرات</button></div><div class="settings-row"><div><strong data-i18n="updateShort">به‌روزرسانی</strong></div><button type="button" class="theme-toggle" data-app-update><span aria-hidden="true">↻</span><span>بررسی به‌روزرسانی</span></button></div>
+<div class="settings-row"><div><strong>نظرات کاربران</strong><p>مشاهده و ثبت دیدگاه‌های عمومی مطالب</p></div><button type="button" class="theme-toggle" data-open-comments>ورود به نظرات</button></div><div class="settings-row" style="display:block"><div><strong>امنیت و قفل برنامه</strong><p>قفل هنگام خروج و بازگشت، قفل شدن گوشی و پس از ۱۵ دقیقه بی‌کاری</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button type="button" class="theme-toggle" id="security-enable">فعال‌سازی امنیت</button><button type="button" class="theme-toggle" id="security-disable">غیرفعال‌سازی امنیت</button><button type="button" class="theme-toggle" id="security-change-password">تغییر رمز</button></div><label style="display:flex;align-items:center;gap:9px;margin-top:14px;font-size:12px"><input id="security-biometric" type="checkbox"> ورود با اثر انگشت یا تشخیص چهره (در صورت پشتیبانی گوشی)</label><p id="security-status" class="settings-note">وضعیت امنیت بررسی می‌شود.</p></div>
+<div class="settings-row"><div><strong data-i18n="updateShort">به‌روزرسانی</strong></div><button type="button" class="theme-toggle" data-app-update><span aria-hidden="true">↻</span><span>بررسی به‌روزرسانی</span></button></div>
 
 </div>
 </section>
@@ -862,5 +863,17 @@ $("weather-search").addEventListener("input",filterWeather);
 
 </script>
 <script src="shorts.js" defer></script>
+<script>
+(function(){
+ const status=document.getElementById("security-status"),bio=document.getElementById("security-biometric"),bridge=window.RadarAndroid;
+ function refresh(){if(!bridge||!bridge.securityStatus){status.textContent="این قابلیت فقط در نسخه اندرویدی برنامه فعال است.";return}
+ try{const s=JSON.parse(bridge.securityStatus());status.textContent=s.enabled?"قفل برنامه فعال است.":"قفل برنامه غیرفعال است.";bio.checked=!!s.biometric;bio.disabled=!s.enabled||!s.biometricAvailable}catch(e){status.textContent="وضعیت امنیت قابل دریافت نیست."}}
+ document.getElementById("security-enable").addEventListener("click",()=>bridge&&bridge.enableSecurity?bridge.enableSecurity():alert("فقط در اپ اندرویدی قابل استفاده است."));
+ document.getElementById("security-disable").addEventListener("click",()=>bridge&&bridge.disableSecurity&&bridge.disableSecurity());
+ document.getElementById("security-change-password").addEventListener("click",()=>bridge&&bridge.changeSecurityPassword&&bridge.changeSecurityPassword());
+ bio.addEventListener("change",()=>{if(bridge&&bridge.setBiometricEnabled)bridge.setBiometricEnabled(bio.checked);refresh()});
+ refresh();
+})();
+</script>
 </body>
 </html>
