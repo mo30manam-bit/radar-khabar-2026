@@ -38,6 +38,8 @@ import javax.crypto.spec.PBEKeySpec
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import android.graphics.Color
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -58,6 +60,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 class MainActivity : AppCompatActivity() {
     private val securityPrefs by lazy { getSharedPreferences("radar_security", Context.MODE_PRIVATE) }
     private var securityLockVisible = false
+    private var securityBlurOverlay: View? = null
     private var lastActivityAt = 0L
     private val securityHandler = Handler(Looper.getMainLooper())
     private val idleLockCheck = object : Runnable {
@@ -385,21 +388,44 @@ class MainActivity : AppCompatActivity() {
 
     private fun downloadUpdate(apkUrl: String, versionName: String) {
         try {
-            val request = DownloadManager.Request(Uri.parse(apkUrl))
+            val parsedUrl = Uri.parse(apkUrl)
+            require(parsedUrl.scheme == "https" && !parsedUrl.host.isNullOrBlank()) {
+                "آدرس دانلود معتبر نیست."
+            }
+            val request = DownloadManager.Request(parsedUrl)
                 .setTitle("رادار خبر $versionName")
                 .setDescription("در حال دریافت فایل نصب به‌روزرسانی")
                 .setMimeType("application/vnd.android.package-archive")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "radar-khabar-$versionName.apk")
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(true)
+                .setVisibleInDownloadsUi(true)
+                .setDestinationInExternalPublicDir(
+                    Environment.DIRECTORY_DOWNLOADS,
+                    "radar-khabar-$versionName.apk"
+                )
             val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             activeUpdateDownloadId = manager.enqueue(request)
             getSharedPreferences("radar_app_updates", Context.MODE_PRIVATE).edit()
                 .putLong("active_download_id", activeUpdateDownloadId)
                 .remove("installer_prompted_download_id")
                 .apply()
-            Toast.makeText(this, "پس از پایان دانلود، صفحهٔ نصب خودکار باز می‌شود.", Toast.LENGTH_LONG).show()
+            val cursor = manager.query(DownloadManager.Query().setFilterById(activeUpdateDownloadId))
+            val started = try {
+                cursor.use {
+                    it.moveToFirst() &&
+                        it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) in
+                        listOf(DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED)
+                }
+            } catch (_: Exception) { false }
+            if (started) {
+                Toast.makeText(this, "دانلود نسخهٔ $versionName شروع شد؛ از اعلان دانلود می‌توانی پیشرفتش را ببینی.", Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(this, "درخواست دانلود ثبت شد؛ وضعیت آن را در اعلان‌ها بررسی کن.", Toast.LENGTH_LONG).show()
+            }
         } catch (e: Exception) {
-            Toast.makeText(this, "شروع دانلود ممکن نشد. دوباره تلاش کن.", Toast.LENGTH_LONG).show()
+            android.util.Log.e("RadarUpdate", "Unable to enqueue APK download", e)
+            Toast.makeText(this, "شروع دانلود ناموفق بود. اینترنت و فضای خالی گوشی را بررسی کن و دوباره بزن.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -419,7 +445,24 @@ class MainActivity : AppCompatActivity() {
             false
         }
         if (!successful) {
-            Toast.makeText(this, "دانلود به پایان نرسید یا ناموفق بود؛ وضعیت دانلود را بررسی کن.", Toast.LENGTH_LONG).show()
+            val managerForReason = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val reason = try {
+                managerForReason.query(DownloadManager.Query().setFilterById(downloadId)).use {
+                    if (it.moveToFirst()) it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)) else 0
+                }
+            } catch (_: Exception) { 0 }
+            val detail = when (reason) {
+                DownloadManager.ERROR_CANNOT_RESUME -> "دریافت از سر گرفته نشد"
+                DownloadManager.ERROR_DEVICE_NOT_FOUND -> "فضای ذخیره‌سازی در دسترس نیست"
+                DownloadManager.ERROR_FILE_ERROR -> "خطای ذخیره فایل"
+                DownloadManager.ERROR_HTTP_DATA_ERROR -> "خطای انتقال داده"
+                DownloadManager.ERROR_INSUFFICIENT_SPACE -> "فضای خالی کافی نیست"
+                DownloadManager.ERROR_TOO_MANY_REDIRECTS -> "تغییرمسیر دانلود ناموفق بود"
+                DownloadManager.ERROR_UNHANDLED_HTTP_CODE -> "سرور فایل را نپذیرفت"
+                DownloadManager.ERROR_UNKNOWN -> "خطای نامشخص دانلود"
+                else -> "اتصال یا دریافت فایل ناموفق بود"
+            }
+            Toast.makeText(this, "دانلود ناموفق بود: $detail. دوباره تلاش کن.", Toast.LENGTH_LONG).show()
             return
         }
 
@@ -566,9 +609,40 @@ class MainActivity : AppCompatActivity() {
             }.show()
     }
 
+    private fun setSecurityBackgroundBlur(blurred: Boolean) {
+        if (!::webView.isInitialized) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            webView.setRenderEffect(
+                if (blurred) RenderEffect.createBlurEffect(24f, 24f, Shader.TileMode.CLAMP) else null
+            )
+        }
+        val root = findViewById<FrameLayout>(R.id.app_root)
+        if (blurred) {
+            if (securityBlurOverlay == null) {
+                securityBlurOverlay = View(this).apply {
+                    setBackgroundColor(Color.argb(105, 0, 0, 0))
+                    isClickable = true
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                    contentDescription = "محتوای برنامه تا باز شدن قفل پنهان است"
+                }
+                root.addView(
+                    securityBlurOverlay,
+                    FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                )
+            }
+        } else {
+            securityBlurOverlay?.let { root.removeView(it) }
+            securityBlurOverlay = null
+        }
+    }
+
     private fun showSecurityLock() {
         if (securityLockVisible || !securityPrefs.getBoolean("enabled", false) || isFinishing) return
         securityLockVisible = true
+        setSecurityBackgroundBlur(true)
         val field = EditText(this).apply { hint = "رمز برنامه"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
         val dialog = AlertDialog.Builder(this).setTitle("قفل امنیتی رادار")
             .setMessage("رمز برنامه را وارد کن یا از زیست‌سنجی استفاده کن.")
@@ -577,7 +651,7 @@ class MainActivity : AppCompatActivity() {
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 if (verifyPassword(field.text.toString())) {
-                    securityLockVisible = false; lastActivityAt = SystemClock.elapsedRealtime(); dialog.dismiss()
+                    securityLockVisible = false; setSecurityBackgroundBlur(false); lastActivityAt = SystemClock.elapsedRealtime(); dialog.dismiss()
                 } else Toast.makeText(this, "رمز صحیح نیست.", Toast.LENGTH_SHORT).show()
             }
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
