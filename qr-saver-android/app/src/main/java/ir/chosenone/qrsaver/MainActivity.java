@@ -344,11 +344,11 @@ public class MainActivity extends Activity {
         Cursor c=null;try{
             String[] projection={android.provider.MediaStore.MediaColumns._ID,android.provider.MediaStore.MediaColumns.DATE_MODIFIED};
             c=getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,projection,android.provider.MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{Environment.DIRECTORY_DOWNLOADS+"/QC-Man-Backups/"},android.provider.MediaStore.MediaColumns.DATE_MODIFIED+" DESC");
-            if(c==null)return;int n=0;while(c.moveToNext()){n++;if(n>7){Uri old=ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI,c.getLong(0));getContentResolver().delete(old,null,null);}}
+            if(c==null)return;int n=0;while(c.moveToNext()){n++;if(n>7){Uri old=android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI,c.getLong(0));getContentResolver().delete(old,null,null);}}
         }catch(Exception e){android.util.Log.w("QCManBackup","Backup rotation failed",e);}finally{if(c!=null)c.close();}
     }
-    void createAutomaticBackup(boolean force){
-        if(backupRunning||db==null)return;backupRunning=true;
+    boolean createAutomaticBackup(boolean force){
+        if(backupRunning||db==null)return false;backupRunning=true;
         File archive=null;
         try{
             archive=createBackupArchive();
@@ -357,14 +357,16 @@ public class MainActivity extends Activity {
             android.content.SharedPreferences prefs=getSharedPreferences("qrsaver_backup",MODE_PRIVATE);
             String old=prefs.getString("signature","");
             long last=prefs.getLong("last_backup",0L);
-            if(!force&&signature.equals(old)&&System.currentTimeMillis()-last<86400000L){archive.delete();backupRunning=false;return;}
+            if(!force&&signature.equals(old)&&System.currentTimeMillis()-last<86400000L){archive.delete();updateBackupStatus("پشتیبان خودکار فعال است · آخرین نسخه: "+new java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm",new Locale("fa")).format(new Date(last)));return true;}
             File saved=new File(backupDirectory(),"QC-Man-Backup-"+System.currentTimeMillis()+".qcbak");
             copyFile(archive,saved);rotateInternalBackups();copyBackupToDownloads(saved);
             prefs.edit().putString("signature",signature).putLong("last_backup",System.currentTimeMillis()).putString("last_file",saved.getName()).apply();
             updateBackupStatus("پشتیبان خودکار آماده است · "+new java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm",new Locale("fa")).format(new Date()));
+            return true;
         }catch(Exception e){
             android.util.Log.e("QCManBackup","Automatic backup failed",e);
             updateBackupStatus("خطا در پشتیبان‌گیری؛ فضای خالی حافظه را بررسی کن");
+            return false;
         }finally{if(archive!=null&&archive.exists())archive.delete();backupRunning=false;}
     }
     void updateBackupStatus(String text){if(backupStatusView!=null)backupStatusView.setText(text);}
@@ -406,7 +408,7 @@ public class MainActivity extends Activity {
             if(!foundDb||expectedHash==null||!sha256(extractedDb).equals(expectedHash))throw new IOException("نسخه پشتیبان ناقص یا دستکاری‌شده است");
             SQLiteDatabase check=SQLiteDatabase.openDatabase(extractedDb.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY);
             Cursor integrity=check.rawQuery("PRAGMA integrity_check",null);boolean valid=integrity.moveToFirst()&&"ok".equalsIgnoreCase(integrity.getString(0));integrity.close();check.close();if(!valid)throw new IOException("ساختار دیتابیس سالم نیست");
-            createAutomaticBackup(true);
+            if(!createAutomaticBackup(true))throw new IOException("تهیه نسخه امن از اطلاعات فعلی ناموفق بود؛ بازیابی برای جلوگیری از خطر متوقف شد");
             db.close();File live=getDatabasePath("qrsaver.db");copyFile(extractedDb,live);new File(live.getAbsolutePath()+"-wal").delete();new File(live.getAbsolutePath()+"-shm").delete();
             File liveImages=new File(getFilesDir(),"qr-images");if(liveImages.exists())deleteTree(liveImages);copyDirectory(extractedImages,liveImages);
             db=new DB(this);db.getWritableDatabase();db.ensureBankDefaults();ensureAllQrImages();refresh();
@@ -435,7 +437,7 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode==16){if(Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(this))startBubbleService();else toast("مجوز نمایش حباب داده نشد؛ حالت شناور فعال نشد");return;}
-        if(requestCode==17&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeBackupToUri(data.getData());return;}
+        if(requestCode==17&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeBackupToUri(data.getData());return;}else if(requestCode==17){if(!pendingBackupExport.isEmpty())new File(pendingBackupExport).delete();pendingBackupExport="";return;}
         if(requestCode==18&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri backupUri=data.getData();confirmChange("تأیید نهایی بازیابی","اطلاعات فعلی با محتوای نسخه پشتیبان جایگزین شود؟ قبل از جایگزینی یک نسخه از اطلاعات فعلی هم نگه می‌داریم.",()->restoreBackupFromUri(backupUri));return;}
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) { String f=result.getFormatName(); acceptValue(result.getContents(),f==null?"QR_CODE":f); return; }
