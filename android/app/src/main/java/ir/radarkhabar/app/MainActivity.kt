@@ -25,6 +25,7 @@ import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -69,7 +70,6 @@ class MainActivity : AppCompatActivity() {
             windowInsets
         }
         ViewCompat.requestApplyInsets(appRoot)
-        addUpdateButton(appRoot)
 
         swipeRefresh = findViewById(R.id.swipe_refresh)
         webView = findViewById(R.id.webview)
@@ -79,6 +79,7 @@ class MainActivity : AppCompatActivity() {
             webView.reload()
         }
         webView.settings.javaScriptEnabled = true
+        webView.addJavascriptInterface(AppUpdateBridge(), "RadarAndroid")
         webView.settings.domStorageEnabled = true
         // Always fetch the latest GitHub Pages HTML/JS instead of showing a stale cached page.
         webView.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
@@ -142,22 +143,11 @@ class MainActivity : AppCompatActivity() {
     }
 
 
-    private fun addUpdateButton(root: FrameLayout) {
-        val updateButton = Button(this).apply {
-            text = "به‌روزرسانی"
-            textSize = 13f
-            isAllCaps = false
-            setOnClickListener { checkForAppUpdate() }
+    inner class AppUpdateBridge {
+        @JavascriptInterface
+        fun checkForUpdate() {
+            runOnUiThread { checkForAppUpdate() }
         }
-        val params = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.BOTTOM or Gravity.END
-        ).apply {
-            val margin = (16 * resources.displayMetrics.density).toInt()
-            setMargins(margin, margin, margin, margin)
-        }
-        root.addView(updateButton, params)
     }
 
     private fun checkForAppUpdate(showUpToDate: Boolean = true) {
