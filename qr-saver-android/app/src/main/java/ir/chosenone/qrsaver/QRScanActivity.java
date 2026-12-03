@@ -65,18 +65,20 @@ public class QRScanActivity extends com.journeyapps.barcodescanner.CaptureActivi
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(28, 36, 28, 28);
-        layout.setBackgroundColor(Color.rgb(11, 18, 32));
+        layout.setBackgroundColor(Color.rgb(8, 15, 27));
         TextView heading = new TextView(this);
         heading.setText("اسکنر اجرا نشد");
         heading.setTextSize(22);
         heading.setTextColor(Color.WHITE);
+        heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
         heading.setGravity(Gravity.RIGHT);
         layout.addView(heading);
 
         TextView message = new TextView(this);
         message.setText(details.toString());
         message.setTextSize(12);
-        message.setTextColor(Color.rgb(220, 230, 245));
+        message.setTextColor(Color.rgb(204, 221, 235));
+        message.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL));
         message.setTextIsSelectable(true);
         message.setPadding(0, 20, 0, 20);
         layout.addView(message, new LinearLayout.LayoutParams(-1, -2));
