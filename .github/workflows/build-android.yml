@@ -61,13 +61,14 @@ jobs:
       - name: Build signed release APK
         run: gradle -p android :app:assembleRelease -PappVersionCode="$APP_VERSION_CODE" -PappVersionName="$APP_VERSION_NAME"
       - name: Publish versioned APK release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: app-v${{ env.APP_VERSION_NAME }}
-          name: Radar Khabar ${{ env.APP_VERSION_NAME }}
-          target_commitish: ${{ github.sha }}
-          make_latest: true
-          files: android/app/build/outputs/apk/release/app-release.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "app-v${APP_VERSION_NAME}" android/app/build/outputs/apk/release/app-release.apk \
+            --title "Radar Khabar ${APP_VERSION_NAME}" \
+            --notes "Android app build from commit ${GITHUB_SHA}." \
+            --target "${GITHUB_SHA}" \
+            --latest
       - name: Publish app update manifest
         shell: bash
         run: |
@@ -86,5 +87,5 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish Android app version $APP_VERSION_NAME"
             git pull --rebase origin main
-          git push
+            git push
           fi
