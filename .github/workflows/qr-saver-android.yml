@@ -4,6 +4,9 @@ on:
     branches:
       - qr-saver-android
   workflow_dispatch:
+concurrency:
+  group: qr-saver-android-build
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
