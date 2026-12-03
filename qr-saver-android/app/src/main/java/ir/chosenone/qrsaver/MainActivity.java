@@ -92,27 +92,40 @@ public class MainActivity extends Activity {
         catch(Exception e){toast("QR در تصویر پیدا نشد؛ تصویر واضح‌تر یا برش نزدیک‌تر را امتحان کن");}
     }
     Result decodeQrFromImage(Bitmap source){
-        ArrayList<Bitmap> candidates=new ArrayList<>();
-        candidates.add(source);
+        Result r=tryCandidate(source);if(r!=null)return r;
         int w=source.getWidth(),h=source.getHeight();
-        // Overlapping regions help when the QR occupies only a small part of a larger photo.
-        if(w>=240&&h>=240){
-            int cw=(int)(w*0.68f),ch=(int)(h*0.68f);
-            candidates.add(Bitmap.createBitmap(source,(w-cw)/2,(h-ch)/2,cw,ch));
-            int hw=w/2,hh=h/2;
-            candidates.add(Bitmap.createBitmap(source,0,0,hw,hh));
-            candidates.add(Bitmap.createBitmap(source,w-hw,0,hw,hh));
-            candidates.add(Bitmap.createBitmap(source,0,h-hh,hw,hh));
-            candidates.add(Bitmap.createBitmap(source,w-hw,h-hh,hw,hh));
+        if(w<120||h<120)return null;
+        // Center crop plus overlapping 3x3 windows; process one at a time to limit memory use.
+        int cw=Math.max(100,(int)(w*.78f)),ch=Math.max(100,(int)(h*.78f));
+        r=tryCandidate(Bitmap.createBitmap(source,(w-cw)/2,(h-ch)/2,cw,ch));if(r!=null)return r;
+        int tw=Math.max(100,(int)(w*.56f)),th=Math.max(100,(int)(h*.56f));
+        float[] pos={0f,.22f,.44f};
+        for(float py:pos)for(float px:pos){
+            int x=Math.min(w-tw,Math.max(0,(int)(px*w))),y=Math.min(h-th,Math.max(0,(int)(py*h)));
+            r=tryCandidate(Bitmap.createBitmap(source,x,y,tw,th));if(r!=null)return r;
         }
-        Result found=null;
-        for(Bitmap candidate:candidates){
-            found=tryDecodeBitmap(candidate,false);if(found==null)found=tryDecodeBitmap(candidate,true);
-            if(found!=null)break;
-            if(candidate!=source&&!candidate.isRecycled())candidate.recycle();
-        }
-        for(Bitmap candidate:candidates)if(candidate!=source&&!candidate.isRecycled())candidate.recycle();
-        return found;
+        // Extra edge/corner crops catch QR codes placed close to photo borders.
+        int qw=Math.max(100,w/2),qh=Math.max(100,h/2);
+        int[][] points={{0,0},{w-qw,0},{0,h-qh},{w-qw,h-qh}};
+        for(int[] p:points){r=tryCandidate(Bitmap.createBitmap(source,p[0],p[1],qw,qh));if(r!=null)return r;}
+        return null;
+    }
+    Result tryCandidate(Bitmap candidate){
+        try{
+            for(int rot=0;rot<4;rot++){
+                Bitmap oriented=candidate;
+                if(rot>0){Matrix m=new Matrix();m.postRotate(rot*90);oriented=Bitmap.createBitmap(candidate,0,0,candidate.getWidth(),candidate.getHeight(),m,true);}
+                Result r=tryDecodeBitmap(oriented,false);
+                if(r==null)r=tryDecodeBitmap(oriented,true);
+                if(r==null&&Math.max(oriented.getWidth(),oriented.getHeight())<1500){
+                    Bitmap up=Bitmap.createScaledBitmap(oriented,oriented.getWidth()*2,oriented.getHeight()*2,true);
+                    r=tryDecodeBitmap(up,false);if(r==null)r=tryDecodeBitmap(up,true);if(up!=oriented)up.recycle();
+                }
+                if(oriented!=candidate)oriented.recycle();
+                if(r!=null){if(candidate!=null&&!candidate.isRecycled())candidate.recycle();return r;}
+            }
+        }finally{if(candidate!=null&&!candidate.isRecycled())candidate.recycle();}
+        return null;
     }
     Result tryDecodeBitmap(Bitmap bitmap,boolean enhance){
         int w=bitmap.getWidth(),h=bitmap.getHeight();if(w<40||h<40)return null;
@@ -168,7 +181,7 @@ public class MainActivity extends Activity {
     void createFolder(){EditText e=new EditText(this);e.setSingleLine(true);e.setHint("نام پوشه");new AlertDialog.Builder(this).setTitle("ساخت پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ساخت",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.addFolder(n);refresh();}}).show();}
     void renameQr(long id,String old){EditText e=new EditText(this);e.setSingleLine(true);e.setText(old);new AlertDialog.Builder(this).setTitle("تغییر نام QR").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.renameQr(id,n);refresh();}}).show();}
     void renameFolder(String old){EditText e=new EditText(this);e.setSingleLine(true);e.setText(old.substring(old.lastIndexOf('/')+1));new AlertDialog.Builder(this).setTitle("تغییر نام پوشه").setView(e).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(d,w)->{String n=e.getText().toString().trim();if(!n.isEmpty()){db.renameFolder(old,n);refresh();}}).show();}
-    void showTemplates(){String[] a={"ذخیره آرشیو فعلی به‌عنوان قالب پیش‌فرض","خروجی قالب برای گوشی دیگر","وارد کردن قالب از فایل"};new AlertDialog.Builder(this).setTitle("قالب پوشه و QR").setItems(a,(d,w)->{if(w==0){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putString("default_template",db.exportJson()).apply();toast("قالب پیش‌فرض ذخیره شد");}else if(w==1){pendingTemplate=db.exportJson();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"qr-folder-template.json");startActivityForResult(i,12);}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,13);}}).show();}
+    void showTemplates(){String[] a={"ذخیره آرشیو فعلی به‌عنوان قالب پیش‌فرض","ساخت مجدد از قالب پیش‌فرض","خروجی قالب برای گوشی دیگر","وارد کردن قالب از فایل"};new AlertDialog.Builder(this).setTitle("قالب پوشه و QR").setItems(a,(d,w)->{if(w==0){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putString("default_template",db.exportJson()).apply();toast("قالب پیش‌فرض ذخیره شد");}else if(w==1){String t=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("default_template","");if(t.isEmpty()){toast("هنوز قالبی ذخیره نشده");return;}try{db.importJson(t);refresh();toast("ساختار قالب دوباره ساخته شد");}catch(Exception e){toast("قالب ذخیره‌شده معتبر نیست");}}else if(w==2){pendingTemplate=db.exportJson();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"qr-folder-template.json");startActivityForResult(i,12);}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,13);}}).show();}
     void writeTemplate(Uri u){try(OutputStream o=getContentResolver().openOutputStream(u)){o.write(pendingTemplate.getBytes("UTF-8"));toast("فایل قالب آماده شد");}catch(Exception e){toast("ذخیره قالب ناموفق بود");}}
     void readTemplate(Uri u){try(InputStream in=getContentResolver().openInputStream(u)){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[8192];int n;while((n=in.read(z))>0)b.write(z,0,n);db.importJson(new String(b.toByteArray(),"UTF-8"));refresh();toast("قالب وارد شد");}catch(Exception e){toast("فایل قالب معتبر نیست");}}
     Button small(String s){Button b=new Button(this);b.setText(s);b.setTextSize(11);b.setTextColor(blue);b.setAllCaps(false);b.setBackgroundColor(0x00000000);return b;}
