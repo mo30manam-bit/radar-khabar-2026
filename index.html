@@ -888,6 +888,7 @@ $("weather-search").addEventListener("input",filterWeather);
    }
   }catch(e){refresh();status.textContent="تغییر وضعیت زیست‌سنجی ناموفق بود."}
  });
+ window.addEventListener("radar-security-changed",refresh);
  refresh();
 })();
 </script>
