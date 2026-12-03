@@ -23,9 +23,11 @@ def duration(video_id):
   return int(m.group(1)) if m else None
  except Exception:return None
 def main():
- try: old=json.loads(OUT.read_text("utf-8"))
+ try:
+  old_data=json.loads(OUT.read_text("utf-8"))
+  old=old_data.get("items",[]) if isinstance(old_data,dict) else old_data
  except Exception:old=[]
- items={x.get("url"):x for x in old if x.get("url")}
+ items={x.get("url"):x for x in old if isinstance(x,dict) and x.get("url")}
  for source,feed in FEEDS:
   try:
    root=ET.fromstring(get(feed))
