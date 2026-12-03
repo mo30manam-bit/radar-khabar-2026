@@ -6,14 +6,78 @@ let adminToken="",videos=[],filteredVideos=[],visitorId="";
 try{visitorId=localStorage.getItem("radar-visitor-id")||"";if(!visitorId){visitorId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());localStorage.setItem("radar-visitor-id",visitorId)}}catch(_){visitorId="session-"+Math.random().toString(36).slice(2)}
 const faNumber=n=>Number(n||0).toLocaleString("fa-IR");
 const BUILTIN_SHORTS=[
- {id:"bbc-thqth8a1mo",url:"https://www.youtube.com/shorts/THqTh8A1-mo",provider:"youtube",videoId:"THqTh8A1-mo",title:"شکستن بطری‌ها در فروشگاهی در لس‌آنجلس هنگام زمین‌لرزه",category:"جهان",source:"BBC News"},
- {id:"bbc-x8obema51o",url:"https://www.youtube.com/shorts/x8_obeMa51o",provider:"youtube",videoId:"x8_obeMa51o",title:"بازگشت رژه روز شکرگزاری میسی در صدمین سال برگزاری",category:"فرهنگ",source:"BBC News"},
- {id:"bbc-44tbmw3ciwo",url:"https://www.youtube.com/shorts/44tbmw3Ciwo",provider:"youtube",videoId:"44tbmw3Ciwo",title:"لغو فرود هواپیما در فرودگاه لس‌آنجلس هنگام زمین‌لرزه",category:"جهان",source:"BBC News"},
- {id:"bbc-oon5wqzk44",url:"https://www.youtube.com/shorts/oOn5wq-ZK44",provider:"youtube",videoId:"oOn5wq-ZK44",title:"رد درخواست آرژانتین برای توقف حفاری نفت در جزایر فالکلند",category:"جهان",source:"BBC News"},
- {id:"bbc-iasz6suasnc",url:"https://www.youtube.com/shorts/IAsz6SUASnc",provider:"youtube",videoId:"IAsz6SUASnc",title:"کشف نزدیک به ۷۰۰ حیوان در چمدان‌های قاچاق",category:"جهان",source:"BBC News"},
- {id:"bbc-zu-eycmdep0",url:"https://www.youtube.com/shorts/zu-EycmdEp0",provider:"youtube",videoId:"zu-EycmdEp0",title:"بادکنک‌های رژه میسی برای برگزاری دوباره آماده شدند",category:"فرهنگ",source:"BBC News"},
- {id:"bbc-robpkjk_ngk",url:"https://www.youtube.com/shorts/robPkjK_ngk",provider:"youtube",videoId:"robPkjK_ngk",title:"یدک‌کشیدن نفتکش آسیب‌دیده در نزدیکی ایبیزا",category:"جهان",source:"BBC News"},
- {id:"bbc-hm4muu8c5u",url:"https://www.youtube.com/shorts/HM4MUu-8c5U",provider:"youtube",videoId:"HM4MUu-8c5U",title:"کشف لاک‌پشت‌های کمیاب در چمدان مسافران در آمستردام",category:"طبیعت",source:"BBC News"}
+ {
+  "id": "yt-KLJxCWeYGoE",
+  "url": "https://www.youtube.com/shorts/KLJxCWeYGoE",
+  "provider": "youtube",
+  "videoId": "KLJxCWeYGoE",
+  "title": "Why the Moon Never Changes",
+  "category": "فناوری",
+  "source": "Mark Rober · فناوری و سرگرمی"
+ },
+ {
+  "id": "yt-AiWkCJMvTwY",
+  "url": "https://www.youtube.com/shorts/AiWkCJMvTwY",
+  "provider": "youtube",
+  "videoId": "AiWkCJMvTwY",
+  "title": "Agent Spider Gameplay Trailer | Invincible VS",
+  "category": "بازی",
+  "source": "IGN · بازی و سرگرمی"
+ },
+ {
+  "id": "yt-f0eA9zfwrRA",
+  "url": "https://www.youtube.com/shorts/f0eA9zfwrRA",
+  "provider": "youtube",
+  "videoId": "f0eA9zfwrRA",
+  "title": "State of Decay 3 Early Access Release Date Reveal Trailer",
+  "category": "بازی",
+  "source": "IGN · بازی و سرگرمی"
+ },
+ {
+  "id": "yt-_GN8y0nW6t0",
+  "url": "https://www.youtube.com/shorts/_GN8y0nW6t0",
+  "provider": "youtube",
+  "videoId": "_GN8y0nW6t0",
+  "title": "Fallout 76: World Pets Launch Trailer",
+  "category": "بازی",
+  "source": "IGN · بازی و سرگرمی"
+ },
+ {
+  "id": "yt-kcVFp7xIuXQ",
+  "url": "https://www.youtube.com/shorts/kcVFp7xIuXQ",
+  "provider": "youtube",
+  "videoId": "kcVFp7xIuXQ",
+  "title": "Colosseum-A | Gameplay Trailer | The First Descendant",
+  "category": "بازی",
+  "source": "IGN · بازی و سرگرمی"
+ },
+ {
+  "id": "yt-vXX0kjyFecU",
+  "url": "https://www.youtube.com/shorts/vXX0kjyFecU",
+  "provider": "youtube",
+  "videoId": "vXX0kjyFecU",
+  "title": "Gallipoli - Hanna Trailer | XBOX",
+  "category": "بازی",
+  "source": "IGN · بازی و سرگرمی"
+ },
+ {
+  "id": "yt-_MIrm5ybsIg",
+  "url": "https://www.youtube.com/shorts/_MIrm5ybsIg",
+  "provider": "youtube",
+  "videoId": "_MIrm5ybsIg",
+  "title": "Jensen Huang makes surprise appearance at Nvidia conference. #BBCNews",
+  "category": "عمومی",
+  "source": "BBC News"
+ },
+ {
+  "id": "yt-K1ZJsOBH1EU",
+  "url": "https://www.youtube.com/shorts/K1ZJsOBH1EU",
+  "provider": "youtube",
+  "videoId": "K1ZJsOBH1EU",
+  "title": "رییس ستاد و معاون هماهنگ‌کننده ارتش: آماده جنگ هستیم",
+  "category": "عمومی",
+  "source": "Iran International"
+ }
 ];
 
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
