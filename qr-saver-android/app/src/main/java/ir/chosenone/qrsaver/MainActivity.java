@@ -259,7 +259,31 @@ public class MainActivity extends Activity {
         catch(Exception e){android.util.Log.e("QCMan","Image decode failed",e);return 0;}
     }
     Result[] decodeResultsFromImage(Bitmap source){
-        try{int w=source.getWidth(),h=source.getHeight();int[] px=new int[w*h];source.getPixels(px,0,w,0,0,w,h);RGBLuminanceSource lum=new RGBLuminanceSource(w,h,px);EnumMap<DecodeHintType,Object> hints=new EnumMap<>(DecodeHintType.class);hints.put(DecodeHintType.POSSIBLE_FORMATS,Arrays.asList(BarcodeFormat.values()));hints.put(DecodeHintType.TRY_HARDER,Boolean.TRUE);hints.put(DecodeHintType.ALSO_INVERTED,Boolean.TRUE);MultiFormatReader reader=new MultiFormatReader();reader.setHints(hints);try{return new com.google.zxing.multi.GenericMultipleBarcodeReader(reader).decodeMultiple(new BinaryBitmap(new HybridBinarizer(lum)),hints);}catch(Exception ignored){}}catch(Exception ignored){}
+        try{
+            int w=source.getWidth(),h=source.getHeight();int[] px=new int[w*h];source.getPixels(px,0,w,0,0,w,h);
+            RGBLuminanceSource lum=new RGBLuminanceSource(w,h,px);
+            BinaryBitmap bitmap=new BinaryBitmap(new HybridBinarizer(lum));
+            LinkedHashMap<String,Result> found=new LinkedHashMap<>();
+            // هر نوع کد جداگانه جست‌وجو می‌شود تا وجود QR باعث نادیده‌گرفتن بارکد نشود.
+            for(BarcodeFormat format:BarcodeFormat.values()){
+                EnumMap<DecodeHintType,Object> hints=new EnumMap<>(DecodeHintType.class);
+                hints.put(DecodeHintType.POSSIBLE_FORMATS,Collections.singletonList(format));
+                hints.put(DecodeHintType.TRY_HARDER,Boolean.TRUE);
+                hints.put(DecodeHintType.ALSO_INVERTED,Boolean.TRUE);
+                try{
+                    MultiFormatReader reader=new MultiFormatReader();reader.setHints(hints);
+                    Result[] matches=new com.google.zxing.multi.GenericMultipleBarcodeReader(reader).decodeMultiple(bitmap,hints);
+                    for(Result match:matches)if(match!=null&&match.getText()!=null)found.put(format.name()+"|"+match.getText(),match);
+                }catch(Exception ignored){
+                    try{
+                        MultiFormatReader reader=new MultiFormatReader();reader.setHints(hints);
+                        Result match=reader.decodeWithState(bitmap);
+                        if(match!=null&&match.getText()!=null)found.put(format.name()+"|"+match.getText(),match);
+                    }catch(Exception ignoredAgain){}
+                }
+            }
+            if(!found.isEmpty())return found.values().toArray(new Result[0]);
+        }catch(Exception ignored){}
         Result one=decodeFromImage(source);return one==null?new Result[0]:new Result[]{one};
     }
     Result decodeFromImage(Bitmap source){
