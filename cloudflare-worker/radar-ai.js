@@ -36,6 +36,9 @@ async function analyticsRoutes(request,env,allowed){
   const itemHash=await shaKey(itemId),visitorHash=await shaKey(visitorId),seenKey="analytics:seen:"+itemHash+":"+visitorHash,itemKey="analytics:item:"+itemHash;
   const previous=await kv.get(itemKey,"json")||{id:itemId,title:String(body.title||"").slice(0,180),count:0};
   if(await kv.get(seenKey))return json({count:Number(previous.count)||0,total:Number(await kv.get("analytics:total")||0),counted:false},200,allowed);
+  const ipHash=await shaKey(request.headers.get("CF-Connecting-IP")||"unknown"),day=Math.floor(Date.now()/86400000),ipKey="analytics:ip:"+ipHash+":"+day,ipCount=Number(await kv.get(ipKey)||0);
+  if(ipCount>=100)return json({count:Number(previous.count)||0,total:Number(await kv.get("analytics:total")||0),counted:false,rateLimited:true},200,allowed);
+  await kv.put(ipKey,String(ipCount+1),{expirationTtl:86400});
   previous.count=(Number(previous.count)||0)+1;previous.title=String(body.title||previous.title||"").slice(0,180);previous.updatedAt=new Date().toISOString();
   const total=Number(await kv.get("analytics:total")||0)+1;
   await Promise.all([kv.put(seenKey,"1",{expirationTtl:43200}),kv.put(itemKey,JSON.stringify(previous)),kv.put("analytics:total",String(total))]);
