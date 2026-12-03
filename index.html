@@ -184,7 +184,7 @@ html[data-theme="dark"] .cinema-card,html[data-theme="dark"] .cinema-toolbar inp
  <div id="library-featured-books" class="library-grid"><div class="cinema-empty">در حال دریافت مجموعه‌های پیشنهادی کتابخونه…</div></div>
 </div>
 <div class="library-search-heading"><h3>جست‌وجوی همه کتاب‌ها</h3><span>عنوان، نویسنده یا موضوع دلخواهت را پیدا کن</span></div>
-<div class="library-search"><input id="library-book-search" type="search" placeholder="نام کتاب یا نویسنده را جست‌وجو کن…" data-i18n-placeholder="libraryBookSearch"><button id="library-book-submit" type="button" data-i18n="librarySearch">جست‌وجو</button></div><p class="library-note">جست‌وجو در Open Library. مطالعه کامل فقط برای نسخه‌هایی ممکن است که دسترسی دیجیتال مجاز دارند؛ همه کتاب‌ها رایگان نیستند.</p><div class="library-grid" id="library-book-results"><div class="cinema-empty">برای دیدن کتاب‌ها یک عنوان یا نام نویسنده جست‌وجو کن.</div></div></section>
+<div class="library-search"><input id="library-book-search" type="search" placeholder="نام کتاب یا نویسنده را جست‌وجو کن…" data-i18n-placeholder="libraryBookSearch"><button id="library-book-submit" type="button" data-i18n="librarySearch">جست‌وجو</button></div><p class="library-note">اولویت نمایش با کتاب‌های فارسی است؛ سپس آثار غیرفارسی که می‌توان برایشان ترجمه یا خلاصه فارسی تهیه کرد. مطالعه یا ترجمه کامل فقط در چارچوب دسترسی و حقوق نشر مجاز انجام می‌شود؛ همه کتاب‌ها رایگان نیستند.</p><div class="library-grid" id="library-book-results"><div class="cinema-empty">برای دیدن کتاب‌ها یک عنوان یا نام نویسنده جست‌وجو کن.</div></div></section>
 <section id="library-games-panel" hidden>
 <div class="library-panel-heading"><h3>🎮 داستان بازی‌ها</h3><p>روایت داستانی بازی‌های ویدیویی؛ کاملاً جدا از فهرست کتاب‌ها</p></div>
 <div class="library-search"><input id="library-game-search" type="search" placeholder="نام بازی را جست‌وجو کن…" data-i18n-placeholder="libraryGameSearch"></div>
@@ -413,15 +413,22 @@ const list=radarGameStories.filter(g=>(g.title+" "+g.genre).toLowerCase().includ
 root.innerHTML=list.length?list.map(g=>'<article class="library-card"><small>'+esc(g.genre)+'</small><h3>'+esc(g.title)+'</h3><p class="library-story">'+esc(g.story)+'</p><a href="https://www.google.com/search?q='+encodeURIComponent(g.title+" official game story")+'" target="_blank" rel="noopener noreferrer">اطلاعات و منابع بیشتر ↗</a></article>').join(""):'<div class="cinema-empty">بازی در فهرست اولیه نیست؛ عنوان دیگری جست‌وجو کن.</div>';
 }
 const libraryCategories={
-trending:{label:"محبوب و پرطرفدار",url:"https://openlibrary.org/trending/weekly.json?limit=12"},
-fiction:{label:"رمان و داستان",url:"https://openlibrary.org/subjects/fiction.json?limit=12"},
-science:{label:"علم و دانش",url:"https://openlibrary.org/subjects/science.json?limit=12"},
-history:{label:"تاریخ",url:"https://openlibrary.org/subjects/history.json?limit=12"},
-psychology:{label:"روان‌شناسی",url:"https://openlibrary.org/subjects/psychology.json?limit=12"},
-philosophy:{label:"فلسفه",url:"https://openlibrary.org/subjects/philosophy.json?limit=12"},
-fantasy:{label:"فانتزی و ماجراجویی",url:"https://openlibrary.org/subjects/fantasy.json?limit=12"}
+trending:{label:"محبوب و پرطرفدار",subject:""},
+fiction:{label:"رمان و داستان",subject:"fiction"},
+science:{label:"علم و دانش",subject:"science"},
+history:{label:"تاریخ",subject:"history"},
+psychology:{label:"روان‌شناسی",subject:"psychology"},
+philosophy:{label:"فلسفه",subject:"philosophy"},
+fantasy:{label:"فانتزی و ماجراجویی",subject:"fantasy"}
 };
 let activeBookCategory="trending";
+const bookLanguageLabel=b=>{const langs=Array.isArray(b.language)?b.language:[];return langs.some(x=>(typeof x==="string"?x:x.key||"").toLowerCase().includes("/per"))?"فارسی":"غیرفارسی · قابل بررسی برای ترجمه فارسی"};
+async function fetchPersianBookResults(query,limit=12){
+const response=await fetch("https://openlibrary.org/search.json?q="+encodeURIComponent(query)+"&language=per&limit="+limit,{headers:{Accept:"application/json"}});
+if(!response.ok)throw Error("Open Library search "+response.status);
+const data=await response.json();return Array.isArray(data.docs)?data.docs:[];
+}
+
 function renderFeaturedBookList(works){
 const root=$("library-featured-books");if(!root)return;
 if(!works.length){root.innerHTML='<div class="cinema-empty">برای این مجموعه فعلاً کتابی پیدا نشد.</div>';return;}
@@ -431,11 +438,26 @@ const authorNames=Array.isArray(w.authors)?w.authors.map(a=>typeof a==="string"?
 const year=w.first_publish_year||"";
 const cover=(w.cover_id||w.cover_i)?"https://covers.openlibrary.org/b/id/"+Number(w.cover_id||w.cover_i)+"-M.jpg":"";
 const key=String(w.key||"");
-return '<article class="library-card library-featured-card">'+(cover?'<img class="book-cover" src="'+esc(cover)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="book-cover-fallback">▤</div>')+'<small>'+esc(String(year))+'</small><h3>'+title+'</h3><p>'+author+'</p><a class="library-read" href="'+esc("https://openlibrary.org"+key)+'" target="_blank" rel="noopener noreferrer">مشاهده کتاب / مطالعه ↗</a></article>';
+return '<article class="library-card library-featured-card">'+(cover?'<img class="book-cover" src="'+esc(cover)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="book-cover-fallback">▤</div>')+'<small>'+esc(String(year))+' · '+esc(bookLanguageLabel(w))+'</small><h3>'+title+'</h3><p>'+author+'</p><a class="library-read" href="'+esc("https://openlibrary.org"+key)+'" target="_blank" rel="noopener noreferrer">مشاهده کتاب / مطالعه ↗</a></article>';
 }).join("");
 }
 async function loadBookCategory(category){
 activeBookCategory=category;
+document.querySelectorAll("[data-book-category]").forEach(b=>b.classList.toggle("active",b.dataset.bookCategory===category));
+const root=$("library-featured-books");if(!root)return;
+root.innerHTML='<div class="cinema-empty">در حال دریافت مجموعه فارسی «'+esc(libraryCategories[category].label)+'»…</div>';
+try{
+const subject=libraryCategories[category].subject;
+let works=await fetchPersianBookResults(subject?"subject:"+subject:"*",12);
+if(!works.length){
+const fallbackUrl=category==="trending"?"https://openlibrary.org/trending/weekly.json?limit=24":"https://openlibrary.org/subjects/"+subject+".json?limit=24";
+const response=await fetch(fallbackUrl,{headers:{Accept:"application/json"}});
+if(!response.ok)throw Error("Open Library response "+response.status);
+const data=await response.json();works=Array.isArray(data.works)?data.works:[];
+}
+renderFeaturedBookList(works);
+}catch(e){root.innerHTML='<div class="cinema-empty">دریافت این مجموعه موقتاً ممکن نشد. دوباره روی دسته بزن یا از جست‌وجو استفاده کن.</div>';}
+}
 document.querySelectorAll("[data-book-category]").forEach(b=>b.classList.toggle("active",b.dataset.bookCategory===category));
 const root=$("library-featured-books");if(!root)return;
 root.innerHTML='<div class="cinema-empty">در حال دریافت مجموعه «'+esc(libraryCategories[category].label)+'»…</div>';
@@ -451,9 +473,9 @@ document.querySelectorAll("[data-book-category]").forEach(b=>b.addEventListener(
 loadBookCategory("trending");
 async function searchRadarBooks(){
 const input=$("library-book-search"),root=$("library-book-results");const q=input.value.trim();if(!q){root.innerHTML='<div class="cinema-empty">نام کتاب یا نویسنده را وارد کن.</div>';return;}
-root.innerHTML='<div class="cinema-empty">در حال جست‌وجو…</div>';
-try{const response=await fetch("https://openlibrary.org/search.json?q="+encodeURIComponent(q)+"&limit=24");if(!response.ok)throw Error("Open Library");const data=await response.json();const docs=Array.isArray(data.docs)?data.docs:[];
-root.innerHTML=docs.length?docs.map(b=>{const title=esc(b.title||"بدون عنوان"),author=esc((b.author_name||["نویسنده نامشخص"]).slice(0,2).join("، ")),year=b.first_publish_year||"سال نامشخص",key=String(b.key||"");const canRead=!!(b.ebook_access&&b.ebook_access!=="no_ebook");return '<article class="library-card"><small>'+esc(year)+' · '+(canRead?"دسترسی دیجیتال ممکن است موجود باشد":"اطلاعات کتاب")+'</small><h3>'+title+'</h3><p>'+author+'</p><a href="'+esc("https://openlibrary.org"+key)+'" target="_blank" rel="noopener noreferrer">'+(canRead?"بررسی مطالعه یا امانت":"مشاهده اطلاعات کتاب")+' ↗</a></article>';}).join(""):'<div class="cinema-empty">کتابی پیدا نشد.</div>';
+root.innerHTML='<div class="cinema-empty">ابتدا آثار فارسی را جست‌وجو می‌کنم…</div>';
+try{let docs=await fetchPersianBookResults(q,24);if(docs.length<24){const response=await fetch("https://openlibrary.org/search.json?q="+encodeURIComponent(q)+"&limit=48");if(!response.ok)throw Error("Open Library");const data=await response.json();const more=Array.isArray(data.docs)?data.docs:[];const seen=new Set(docs.map(x=>x.key));docs=docs.concat(more.filter(x=>!seen.has(x.key))).slice(0,36);}
+root.innerHTML=docs.length?docs.map(b=>{const title=esc(b.title||"بدون عنوان"),author=esc((b.author_name||["نویسنده نامشخص"]).slice(0,2).join("، ")),year=b.first_publish_year||"سال نامشخص",key=String(b.key||"");const canRead=!!(b.ebook_access&&b.ebook_access!=="no_ebook");return '<article class="library-card"><small>'+esc(year)+' · '+esc(bookLanguageLabel(b))+' · '+(canRead?"دسترسی دیجیتال ممکن است موجود باشد":"اطلاعات کتاب")+'</small><h3>'+title+'</h3><p>'+author+'</p><a href="'+esc("https://openlibrary.org"+key)+'" target="_blank" rel="noopener noreferrer">'+(canRead?"بررسی مطالعه یا امانت":"مشاهده اطلاعات کتاب")+' ↗</a></article>';}).join(""):'<div class="cinema-empty">کتابی پیدا نشد.</div>';
 }catch(e){root.innerHTML='<div class="cinema-empty">اتصال به فهرست کتاب‌ها برقرار نشد؛ بعداً دوباره تلاش کن.</div>';}
 }
 document.querySelectorAll("[data-library-tab]").forEach(b=>b.addEventListener("click",()=>{const books=b.dataset.libraryTab==="books";document.querySelectorAll("[data-library-tab]").forEach(x=>x.classList.toggle("active",x===b));$("library-books-panel").hidden=!books;$("library-games-panel").hidden=books;}));
