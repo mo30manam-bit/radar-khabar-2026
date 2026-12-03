@@ -11,6 +11,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.ContentValues
+import android.provider.MediaStore
 import android.net.Uri
 import android.os.Environment
 import android.widget.Button
@@ -182,6 +184,34 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun checkForUpdate() {
             runOnUiThread { checkForAppUpdate() }
+        }
+
+        @JavascriptInterface
+        fun downloadTextFile(filename: String, content: String) {
+            try {
+                val safeName = filename.replace("/", "_").replace("\\", "_").ifBlank { "radar-khabar.txt" }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, safeName)
+                        put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Radar Khabar")
+                    }
+                    val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        ?: throw IllegalStateException("Cannot create download file")
+                    contentResolver.openOutputStream(uri)?.use { output ->
+                        output.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))
+                        output.write(content.toByteArray(Charsets.UTF_8))
+                    } ?: throw IllegalStateException("Cannot write download file")
+                    runOnUiThread { Toast.makeText(this@MainActivity, "خبر در پوشه Downloads/Radar Khabar ذخیره شد.", Toast.LENGTH_LONG).show() }
+                } else {
+                    val directory = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+                    val file = java.io.File(directory, safeName)
+                    file.writeText(content, Charsets.UTF_8)
+                    runOnUiThread { Toast.makeText(this@MainActivity, "خبر ذخیره شد: " + file.absolutePath, Toast.LENGTH_LONG).show() }
+                }
+            } catch (error: Exception) {
+                runOnUiThread { Toast.makeText(this@MainActivity, "ذخیره خبر ناموفق بود؛ دوباره تلاش کن.", Toast.LENGTH_LONG).show() }
+            }
         }
     }
 
