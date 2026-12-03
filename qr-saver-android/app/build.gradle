@@ -20,8 +20,8 @@ android {
         applicationId 'ir.chosenone.qrsaver'
         minSdk 23
         targetSdk 35
-        versionCode 20
-        versionName '2.9'
+        versionCode 21
+        versionName '2.10'
     }
 }
 dependencies {
@@ -30,4 +30,4 @@ dependencies {
     // Required by ZXing's CaptureManager for runtime camera permissions.
     implementation 'androidx.core:core:1.15.0'
 }
-// Build trigger for the complete QC Man 2.8 source on qr-saver-android.
+// QC Man 2.10 - Secure Archive launcher icon.
