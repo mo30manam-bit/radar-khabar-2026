@@ -92,25 +92,25 @@ public class MainActivity extends Activity {
         catch(Exception e){toast("QR در تصویر پیدا نشد؛ تصویر واضح‌تر یا برش نزدیک‌تر را امتحان کن");}
     }
     Result decodeQrFromImage(Bitmap source){
-        Result r=tryCandidate(source);if(r!=null)return r;
         int w=source.getWidth(),h=source.getHeight();
+        Result r=tryCandidate(source,false);if(r!=null)return r;
         if(w<120||h<120)return null;
         // Center crop plus overlapping 3x3 windows; process one at a time to limit memory use.
         int cw=Math.max(100,(int)(w*.78f)),ch=Math.max(100,(int)(h*.78f));
-        r=tryCandidate(Bitmap.createBitmap(source,(w-cw)/2,(h-ch)/2,cw,ch));if(r!=null)return r;
+        r=tryCandidate(Bitmap.createBitmap(source,(w-cw)/2,(h-ch)/2,cw,ch),true);if(r!=null)return r;
         int tw=Math.max(100,(int)(w*.56f)),th=Math.max(100,(int)(h*.56f));
         float[] pos={0f,.22f,.44f};
         for(float py:pos)for(float px:pos){
             int x=Math.min(w-tw,Math.max(0,(int)(px*w))),y=Math.min(h-th,Math.max(0,(int)(py*h)));
-            r=tryCandidate(Bitmap.createBitmap(source,x,y,tw,th));if(r!=null)return r;
+            r=tryCandidate(Bitmap.createBitmap(source,x,y,tw,th),true);if(r!=null)return r;
         }
         // Extra edge/corner crops catch QR codes placed close to photo borders.
         int qw=Math.max(100,w/2),qh=Math.max(100,h/2);
         int[][] points={{0,0},{w-qw,0},{0,h-qh},{w-qw,h-qh}};
-        for(int[] p:points){r=tryCandidate(Bitmap.createBitmap(source,p[0],p[1],qw,qh));if(r!=null)return r;}
+        for(int[] p:points){r=tryCandidate(Bitmap.createBitmap(source,p[0],p[1],qw,qh),true);if(r!=null)return r;}
         return null;
     }
-    Result tryCandidate(Bitmap candidate){
+    Result tryCandidate(Bitmap candidate,boolean owned){
         try{
             for(int rot=0;rot<4;rot++){
                 Bitmap oriented=candidate;
@@ -122,9 +122,9 @@ public class MainActivity extends Activity {
                     r=tryDecodeBitmap(up,false);if(r==null)r=tryDecodeBitmap(up,true);if(up!=oriented)up.recycle();
                 }
                 if(oriented!=candidate)oriented.recycle();
-                if(r!=null){if(candidate!=null&&!candidate.isRecycled())candidate.recycle();return r;}
+                if(r!=null){if(owned&&candidate!=null&&!candidate.isRecycled())candidate.recycle();return r;}
             }
-        }finally{if(candidate!=null&&!candidate.isRecycled())candidate.recycle();}
+        }finally{if(owned&&candidate!=null&&!candidate.isRecycled())candidate.recycle();}
         return null;
     }
     Result tryDecodeBitmap(Bitmap bitmap,boolean enhance){
