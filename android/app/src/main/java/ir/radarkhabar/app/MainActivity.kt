@@ -29,6 +29,14 @@ import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import android.widget.EditText
+import android.text.InputType
+import android.util.Base64
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import android.graphics.Color
 import android.view.View
 import androidx.core.view.ViewCompat
@@ -48,6 +56,17 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 class MainActivity : AppCompatActivity() {
+    private val securityPrefs by lazy { getSharedPreferences("radar_security", Context.MODE_PRIVATE) }
+    private var securityLockVisible = false
+    private var lastActivityAt = 0L
+    private val securityHandler = Handler(Looper.getMainLooper())
+    private val idleLockCheck = object : Runnable {
+        override fun run() {
+            if (securityPrefs.getBoolean("enabled", false) && lastActivityAt > 0L &&
+                SystemClock.elapsedRealtime() - lastActivityAt >= 15 * 60 * 1000L) showSecurityLock()
+            else securityHandler.postDelayed(this, 30_000L)
+        }
+    }
     private lateinit var webView: WebView
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private var lastBackPressedAt = 0L
@@ -149,6 +168,9 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl(if (target?.startsWith(BuildConfig.SITE_URL) == true) target else BuildConfig.SITE_URL)
 
         askNotificationPermission()
+        lastActivityAt = SystemClock.elapsedRealtime()
+        securityHandler.postDelayed(idleLockCheck, 30_000L)
+        if (securityPrefs.getBoolean("enabled", false)) webView.post { showSecurityLock() }
         // Silently check for a newer APK on every app launch; Android still asks the user to install it.
         checkForAppUpdate(showUpToDate = false)
         updateEnforcementHandler.postDelayed(updateEnforcementCheck, 5 * 60 * 1000L)
@@ -177,7 +199,32 @@ class MainActivity : AppCompatActivity() {
     }
 
 
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.action == android.view.MotionEvent.ACTION_DOWN && !securityLockVisible) lastActivityAt = SystemClock.elapsedRealtime()
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun onPause() {
+        if (securityPrefs.getBoolean("enabled", false)) securityPrefs.edit().putBoolean("lock_on_resume", true).apply()
+        super.onPause()
+    }
+
     inner class AppUpdateBridge {
+        @JavascriptInterface fun securityStatus(): String =
+            JSONObject().put("enabled", securityPrefs.getBoolean("enabled", false))
+                .put("biometric", securityPrefs.getBoolean("biometric", false))
+                .put("biometricAvailable", biometricAvailable()).toString()
+        @JavascriptInterface fun enableSecurity() { runOnUiThread { promptNewPassword() } }
+        @JavascriptInterface fun disableSecurity() { runOnUiThread { verifyPasswordDialog("برای خاموش کردن امنیت، رمز فعلی را وارد کن.") {
+            securityPrefs.edit().putBoolean("enabled", false).putBoolean("biometric", false).putBoolean("lock_on_resume", false).apply()
+            Toast.makeText(this@MainActivity, "امنیت غیرفعال شد.", Toast.LENGTH_SHORT).show()
+        } } }
+        @JavascriptInterface fun changeSecurityPassword() { runOnUiThread { verifyPasswordDialog("رمز فعلی را وارد کن.") { promptNewPassword() } } }
+        @JavascriptInterface fun setBiometricEnabled(enabled: Boolean) { runOnUiThread {
+            if (enabled && !biometricAvailable()) Toast.makeText(this@MainActivity, "زیست‌سنجی در این گوشی در دسترس نیست.", Toast.LENGTH_LONG).show()
+            else securityPrefs.edit().putBoolean("biometric", enabled).apply()
+        } }
+
         @JavascriptInterface
         fun checkForUpdate() {
             runOnUiThread { checkForAppUpdate() }
@@ -454,6 +501,80 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun biometricAvailable(): Boolean =
+        BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
+
+    private fun hashPassword(password: String, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(password.toCharArray(), salt, 120000, 256)
+        return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+    }
+
+    private fun verifyPassword(password: String): Boolean = try {
+        val salt = Base64.decode(securityPrefs.getString("salt", "") ?: "", Base64.NO_WRAP)
+        val saved = Base64.decode(securityPrefs.getString("hash", "") ?: "", Base64.NO_WRAP)
+        java.security.MessageDigest.isEqual(saved, hashPassword(password, salt))
+    } catch (_: Exception) { false }
+
+    private fun promptNewPassword() {
+        val one = EditText(this).apply { hint = "رمز جدید (حداقل ۶ نویسه)"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val two = EditText(this).apply { hint = "تکرار رمز"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val box = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(48, 8, 48, 0); addView(one); addView(two) }
+        val dialog = AlertDialog.Builder(this).setTitle("تنظیم رمز رادار").setView(box).setNegativeButton("انصراف", null).setPositiveButton("ذخیره", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (one.text.length < 6 || one.text.toString() != two.text.toString()) Toast.makeText(this, "رمزها یکسان نیستند یا کمتر از ۶ نویسه‌اند.", Toast.LENGTH_SHORT).show()
+                else {
+                    val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+                    val hash = hashPassword(one.text.toString(), salt)
+                    securityPrefs.edit().putString("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+                        .putString("hash", Base64.encodeToString(hash, Base64.NO_WRAP))
+                        .putBoolean("enabled", true).putBoolean("lock_on_resume", false).apply()
+                    lastActivityAt = SystemClock.elapsedRealtime()
+                    Toast.makeText(this, "قفل امنیتی فعال شد.", Toast.LENGTH_SHORT).show()
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun verifyPasswordDialog(message: String, success: () -> Unit) {
+        val field = EditText(this).apply { hint = "رمز فعلی"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        AlertDialog.Builder(this).setTitle("تأیید هویت").setMessage(message).setView(field)
+            .setNegativeButton("انصراف", null).setPositiveButton("تأیید") { _, _ ->
+                if (verifyPassword(field.text.toString())) success()
+                else Toast.makeText(this, "رمز اشتباه است.", Toast.LENGTH_SHORT).show()
+            }.show()
+    }
+
+    private fun showSecurityLock() {
+        if (securityLockVisible || !securityPrefs.getBoolean("enabled", false) || isFinishing) return
+        securityLockVisible = true
+        val field = EditText(this).apply { hint = "رمز برنامه"; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val dialog = AlertDialog.Builder(this).setTitle("قفل امنیتی رادار")
+            .setMessage("رمز برنامه را وارد کن یا از زیست‌سنجی استفاده کن.")
+            .setView(field).setCancelable(false).setPositiveButton("باز کردن", null)
+            .apply { if (securityPrefs.getBoolean("biometric", false) && biometricAvailable()) setNeutralButton("اثر انگشت / چهره", null) }.create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (verifyPassword(field.text.toString())) {
+                    securityLockVisible = false; lastActivityAt = SystemClock.elapsedRealtime(); dialog.dismiss()
+                } else Toast.makeText(this, "رمز صحیح نیست.", Toast.LENGTH_SHORT).show()
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
+                val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        securityLockVisible = false; lastActivityAt = SystemClock.elapsedRealtime(); dialog.dismiss()
+                    }
+                })
+                val info = BiometricPrompt.PromptInfo.Builder().setTitle("باز کردن قفل رادار")
+                    .setSubtitle("روش زیست‌سنجی ثبت‌شده در گوشی").setNegativeButtonText("استفاده از رمز برنامه").build()
+                prompt.authenticate(info)
+            }
+        }
+        dialog.show()
+    }
+
     private fun askNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -463,6 +584,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         updateEnforcementHandler.removeCallbacks(updateEnforcementCheck)
+        securityHandler.removeCallbacks(idleLockCheck)
         if (downloadReceiverRegistered) unregisterReceiver(updateDownloadReceiver)
         super.onDestroy()
     }
