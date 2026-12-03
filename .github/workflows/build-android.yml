@@ -1,18 +1,10 @@
 name: Build and publish Radar Khabar Android APK
 
 on:
+  schedule:
+    # 23:59 Iran Standard Time (UTC+03:30) = 20:29 UTC
+    - cron: "29 20 * * *"
   workflow_dispatch:
-  push:
-    paths:
-      - "index.html"
-      - "assets/**"
-      - "css/**"
-      - "js/**"
-      - "styles/**"
-      - "manifest.webmanifest"
-      - "service-worker.js"
-      - "android/**"
-      - ".github/workflows/build-android.yml"
 
 permissions:
   contents: write
