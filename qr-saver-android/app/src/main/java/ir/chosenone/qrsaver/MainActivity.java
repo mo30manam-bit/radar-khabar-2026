@@ -1010,11 +1010,12 @@ public class MainActivity extends Activity {
             Cursor sourceItems=d.rawQuery("SELECT name FROM bank_templates_v2 WHERE folder=? ORDER BY id",new String[]{source});
             Cursor sourceRecords=d.rawQuery("SELECT COUNT(*) FROM qr WHERE folder=?",new String[]{source});
             sourceRecords.moveToFirst();int recordCount=sourceRecords.getInt(0);sourceRecords.close();
-            if(!sourceItems.moveToFirst()&&recordCount==0){sourceItems.close();return 0;}
+            boolean hasTemplates=sourceItems.moveToFirst();
+            if(!hasTemplates&&recordCount==0){sourceItems.close();return 0;}
             int copied=0;d.beginTransaction();
             try{
                 addFolderPath(destination);
-                if(!sourceItems.isAfterLast())do{ContentValues item=new ContentValues();item.put("name",sourceItems.getString(0));item.put("folder",destination);if(d.insertWithOnConflict("bank_templates_v2",null,item,SQLiteDatabase.CONFLICT_IGNORE)!=-1)copied++;}while(sourceItems.moveToNext());
+                if(hasTemplates)do{ContentValues item=new ContentValues();item.put("name",sourceItems.getString(0));item.put("folder",destination);if(d.insertWithOnConflict("bank_templates_v2",null,item,SQLiteDatabase.CONFLICT_IGNORE)!=-1)copied++;}while(sourceItems.moveToNext());
                 sourceItems.close();
                 d.execSQL("INSERT INTO qr(name,value,folder,description,marked,format) SELECT name,value,?,description,marked,format FROM qr WHERE folder=?",new Object[]{destination,source});
                 copied+=recordCount;
