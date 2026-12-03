@@ -83,7 +83,7 @@ html[data-theme="dark"] .weather-toolbar,html[data-theme="dark"] .weather-card,h
 .contact-float .bubble-icon{width:30px;height:30px;border-radius:50%;background:#ffffff24;display:grid;place-items:center;font-size:18px}
 .mobile-dock{display:none}.save-story{border:1px solid var(--line);background:#f5f3ee;color:var(--ink);border-radius:7px;padding:5px 9px;font:inherit;font-size:10px;cursor:pointer}.save-story.saved{background:#fff0ef;color:var(--red);border-color:#e7b6b8}
 .news-card .card-bottom{gap:7px;flex-wrap:wrap}.news-card .card-bottom>span{margin-left:auto}
-@media(max-width:700px){body{padding-bottom:72px}.contact-float{right:14px;bottom:84px;padding:10px 13px}.mobile-dock{position:fixed;z-index:70;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #10182012}.mobile-dock button{border:0;background:transparent;color:#65717a;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;font:inherit;font-size:10px}.mobile-dock button strong{font-size:18px;line-height:1}.mobile-dock button:active,.mobile-dock button.active{color:var(--red);font-weight:900}}
+@media(max-width:700px){body{padding-bottom:72px}.contact-float{right:14px;bottom:84px;padding:10px 13px}.mobile-dock{position:fixed;z-index:70;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding:7px 8px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px #10182012}.mobile-dock button{border:0;background:transparent;color:#65717a;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;font:inherit;font-size:10px}.mobile-dock button strong{font-size:18px;line-height:1}.mobile-dock button:active,.mobile-dock button.active{color:var(--red);font-weight:900}}
 html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}html[data-theme="dark"] .save-story{background:#263743;color:#e7edf1;border-color:#40515c}html[data-theme="dark"] .save-story.saved{background:#492b30;color:#ffb6bb}
 </style>
 </head>
@@ -178,6 +178,7 @@ html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}htm
 <button type="button" data-mobile-view="all"><strong>▤</strong>آرشیو</button>
 <button type="button" data-mobile-view="saved"><strong>♡</strong>نشان‌شده‌ها</button>
 <button type="button" data-mobile-view="ai-chat"><strong>✦</strong>دستیار</button>
+<button type="button" data-app-update><strong>↻</strong>به‌روزرسانی</button>
 </nav>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -380,6 +381,7 @@ $("fb-register").addEventListener("click",fbRegister);$("fb-login").addEventList
 
 document.getElementById("contact-float")?.addEventListener("click",()=>showView("contact"));
 document.querySelectorAll("[data-mobile-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.mobileView)));
+document.querySelector("[data-app-update]")?.addEventListener("click",()=>{if(window.RadarAndroid&&typeof window.RadarAndroid.checkForUpdate==="function"){window.RadarAndroid.checkForUpdate()}else{alert("بررسی نسخهٔ اپ از داخل نسخهٔ نصب‌شده پس از دریافت به‌روزرسانی اپ فعال می‌شود.")}});
 load();
 loadMemorial();
 loadMarket();
