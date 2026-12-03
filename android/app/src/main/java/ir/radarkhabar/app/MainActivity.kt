@@ -657,7 +657,7 @@ class MainActivity : AppCompatActivity() {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
                 val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        securityLockVisible = false; lastActivityAt = SystemClock.elapsedRealtime(); dialog.dismiss()
+                        securityLockVisible = false; setSecurityBackgroundBlur(false); lastActivityAt = SystemClock.elapsedRealtime(); dialog.dismiss()
                     }
                 })
                 val info = BiometricPrompt.PromptInfo.Builder().setTitle("باز کردن قفل رادار")
