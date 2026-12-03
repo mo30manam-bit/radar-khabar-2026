@@ -871,7 +871,14 @@ $("weather-search").addEventListener("input",filterWeather);
  document.getElementById("security-enable").addEventListener("click",()=>bridge&&bridge.enableSecurity?bridge.enableSecurity():alert("فقط در اپ اندرویدی قابل استفاده است."));
  document.getElementById("security-disable").addEventListener("click",()=>bridge&&bridge.disableSecurity&&bridge.disableSecurity());
  document.getElementById("security-change-password").addEventListener("click",()=>bridge&&bridge.changeSecurityPassword&&bridge.changeSecurityPassword());
- bio.addEventListener("change",()=>{if(bridge&&bridge.setBiometricEnabled)bridge.setBiometricEnabled(bio.checked);refresh()});
+ bio.addEventListener("change",()=>{
+  if(!bridge||!bridge.setBiometricEnabled){refresh();return}
+  try{
+   const result=bridge.setBiometricEnabled(bio.checked);
+   if(result!=="ok") refresh();
+   else {bio.checked=true;status.textContent="قفل برنامه و ورود زیست‌سنجی فعال است."}
+  }catch(e){refresh();status.textContent="فعال‌سازی زیست‌سنجی ناموفق بود."}
+ });
  refresh();
 })();
 </script>
