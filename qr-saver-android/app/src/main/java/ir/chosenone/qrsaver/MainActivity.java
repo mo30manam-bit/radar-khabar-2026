@@ -84,8 +84,7 @@ public class MainActivity extends Activity {
         hero.setBackground(heroBg);
         TextView eyebrow=label("اسکن سریع و مدیریت آسان",12,0xff8fe9e0);
         hero.addView(eyebrow);
-        TextView heroTitle=label("همه کدها،
-یک‌جا و همیشه در دسترس",23,Color.WHITE);
+        TextView heroTitle=label("همه کدها،\nیک‌جا و همیشه در دسترس",23,Color.WHITE);
         heroTitle.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
         LinearLayout.LayoutParams htp=new LinearLayout.LayoutParams(-1,-2);htp.topMargin=8;hero.addView(heroTitle,htp);
         TextView heroSub=label("ذخیره، دسته‌بندی و بازیابی QRها فقط روی گوشی شما",12,0xffc4d9e8);
