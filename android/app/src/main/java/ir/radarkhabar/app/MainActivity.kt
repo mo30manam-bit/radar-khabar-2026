@@ -217,7 +217,7 @@ class MainActivity : AppCompatActivity() {
         Thread {
             var connection: HttpURLConnection? = null
             try {
-                connection = (URL("https://radar-khabar-ai.mo30manam.workers.dev/site/app-version.json").openConnection() as HttpURLConnection).apply {
+                connection = (URL("https://mo30manam-bit.github.io/radar-khabar-2026/app-version.json").openConnection() as HttpURLConnection).apply {
                     connectTimeout = 12000
                     readTimeout = 12000
                     requestMethod = "GET"
