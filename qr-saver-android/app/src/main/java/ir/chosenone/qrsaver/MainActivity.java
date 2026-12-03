@@ -29,7 +29,7 @@ import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 public class MainActivity extends Activity {
-    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription=""; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1;
+    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription=""; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver;
     final int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2;
     static final int CAMERA_REQ=77;
 
@@ -136,6 +136,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams toolp=new LinearLayout.LayoutParams(-1,-2);toolp.topMargin=10;page.addView(tools,toolp);
         TextView toolsTitle=label("ابزارهای آرشیو",13,ink);toolsTitle.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
         tools.addView(toolsTitle,new LinearLayout.LayoutParams(0,-2,1));
+        Button update=small("به‌روزرسانی");update.setTextColor(0xff8fe9e0);tools.addView(update);update.setOnClickListener(v->checkForUpdates());
         Button journal=small("ژورنال");journal.setTextColor(0xffffd27a);tools.addView(journal);journal.setOnClickListener(v->showJournal(-1));
         Button templates=small("قالب‌ها");
         templates.setTextColor(cyan);tools.addView(templates);templates.setOnClickListener(v->showTemplates());
@@ -371,7 +372,60 @@ public class MainActivity extends Activity {
     Bitmap createCodeBitmap(String value,String format){
         Bitmap bitmap=null;try{BarcodeFormat bf=BarcodeFormat.valueOf(format==null?"QR_CODE":format);int width=320,height=(bf==BarcodeFormat.QR_CODE||bf==BarcodeFormat.DATA_MATRIX||bf==BarcodeFormat.AZTEC)?320:150;Map<EncodeHintType,Object> hints=new EnumMap<>(EncodeHintType.class);hints.put(EncodeHintType.CHARACTER_SET,"UTF-8");hints.put(EncodeHintType.MARGIN,2);if(bf==BarcodeFormat.QR_CODE)hints.put(EncodeHintType.ERROR_CORRECTION,ErrorCorrectionLevel.M);BitMatrix matrix=new MultiFormatWriter().encode(value,bf,width,height,hints);int[] px=new int[width*height];for(int y=0;y<height;y++)for(int x=0;x<width;x++)px[y*width+x]=matrix.get(x,y)?Color.BLACK:Color.WHITE;bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);bitmap.setPixels(px,0,width,0,0,width,height);return bitmap;}catch(Exception e){return null;}
     }
-    void showProfile(){LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setGravity(Gravity.CENTER);box.setPadding(24,22,24,20);box.setBackground(rounded(panel,24));TextView avatar=label("QC",38,blue);avatar.setGravity(Gravity.CENTER);avatar.setTypeface(null,1);avatar.setBackground(rounded(panel2,100));LinearLayout.LayoutParams av=new LinearLayout.LayoutParams(116,116);av.gravity=Gravity.CENTER;box.addView(avatar,av);TextView name=label("QC من",24,ink);name.setGravity(Gravity.CENTER);name.setTypeface(null,1);box.addView(name);TextView sub=label("پروفایل رسمی برنامه",13,muted);sub.setGravity(Gravity.CENTER);box.addView(sub);TextView stats=label("تعداد کدهای ذخیره‌شده: "+db.count()+"\nتعداد پوشه‌ها: "+db.folderCount()+"\nنسخه: 1.5\n\nحریم خصوصی: همه اطلاعات و تصاویر QR فقط روی همین گوشی نگهداری می‌شوند.\nهیچ حساب کاربری یا فضای ابری لازم نیست.",13,ink);stats.setGravity(Gravity.CENTER);stats.setPadding(0,18,0,0);box.addView(stats);new AlertDialog.Builder(this).setView(box).setPositiveButton("بستن",null).show();}
+    void showProfile(){LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setGravity(Gravity.CENTER);box.setPadding(24,22,24,20);box.setBackground(rounded(panel,24));TextView avatar=label("QC",38,blue);avatar.setGravity(Gravity.CENTER);avatar.setTypeface(null,1);avatar.setBackground(rounded(panel2,100));LinearLayout.LayoutParams av=new LinearLayout.LayoutParams(116,116);av.gravity=Gravity.CENTER;box.addView(avatar,av);TextView name=label("QC من",24,ink);name.setGravity(Gravity.CENTER);name.setTypeface(null,1);box.addView(name);TextView sub=label("پروفایل رسمی برنامه",13,muted);sub.setGravity(Gravity.CENTER);box.addView(sub);TextView stats=label("تعداد کدهای ذخیره‌شده: "+db.count()+"\nتعداد پوشه‌ها: "+db.folderCount()+"\nنسخه: "+BuildConfig.VERSION_NAME+"\n\nحریم خصوصی: همه اطلاعات و تصاویر QR فقط روی همین گوشی نگهداری می‌شوند.\nبرای دریافت نسخه جدید از دکمه به‌روزرسانی استفاده کن.",13,ink);stats.setGravity(Gravity.CENTER);stats.setPadding(0,18,0,0);box.addView(stats);new AlertDialog.Builder(this).setView(box).setPositiveButton("بستن",null).setNeutralButton("بررسی به‌روزرسانی",(d,w)->checkForUpdates()).show();}
+    void checkForUpdates(){
+        ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال بررسی نسخه جدید…");progress.setCancelable(false);progress.show();
+        new AsyncTask<Void,Void,org.json.JSONObject>(){
+            String error="";
+            protected org.json.JSONObject doInBackground(Void...v){
+                java.net.HttpURLConnection con=null;
+                try{
+                    java.net.URL url=new java.net.URL("https://api.github.com/repos/mo30manam-bit/radar-khabar-2026/releases/latest");
+                    con=(java.net.HttpURLConnection)url.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(15000);con.setReadTimeout(20000);con.setRequestProperty("Accept","application/vnd.github+json");con.setRequestProperty("User-Agent","QC-Man-Android");
+                    int code=con.getResponseCode();if(code!=200)throw new Exception("HTTP "+code);
+                    ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=con.getInputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);}
+                    return new org.json.JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));
+                }catch(Exception e){error=e.getMessage()==null?"خطای ارتباط":e.getMessage();return null;}finally{if(con!=null)con.disconnect();}
+            }
+            protected void onPostExecute(org.json.JSONObject release){
+                if(progress.isShowing())progress.dismiss();
+                if(release==null){new AlertDialog.Builder(MainActivity.this).setTitle("بررسی به‌روزرسانی ناموفق بود").setMessage("اتصال به سرور نسخه‌ها برقرار نشد. اینترنت را بررسی کن و دوباره تلاش کن.\n"+error).setPositiveButton("تلاش دوباره",(d,w)->checkForUpdates()).setNegativeButton("بستن",null).show();return;}
+                try{
+                    String tag=release.getString("tag_name"),latest=tag.startsWith("qc-man-v")?tag.substring(8):tag;
+                    String apkUrl="";org.json.JSONArray assets=release.getJSONArray("assets");
+                    for(int i=0;i<assets.length();i++){org.json.JSONObject a=assets.getJSONObject(i);if("QC-Man.apk".equals(a.optString("name"))){apkUrl=a.optString("browser_download_url");break;}}
+                    if(apkUrl.isEmpty()||!apkUrl.startsWith("https://github.com/"))throw new Exception("فایل نصب در انتشار پیدا نشد");
+                    if(compareVersions(latest,BuildConfig.VERSION_NAME)<=0){new AlertDialog.Builder(MainActivity.this).setTitle("برنامه به‌روز است").setMessage("نسخه نصب‌شده: "+BuildConfig.VERSION_NAME+"\nآخرین نسخه: "+latest).setPositiveButton("باشه",null).show();return;}
+                    final String download=apkUrl,version=latest;
+                    new AlertDialog.Builder(MainActivity.this).setTitle("نسخه جدید QC من").setMessage("نسخه فعلی: "+BuildConfig.VERSION_NAME+"\nنسخه جدید: "+version+"\n\nاطلاعات و آرشیو QRها هنگام به‌روزرسانی حفظ می‌شوند.").setNegativeButton("بعداً",null).setPositiveButton("دانلود و نصب",(d,w)->downloadUpdate(download,version)).show();
+                }catch(Exception e){new AlertDialog.Builder(MainActivity.this).setTitle("اطلاعات انتشار نامعتبر است").setMessage(e.getMessage()).setPositiveButton("باشه",null).show();}
+            }
+        }.execute();
+    }
+    int compareVersions(String a,String b){try{String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int p=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9].*$","")):0,q=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9].*$","")):0;if(p!=q)return p>q?1:-1;}return 0;}catch(Exception e){return a.compareTo(b);}}
+    void downloadUpdate(String url,String version){
+        if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
+            new AlertDialog.Builder(this).setTitle("اجازه نصب به‌روزرسانی").setMessage("برای نصب نسخه جدید، اجازه نصب برنامه از این منبع را فعال کن. بعد از برگشت، دوباره روی «به‌روزرسانی» بزن.").setNegativeButton("انصراف",null).setPositiveButton("رفتن به تنظیمات",(d,w)->{try{startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}catch(Exception e){toast("تنظیمات نصب در دسترس نیست");}}).show();return;
+        }
+        try{
+            File dir=getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);if(dir==null)throw new Exception("فضای ذخیره‌سازی در دسترس نیست");File old=new File(dir,"qc-man-update.apk");if(old.exists())old.delete();
+            DownloadManager.Request request=new DownloadManager.Request(Uri.parse(url));request.setTitle("به‌روزرسانی QC من "+version);request.setDescription("دریافت فایل نصب");request.setMimeType("application/vnd.android.package-archive");request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);request.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,"qc-man-update.apk");
+            DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);updateDownloadId=dm.enqueue(request);
+            updateReceiver=new BroadcastReceiver(){@Override public void onReceive(Context context,Intent intent){if(DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())&&intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1)==updateDownloadId){installDownloadedUpdate();}}};
+            IntentFilter filter=new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);if(Build.VERSION.SDK_INT>=33)registerReceiver(updateReceiver,filter,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(updateReceiver,filter);
+            toast("دانلود به‌روزرسانی آغاز شد");
+        }catch(Exception e){toast("شروع دانلود ناموفق بود: "+e.getMessage());}
+    }
+    void installDownloadedUpdate(){
+        try{
+            DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);DownloadManager.Query q=new DownloadManager.Query().setFilterById(updateDownloadId);Cursor c=dm.query(q);boolean ok=false;if(c!=null&&c.moveToFirst())ok=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))==DownloadManager.STATUS_SUCCESSFUL;if(c!=null)c.close();
+            if(!ok){toast("دانلود کامل نشد؛ دوباره تلاش کن");return;}
+            File apk=new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),"qc-man-update.apk");if(!apk.exists()||apk.length()<100000)throw new Exception("فایل نصب ناقص است");
+            Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".fileprovider",apk);
+            Intent install=new Intent(Intent.ACTION_VIEW);install.setDataAndType(uri,"application/vnd.android.package-archive");install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(install);
+        }catch(Exception e){toast("بازکردن نصب‌کننده ناموفق بود: "+e.getMessage());}
+    }
+    @Override protected void onDestroy(){if(updateReceiver!=null){try{unregisterReceiver(updateReceiver);}catch(Exception ignored){}}super.onDestroy();}
     void showCodeImage(long id,String value,String format){File f=qrImageFile(id);if(!f.exists())ensureCodeImage(id,value,format);ImageView image=new ImageView(this);image.setImageURI(Uri.fromFile(f));image.setAdjustViewBounds(true);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setBackgroundColor(Color.WHITE);image.setPadding(18,18,18,18);new AlertDialog.Builder(this).setTitle(formatTitle(format)+" · تصویر کامل").setView(image).setPositiveButton("بستن",null).show();}
     File qrImageFile(long id){File dir=new File(getFilesDir(),"qr-images");if(!dir.exists())dir.mkdirs();return new File(dir,"qr_"+id+".png");}
     void saveQrImage(long id,String value){saveCodeImage(id,value,"QR_CODE");}
