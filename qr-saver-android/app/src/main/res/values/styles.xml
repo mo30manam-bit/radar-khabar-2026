@@ -4,7 +4,7 @@
         <item name="zxing_viewfinder_laser">@color/qc_scan_laser</item>
         <item name="zxing_viewfinder_mask">@color/qc_scan_mask</item>
         <item name="zxing_result_view">@color/qc_scan_result</item>
-        <item name="zxing_status_view">@color/qc_scan_status</item>
+        <item name="zxing_possible_result_points">@color/qc_scan_points</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">@color/qc_scan_laser</item>
         <item name="android:navigationBarColor">#080F1B</item>
