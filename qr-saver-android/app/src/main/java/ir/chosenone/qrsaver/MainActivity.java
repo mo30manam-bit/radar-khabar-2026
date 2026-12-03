@@ -208,6 +208,8 @@ public class MainActivity extends Activity {
         toolHalf6.leftMargin=5;
         toolRow3.addView(shareArchive,toolHalf6);
         shareArchive.setOnClickListener(v->shareArchiveFile());
+        LinearLayout toolRow4=new LinearLayout(this);toolRow4.setOrientation(0);LinearLayout.LayoutParams tr4p=new LinearLayout.LayoutParams(-1,-2);tr4p.topMargin=9;tools.addView(toolRow4,tr4p);
+        Button bubble=small(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");bubble.setTextColor(cyan);bubble.setGravity(Gravity.CENTER);LinearLayout.LayoutParams bubblep=new LinearLayout.LayoutParams(-1,48);toolRow4.addView(bubble,bubblep);bubble.setOnClickListener(v->toggleBackgroundBubble());
 
         LinearLayout listHead=new LinearLayout(this);listHead.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams lhp=new LinearLayout.LayoutParams(-1,-2);lhp.topMargin=24;lhp.bottomMargin=10;page.addView(listHead,lhp);
@@ -238,16 +240,34 @@ public class MainActivity extends Activity {
         });
         setContentView(root);
         refresh();
+        if(getIntent().getBooleanExtra("quick_scan",false)){getIntent().removeExtra("quick_scan");new Handler().postDelayed(this::startScan,450);}
+    }
+    void toggleBackgroundBubble(){
+        boolean enabled=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false);
+        if(enabled){confirmChange("خاموش کردن حباب","سرویس پس‌زمینه و حباب شناور متوقف شود؟",()->{getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("bubble_enabled",false).apply();Intent stop=new Intent(this,FloatingBubbleService.class);stop.setAction(FloatingBubbleService.ACTION_STOP);startService(stop);toast("حباب شناور خاموش شد");});return;}
+        confirmChange("فعال‌سازی حالت پس‌زمینه","سرویس اعلان‌دار QC من و حباب شناور فعال شود؟ برای نمایش حباب باید مجوز نمایش روی برنامه‌های دیگر را بدهی.",()->{
+            if(Build.VERSION.SDK_INT>=23&&!Settings.canDrawOverlays(this)){Intent i=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));startActivityForResult(i,16);}
+            else startBubbleService();
+        });
+    }
+    void startBubbleService(){
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},78);}
+        getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("bubble_enabled",true).apply();
+        Intent i=new Intent(this,FloatingBubbleService.class);
+        if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
+        toast("حالت پس‌زمینه و حباب فعال شد");
     }
     void confirmChange(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(title).setMessage(message+"\n\nاین تغییر فقط پس از تأیید نهایی تو انجام می‌شود.").setNegativeButton("انصراف",(d,w)->{if(pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;}replaceId=-1;}).setPositiveButton("تأیید نهایی",(d,w)->action.run()).show();}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("quick_scan",false)){intent.removeExtra("quick_scan");new Handler().postDelayed(this::startScan,350);}}
     void startScan(){
         if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},CAMERA_REQ);return;}
         try { IntentIntegrator i=new IntentIntegrator(this);i.setCaptureActivity(QRScanActivity.class);i.setDesiredBarcodeFormats(IntentIntegrator.ALL_CODE_TYPES);i.setPrompt("QR یا بارکد را مقابل دوربین بگیرید");i.setBeepEnabled(false);i.setOrientationLocked(false);i.initiateScan(); }
         catch(Exception e){toast("اسکنر اجرا نشد: "+e.getMessage());}
     }
-    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else new AlertDialog.Builder(this).setTitle("دسترسی دوربین لازم است").setMessage("برای اسکن QR، مجوز دوربین را از تنظیمات برنامه فعال کن.").setPositiveButton("متوجه شدم",null).show();}}
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else new AlertDialog.Builder(this).setTitle("دسترسی دوربین لازم است").setMessage("برای اسکن QR، مجوز دوربین را از تنظیمات برنامه فعال کن.").setPositiveButton("متوجه شدم",null).show();}else if(requestCode==78){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("bubble_enabled",true).apply();Intent i=new Intent(this,FloatingBubbleService.class);if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);}}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==16){if(Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(this))startBubbleService();else toast("مجوز نمایش حباب داده نشد؛ حالت شناور فعال نشد");return;}
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) { String f=result.getFormatName(); acceptValue(result.getContents(),f==null?"QR_CODE":f); return; }
         if(result!=null && result.getContents()==null && pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;toast("عملیات اسکن لغو شد؛ اطلاعات ذخیره نشد");}
@@ -482,6 +502,7 @@ public class MainActivity extends Activity {
             Button exportImage=small("خروجی PNG");exportImage.setOnClickListener(v->chooseQrImageExport(id,name));actions.addView(exportImage);
             Button copy=small("کپی");copy.setOnClickListener(v->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("QR",value));toast("کپی شد");});actions.addView(copy);
             Button edit=small("ویرایش کامل");edit.setOnClickListener(v->editRecord(id,name,description,value,format));actions.addView(edit); Button rep=small("جایگزینی");rep.setOnClickListener(v->editRecord(id,name,description,value,format));actions.addView(rep); Button history=small("نسخه‌ها");history.setOnClickListener(v->showJournal(id));actions.addView(history);
+            Button descriptionEdit=small(description==null||description.trim().isEmpty()?"＋ توضیحات":"ویرایش توضیحات");descriptionEdit.setOnClickListener(v->editDescription(id,name,description,value,format));card.addView(descriptionEdit,new LinearLayout.LayoutParams(-1,42));
             Button del=small("حذف");del.setOnClickListener(v->confirmChange("تأیید نهایی حذف","این QR به‌طور کامل حذف شود؟",()->{deleteQrImage(id);db.delete(id);refresh();}));actions.addView(del);card.addView(actions);
             Button shareCodeFile=btn("اشتراک‌گذاری تصویر این کد  ↗",false);
             shareCodeFile.setGravity(Gravity.CENTER);
@@ -528,6 +549,10 @@ public class MainActivity extends Activity {
     void createSubFolder(){createFolder();}
     String parentFolder(String path){int i=path.lastIndexOf('/');return i<0?"":path.substring(0,i);}
     void renameQr(long id,String old){editRecord(id,old,"","","QR_CODE");}
+    void editDescription(long id,String name,String oldDescription,String value,String format){
+        EditText field=new EditText(this);field.setHint("توضیحات اختصاصی این فایل را بنویس…");field.setMinLines(3);field.setGravity(Gravity.TOP|Gravity.RIGHT);field.setText(oldDescription==null?"":oldDescription);
+        new AlertDialog.Builder(this).setTitle("توضیحات فایل · "+name).setView(field).setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{String desc=field.getText().toString().trim();confirmChange("تأیید ذخیره توضیحات","توضیحات این فایل ذخیره یا ویرایش شود؟",()->{db.updateRecord(id,name,desc,value,format,"EDIT");refresh();toast("توضیحات ذخیره شد");});}).show();
+    }
     void editRecord(long id,String oldName,String oldDescription,String oldValue,String oldFormat){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,4,12,4);
         EditText name=new EditText(this);name.setSingleLine(true);name.setHint("نام کد");name.setText(oldName==null?"":oldName);box.addView(name);
