@@ -140,7 +140,9 @@ async function collectShortFeeds(env){
    for(const item of checked){
     if(item.seconds===null||item.seconds>180||known.has(item.link))continue;
     const title=xmlText(item.block,"title")||"ویدیوی کوتاه";
-    items.unshift({id:crypto.randomUUID(),url:item.link,provider:item.info.provider,videoId:item.info.videoId,title:title.slice(0,180),category:"عمومی",source:feed.name,createdAt:new Date().toISOString()});known.add(item.link);
+    const source=feed.name||"منبع عمومی";
+    const category=source.includes("TED")?"آموزش":source.includes("Kurzgesagt")?"علم و فضا":source.includes("National Geographic")?"طبیعت":source.includes("IGN")?"بازی":source.includes("Olympics")?"ورزش":source.includes("Dodo")?"حیوانات":source.includes("Vox")?"فرهنگ":source.includes("Mark Rober")?"فناوری":source.includes("Tasty")?"آشپزی":source.includes("BBC")?"جهان":source.includes("Iran")?"ایران و جهان":"عمومی";
+    items.unshift({id:crypto.randomUUID(),url:item.link,provider:item.info.provider,videoId:item.info.videoId,title:title.slice(0,180),category,source,createdAt:new Date().toISOString()});known.add(item.link);
    }
   }catch(e){console.warn("Short-video feed failed:",feed.name,e?.message||e)}
  }
