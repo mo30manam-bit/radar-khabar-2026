@@ -873,11 +873,17 @@ $("weather-search").addEventListener("input",filterWeather);
  document.getElementById("security-change-password").addEventListener("click",()=>bridge&&bridge.changeSecurityPassword&&bridge.changeSecurityPassword());
  bio.addEventListener("change",()=>{
   if(!bridge||!bridge.setBiometricEnabled){refresh();return}
+  const requested=bio.checked;
   try{
-   const result=bridge.setBiometricEnabled(bio.checked);
+   const result=bridge.setBiometricEnabled(requested);
    if(result!=="ok") refresh();
-   else {bio.checked=true;status.textContent="قفل برنامه و ورود زیست‌سنجی فعال است."}
-  }catch(e){refresh();status.textContent="فعال‌سازی زیست‌سنجی ناموفق بود."}
+   else {
+    bio.checked=requested;
+    status.textContent=requested
+      ?"قفل برنامه و ورود زیست‌سنجی فعال است."
+      :"قفل برنامه فعال است؛ ورود زیست‌سنجی غیرفعال شد.";
+   }
+  }catch(e){refresh();status.textContent="تغییر وضعیت زیست‌سنجی ناموفق بود."}
  });
  refresh();
 })();
