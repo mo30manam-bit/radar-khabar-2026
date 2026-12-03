@@ -51,6 +51,10 @@ public class QRScanActivity extends com.journeyapps.barcodescanner.CaptureActivi
 
     @Override
     protected void onPause() {
+        if (scannerView != null && torchEnabled) {
+            try { scannerView.setTorchOff(); } catch (Exception ignored) {}
+            torchEnabled = false;
+        }
         if (scannerFailed) {
             super.onPause();
             return;
@@ -86,15 +90,6 @@ public class QRScanActivity extends com.journeyapps.barcodescanner.CaptureActivi
             }
         }
         return super.dispatchTouchEvent(event);
-    }
-
-    @Override
-    protected void onPause() {
-        if (scannerView != null && torchEnabled) {
-            try { scannerView.setTorchOff(); } catch (Exception ignored) {}
-            torchEnabled = false;
-        }
-        super.onPause();
     }
 
     private void showScannerError(String title, Throwable error) {
