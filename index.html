@@ -421,9 +421,9 @@ const root=$("library-featured-books");if(!root)return;
 if(!works.length){root.innerHTML='<div class="cinema-empty">برای این مجموعه فعلاً کتابی پیدا نشد.</div>';return;}
 root.innerHTML=works.map(w=>{
 const title=esc(w.title||"بدون عنوان");
-const author=esc((w.authors||[]).map(a=>a.name).filter(Boolean).slice(0,2).join("، ")||"نویسنده نامشخص");
+const authorNames=Array.isArray(w.authors)?w.authors.map(a=>typeof a==="string"?a:a.name).filter(Boolean):Array.isArray(w.author_name)?w.author_name:[];const author=esc(authorNames.slice(0,2).join("، ")||"نویسنده نامشخص");
 const year=w.first_publish_year||"";
-const cover=w.cover_id?"https://covers.openlibrary.org/b/id/"+Number(w.cover_id)+"-M.jpg":"";
+const cover=(w.cover_id||w.cover_i)?"https://covers.openlibrary.org/b/id/"+Number(w.cover_id||w.cover_i)+"-M.jpg":"";
 const key=String(w.key||"");
 return '<article class="library-card library-featured-card">'+(cover?'<img class="book-cover" src="'+esc(cover)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="book-cover-fallback">▤</div>')+'<small>'+esc(String(year))+'</small><h3>'+title+'</h3><p>'+author+'</p><a class="library-read" href="'+esc("https://openlibrary.org"+key)+'" target="_blank" rel="noopener noreferrer">مشاهده کتاب / مطالعه ↗</a></article>';
 }).join("");
