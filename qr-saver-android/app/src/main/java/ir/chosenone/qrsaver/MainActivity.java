@@ -28,7 +28,7 @@ import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 public class MainActivity extends Activity {
-    DB db; LinearLayout list; EditText search; long replaceId=-1; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder="";
+    DB db; LinearLayout list; EditText search; long replaceId=-1; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1;
     final int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2;
     static final int CAMERA_REQ=77;
 
@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode,resultCode,data);
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) { acceptValue(result.getContents()); return; }
-        if(resultCode==RESULT_OK && data!=null && data.getData()!=null) { if(requestCode==10) importImage(data.getData(),""); else if(requestCode==11) importTree(data.getData()); else if(requestCode==12) writeTemplate(data.getData()); else if(requestCode==13) readTemplate(data.getData()); }
+        if(resultCode==RESULT_OK && data!=null && data.getData()!=null) { if(requestCode==10) importImage(data.getData(),""); else if(requestCode==11) importTree(data.getData()); else if(requestCode==12) writeTemplate(data.getData()); else if(requestCode==13) readTemplate(data.getData()); else if(requestCode==14) exportQrImage(data.getData()); }
     }
     void acceptValue(String value){
         if(replaceId>=0){db.replaceValue(replaceId,value);saveQrImage(replaceId,value);replaceId=-1;refresh();toast("QR جایگزین شد؛ تصویر جدید ساخته شد");return;}
@@ -88,13 +88,17 @@ public class MainActivity extends Activity {
             BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;opts.inPreferredConfig=Bitmap.Config.ARGB_8888;
             Bitmap bitmap;try(InputStream in=getContentResolver().openInputStream(uri)){bitmap=BitmapFactory.decodeStream(in,null,opts);}
             if(bitmap==null)throw new Exception("تصویر قابل خواندن نیست");
-            Result result=decodeQrFromImage(bitmap);
+            Result[] results=decodeQrResultsFromImage(bitmap);
             bitmap.recycle();
-            if(result==null)throw new Exception("QR پیدا نشد");
+            if(results==null||results.length==0)throw new Exception("QR پیدا نشد");
             String n=displayName(uri);if(n.lastIndexOf('.')>0)n=n.substring(0,n.lastIndexOf('.'));
-            long id=db.add(n,result.getText(),folder);saveQrImage(id,result.getText());refresh();toast("QR وارد و تصویر آن ساخته شد: "+n);
+            int added=0;for(int k=0;k<results.length;k++){String itemName=results.length==1?n:n+" ("+(k+1)+")";long id=db.add(itemName,results[k].getText(),folder);saveQrImage(id,results[k].getText());added++;}refresh();toast(added+" QR وارد شد و تصویرشان ساخته شد");
         }catch(OutOfMemoryError e){System.gc();toast("حجم تصویر بیش از توان پردازش گوشی است");}
         catch(Exception e){toast("QR در تصویر پیدا نشد؛ تصویر واضح‌تر یا برش نزدیک‌تر را امتحان کن");}
+    }
+    Result[] decodeQrResultsFromImage(Bitmap source){
+        try{int w=source.getWidth(),h=source.getHeight();int[] px=new int[w*h];source.getPixels(px,0,w,0,0,w,h);RGBLuminanceSource lum=new RGBLuminanceSource(w,h,px);EnumMap<DecodeHintType,Object> hints=new EnumMap<>(DecodeHintType.class);hints.put(DecodeHintType.POSSIBLE_FORMATS,Collections.singletonList(BarcodeFormat.QR_CODE));hints.put(DecodeHintType.TRY_HARDER,Boolean.TRUE);hints.put(DecodeHintType.ALSO_INVERTED,Boolean.TRUE);MultiFormatReader reader=new MultiFormatReader();reader.setHints(hints);try{return new com.google.zxing.multi.GenericMultipleBarcodeReader(reader).decodeMultiple(new BinaryBitmap(new HybridBinarizer(lum)),hints);}catch(Exception ignored){}}catch(Exception ignored){}
+        Result one=decodeQrFromImage(source);return one==null?new Result[0]:new Result[]{one};
     }
     Result decodeQrFromImage(Bitmap source){
         int w=source.getWidth(),h=source.getHeight();
@@ -185,6 +189,7 @@ public class MainActivity extends Activity {
             Button mark=small(marked==1?"برداشتن نشان":"نشان‌دار کردن");mark.setOnClickListener(v->{db.setMarked(id,marked!=1);refresh();});actions.addView(mark);
             Button rename=small("تغییر نام");rename.setOnClickListener(v->renameQr(id,name));actions.addView(rename);
             if(!folder.isEmpty()){Button rf=small("تغییرنام پوشه");rf.setOnClickListener(v->renameFolder(folder));actions.addView(rf);}
+            Button exportImage=small("خروجی PNG");exportImage.setOnClickListener(v->chooseQrImageExport(id,name));actions.addView(exportImage);
             Button copy=small("کپی");copy.setOnClickListener(v->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("QR",value));toast("کپی شد");});actions.addView(copy);
             Button rep=small("جایگزینی");rep.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("QR جدید را اسکن کن؛ نام و پوشه قبلی حفظ می‌شوند.").setNegativeButton("انصراف",null).setPositiveButton("شروع اسکن",(d,w)->{replaceId=id;startScan();}).show());actions.addView(rep);
             Button del=small("حذف");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("این QR حذف شود؟").setNegativeButton("انصراف",null).setPositiveButton("حذف",(d,w)->{deleteQrImage(id);db.delete(id);refresh();}).show());actions.addView(del);card.addView(actions);
@@ -202,6 +207,8 @@ public class MainActivity extends Activity {
     void ensureQrImage(long id,String value){File f=qrImageFile(id);if(!f.exists()||f.length()==0)saveQrImage(id,value);}
     void ensureAllQrImages(){Cursor c=db.search("");while(c.moveToNext())ensureQrImage(c.getLong(0),c.getString(2));c.close();}
     void deleteQrImage(long id){File f=qrImageFile(id);if(f.exists())f.delete();}
+    void chooseQrImageExport(long id,String name){pendingImageId=id;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");String safe=name.replaceAll("[^\\p{L}\\p{N}._-]","_");i.putExtra(Intent.EXTRA_TITLE,(safe.isEmpty()?"QC-QR":safe)+".png");startActivityForResult(i,14);}
+    void exportQrImage(Uri destination){if(pendingImageId<0)return;File src=qrImageFile(pendingImageId);try(InputStream in=new FileInputStream(src);OutputStream out=getContentResolver().openOutputStream(destination)){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);toast("تصویر QR با فرمت PNG ذخیره شد");}catch(Exception e){toast("خروجی تصویر ذخیره نشد");}finally{pendingImageId=-1;}}
     void showTemplates(){String[] a={"ذخیره آرشیو فعلی به‌عنوان قالب پیش‌فرض","ساخت مجدد از قالب پیش‌فرض","خروجی قالب برای گوشی دیگر","وارد کردن قالب از فایل"};new AlertDialog.Builder(this).setTitle("قالب پوشه و QR").setItems(a,(d,w)->{if(w==0){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putString("default_template",db.exportJson()).apply();toast("قالب پیش‌فرض ذخیره شد");}else if(w==1){String t=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("default_template","");if(t.isEmpty()){toast("هنوز قالبی ذخیره نشده");return;}try{db.importJson(t);ensureAllQrImages();refresh();toast("ساختار قالب دوباره ساخته شد");}catch(Exception e){toast("قالب ذخیره‌شده معتبر نیست");}}else if(w==2){pendingTemplate=db.exportJson();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"qr-folder-template.json");startActivityForResult(i,12);}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,13);}}).show();}
     void writeTemplate(Uri u){try(OutputStream o=getContentResolver().openOutputStream(u)){o.write(pendingTemplate.getBytes("UTF-8"));toast("فایل قالب آماده شد");}catch(Exception e){toast("ذخیره قالب ناموفق بود");}}
     void readTemplate(Uri u){try(InputStream in=getContentResolver().openInputStream(u)){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[8192];int n;while((n=in.read(z))>0)b.write(z,0,n);db.importJson(new String(b.toByteArray(),"UTF-8"));ensureAllQrImages();refresh();toast("قالب وارد شد");}catch(Exception e){toast("فایل قالب معتبر نیست");}}
