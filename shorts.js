@@ -6,11 +6,14 @@ let adminToken="",videos=[],filteredVideos=[],visitorId="";
 try{visitorId=localStorage.getItem("radar-visitor-id")||"";if(!visitorId){visitorId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random());localStorage.setItem("radar-visitor-id",visitorId)}}catch(_){visitorId="session-"+Math.random().toString(36).slice(2)}
 const faNumber=n=>Number(n||0).toLocaleString("fa-IR");
 const BUILTIN_SHORTS=[
- {id:"iranintl-bh3cc3jog8u",url:"https://www.youtube.com/shorts/BH3CC3JoG8U",provider:"youtube",videoId:"BH3CC3JoG8U",title:"مخبر: قطعا نه تنگه هرمز باز می‌شود و نه محاصره باقی خواهد ماند",category:"ایران",source:"ایران اینترنشنال"},
- {id:"iranintl-hmwxtwrnua8",url:"https://www.youtube.com/shorts/hMwxTWRNuA8",provider:"youtube",videoId:"hMwxTWRNuA8",title:"نقش‌ونگارهای شگفت‌انگیز روی آب‌های یخ‌زده دریای اختسک روسیه",category:"جهان",source:"ایران اینترنشنال"},
- {id:"iranintl-hzouxevyxxy",url:"https://www.youtube.com/shorts/hzouxEVyxXY",provider:"youtube",videoId:"hzouxEVyxXY",title:"جاری شدن فاضلاب در خیابان‌های چابهار",category:"ایران",source:"ایران اینترنشنال"},
- {id:"iranintl-9rv6wk00cl0",url:"https://www.youtube.com/shorts/9rv6wk00Cl0",provider:"youtube",videoId:"9rv6wk00Cl0",title:"طوفان‌های شدید در آمریکا؛ لغو صدها پرواز و قطع برق",category:"جهان",source:"ایران اینترنشنال"},
- {id:"iranintl-pk1nubk6y0i",url:"https://www.youtube.com/shorts/pk1NUbK6Y0I",provider:"youtube",videoId:"pk1NUbK6Y0I",title:"سیلاب شدید خیابان‌های شهر پیورا در پرو را فرا گرفت",category:"جهان",source:"ایران اینترنشنال"}
+ {id:"bbc-thqth8a1mo",url:"https://www.youtube.com/shorts/THqTh8A1-mo",provider:"youtube",videoId:"THqTh8A1-mo",title:"شکستن بطری‌ها در فروشگاهی در لس‌آنجلس هنگام زمین‌لرزه",category:"جهان",source:"BBC News"},
+ {id:"bbc-x8obema51o",url:"https://www.youtube.com/shorts/x8_obeMa51o",provider:"youtube",videoId:"x8_obeMa51o",title:"بازگشت رژه روز شکرگزاری میسی در صدمین سال برگزاری",category:"فرهنگ",source:"BBC News"},
+ {id:"bbc-44tbmw3ciwo",url:"https://www.youtube.com/shorts/44tbmw3Ciwo",provider:"youtube",videoId:"44tbmw3Ciwo",title:"لغو فرود هواپیما در فرودگاه لس‌آنجلس هنگام زمین‌لرزه",category:"جهان",source:"BBC News"},
+ {id:"bbc-oon5wqzk44",url:"https://www.youtube.com/shorts/oOn5wq-ZK44",provider:"youtube",videoId:"oOn5wq-ZK44",title:"رد درخواست آرژانتین برای توقف حفاری نفت در جزایر فالکلند",category:"جهان",source:"BBC News"},
+ {id:"bbc-iasz6suasnc",url:"https://www.youtube.com/shorts/IAsz6SUASnc",provider:"youtube",videoId:"IAsz6SUASnc",title:"کشف نزدیک به ۷۰۰ حیوان در چمدان‌های قاچاق",category:"جهان",source:"BBC News"},
+ {id:"bbc-zu-eycmdep0",url:"https://www.youtube.com/shorts/zu-EycmdEp0",provider:"youtube",videoId:"zu-EycmdEp0",title:"بادکنک‌های رژه میسی برای برگزاری دوباره آماده شدند",category:"فرهنگ",source:"BBC News"},
+ {id:"bbc-robpkjk_ngk",url:"https://www.youtube.com/shorts/robPkjK_ngk",provider:"youtube",videoId:"robPkjK_ngk",title:"یدک‌کشیدن نفتکش آسیب‌دیده در نزدیکی ایبیزا",category:"جهان",source:"BBC News"},
+ {id:"bbc-hm4muu8c5u",url:"https://www.youtube.com/shorts/HM4MUu-8c5U",provider:"youtube",videoId:"HM4MUu-8c5U",title:"کشف لاک‌پشت‌های کمیاب در چمدان مسافران در آمستردام",category:"طبیعت",source:"BBC News"}
 ];
 
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
