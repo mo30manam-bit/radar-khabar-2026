@@ -129,15 +129,16 @@ body.shorts-modal-open{overflow:hidden}
 /* Shorts search: icon only until the user opens it */
 .shorts-explore-toolbar{position:relative}
 .shorts-explore-toolbar .shorts-search-dropdown{
- position:relative;display:flex;align-items:center;justify-content:flex-end;
- flex:0 0 34px !important;width:34px !important;min-width:34px !important;
- max-width:34px !important;align-self:flex-end !important;margin:0 0 0 auto !important;
+ position:relative;display:flex;align-items:center;justify-content:center;
+ flex:0 0 28px !important;width:28px !important;min-width:28px !important;
+ max-width:28px !important;align-self:flex-end !important;margin:0 0 0 auto !important;
  z-index:5
 }
 .shorts-explore-toolbar .shorts-search-toggle{
- width:34px;height:34px;min-width:34px;padding:0 !important;margin:0;
- display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;
- background:var(--white);color:var(--ink);font-size:21px;line-height:1;cursor:pointer
+ width:28px;height:28px;min-width:28px;padding:0 !important;margin:0;
+ display:grid;place-items:center;border:0 !important;border-radius:0 !important;
+ background:transparent !important;color:var(--ink);font-size:23px;line-height:1;cursor:pointer;
+ box-shadow:none !important
 }
 .shorts-explore-toolbar .shorts-search-dropdown #shorts-search{
  display:none !important;position:absolute;top:calc(100% + 7px);right:0;
@@ -153,12 +154,10 @@ body.shorts-modal-open{overflow:hidden}
  margin:0 !important;border:1px solid var(--line) !important;border-radius:9px;
  opacity:1;visibility:visible;pointer-events:auto;background:var(--paper)
 }
-.shorts-explore-toolbar .shorts-search-dropdown.is-open .shorts-search-toggle{
- border-color:var(--red);color:var(--red)
-}
+.shorts-explore-toolbar .shorts-search-dropdown.is-open .shorts-search-toggle{color:var(--red)}
 @media(max-width:600px){
  .shorts-explore-toolbar .shorts-search-dropdown,
- .shorts-explore-toolbar .shorts-search-toggle{width:32px !important;min-width:32px !important;max-width:32px !important;height:32px}
+ .shorts-explore-toolbar .shorts-search-toggle{width:28px !important;min-width:28px !important;max-width:28px !important;height:28px}
  .shorts-explore-toolbar .shorts-search-dropdown.is-open #shorts-search{
   width:min(190px,78vw) !important;min-width:min(190px,78vw) !important;
   max-width:min(190px,78vw) !important
