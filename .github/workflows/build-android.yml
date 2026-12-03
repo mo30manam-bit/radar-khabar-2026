@@ -78,7 +78,7 @@ jobs:
             "versionName": "$APP_VERSION_NAME",
             "publishedAt": "$APP_PUBLISHED_AT",
             "requiredUpdateAfterHours": 24,
-            "apkUrl": "https://github.com/mo30manam-bit/radar-khabar-2026/releases/latest/download/app-release.apk"
+            "apkUrl": "https://radar-khabar-ai.mo30manam.workers.dev/download/app-release.apk"
           }
           EOF
           git config user.name "github-actions[bot]"
