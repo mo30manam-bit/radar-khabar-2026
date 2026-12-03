@@ -339,17 +339,53 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "فایل دانلودشده پیدا نشد؛ از اعلان دانلود آن را باز کن.", Toast.LENGTH_LONG).show()
             return
         }
-        prefs.edit().putLong("installer_prompted_download_id", downloadId).apply()
         pendingInstallerUri = uri
-        launchApkInstaller(uri)
+        if (!hasWindowFocus()) {
+            showDownloadReadyNotification(downloadId)
+            return
+        }
+        launchApkInstaller(uri, downloadId)
     }
 
-    private fun launchApkInstaller(uri: Uri) {
+    private fun showDownloadReadyNotification(downloadId: Long) {
+        val channelId = "radar_app_updates"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                channelId,
+                "به‌روزرسانی‌های رادار خبر",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply { description = "اعلان آماده بودن فایل نصب رادار خبر" }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("completed_update_download_id", downloadId)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            this, 4103, openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("دانلود رادار خبر کامل شد")
+            .setContentText("برای باز کردن صفحه نصب، این اعلان را لمس کن.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+        try {
+            NotificationManagerCompat.from(this).notify(4103, notification)
+        } catch (_: SecurityException) {
+            Toast.makeText(this, "دانلود کامل شد؛ اپ را باز کن تا صفحه نصب نمایش داده شود.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun launchApkInstaller(uri: Uri, downloadId: Long? = null) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
                 AlertDialog.Builder(this)
                     .setTitle("اجازهٔ نصب به‌روزرسانی")
-                    .setMessage("برای نصب نسخهٔ جدید، اجازهٔ نصب برنامه از منبع رادار خبر را در تنظیمات فعال کن. سپس به اپ برگرد تا صفحهٔ نصب باز شود.")
+                    .setMessage("فقط یک بار اجازهٔ «نصب برنامه‌های ناشناس» را برای رادار خبر فعال کن. بعد از برگشت، صفحهٔ نصب دوباره باز می‌شود.")
                     .setPositiveButton("رفتن به تنظیمات") { _, _ ->
                         pendingInstallerUri = uri
                         startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
@@ -358,14 +394,21 @@ class MainActivity : AppCompatActivity() {
                     .show()
                 return
             }
-            val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
-                setData(uri)
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             startActivity(installIntent)
+            if (downloadId != null) {
+                getSharedPreferences("radar_app_updates", Context.MODE_PRIVATE).edit()
+                    .putLong("installer_prompted_download_id", downloadId)
+                    .apply()
+            }
+            NotificationManagerCompat.from(this).cancel(4103)
+            pendingInstallerUri = null
         } catch (_: Exception) {
-            Toast.makeText(this, "فایل دریافت شد؛ اعلان دانلود را باز کن تا نصب انجام شود.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "دانلود کامل شد، اما باز کردن نصب‌کننده ممکن نشد. مجوز نصب از این منبع را بررسی کن.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -378,8 +421,8 @@ class MainActivity : AppCompatActivity() {
         }
         pendingInstallerUri?.let { uri ->
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
-                pendingInstallerUri = null
-                launchApkInstaller(uri)
+                val savedId = getSharedPreferences("radar_app_updates", Context.MODE_PRIVATE).getLong("active_download_id", -1L)
+                launchApkInstaller(uri, if (savedId > 0L) savedId else null)
             }
         }
     }
