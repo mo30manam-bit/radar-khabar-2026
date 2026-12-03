@@ -677,6 +677,7 @@ public class MainActivity extends Activity {
             LinearLayout bankHead=new LinearLayout(this);bankHead.setGravity(Gravity.CENTER_VERTICAL);
             TextView bankTitle=label("قالب آماده بانک · برای هر قطعه کد اسکن کن",13,cyan);bankHead.addView(bankTitle,new LinearLayout.LayoutParams(0,-2,1));
             Button addBankItem=small("＋ افزودن عنوان");addBankItem.setOnClickListener(v->addBankTemplateDialog());bankHead.addView(addBankItem);
+            if(currentFolder.startsWith("بانک ")){Button duplicateBank=small("⧉ تکثیر قالب");duplicateBank.setOnClickListener(v->duplicateBankFolder(currentFolder));bankHead.addView(duplicateBank);}
             if("بانک".equals(currentFolder)){Button addBankFolder=small("＋ بانک جدید");addBankFolder.setOnClickListener(v->createNamedBankFolder());bankHead.addView(addBankFolder);}
             list.addView(bankHead);
             Cursor bt=db.bankTemplates(currentFolder);
@@ -745,6 +746,20 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("ورود دستی · "+templateName).setView(box).setNegativeButton("انصراف",null).setPositiveButton("ذخیره کد",(d,w)->{
             String v=value.getText().toString().trim();if(v.isEmpty()){toast("محتوای کد را وارد کن");return;}
             String fmt=formats[spinner.getSelectedItemPosition()];confirmChange("تأیید ثبت دستی","کد واردشده برای «"+templateName+"» ثبت شود و از فهرست آماده برداشته شود؟",()->{long id=db.add(templateName,v,"",currentFolder,fmt);saveCodeImage(id,v,fmt);db.deleteBankTemplate(templateId);refresh();toast("کد دستی ذخیره شد");});
+        }).show();
+    }
+    void duplicateBankFolder(String sourceFolder){
+        EditText suffix=new EditText(this);suffix.setSingleLine(true);suffix.setHint("مثلاً بانک صادرات یا بانک مسکن");
+        new AlertDialog.Builder(this).setTitle("تکثیر قالب بانک").setMessage("تمام عنوان‌های آمادهٔ پوشه «"+sourceFolder+"» در یک پوشهٔ مستقل و جدید کپی می‌شوند. اطلاعات و QRهای پوشهٔ اصلی تغییر نمی‌کنند.").setView(suffix).setNegativeButton("انصراف",null).setPositiveButton("تکثیر",(d,w)->{
+            String name=suffix.getText().toString().trim();if(name.isEmpty()){toast("نام پوشهٔ جدید را وارد کن");return;}
+            String destination=name.startsWith("بانک ")?name:"بانک "+name;
+            if(destination.equals(sourceFolder)){toast("نام پوشهٔ جدید باید متفاوت باشد");return;}
+            confirmChange("تأیید تکثیر قالب","یک کپی مستقل از فهرست آمادهٔ «"+sourceFolder+"» با نام «"+destination+"» ساخته شود؟",()->{
+                int copied=db.duplicateBankTemplateFolder(sourceFolder,destination);
+                if(copied<0){toast("این نام پوشه از قبل وجود دارد");return;}
+                if(copied==0){toast("قالب مبدأ عنوانی برای تکثیر ندارد");return;}
+                currentFolder=destination;refresh();toast(copied+" عنوان با موفقیت تکثیر شد");
+            });
         }).show();
     }
     void createNamedBankFolder(){
@@ -988,6 +1003,20 @@ public class MainActivity extends Activity {
         void seedBankFolder(String folder){SQLiteDatabase d=getWritableDatabase();for(String n:bankDefaults()){ContentValues x=new ContentValues();x.put("name",n);x.put("folder",folder);d.insertWithOnConflict("bank_templates_v2",null,x,SQLiteDatabase.CONFLICT_IGNORE);}}
         void ensureBankDefaults(){addFolderPath("بانک");SQLiteDatabase d=getWritableDatabase();d.execSQL("CREATE TABLE IF NOT EXISTS bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder))");d.execSQL("CREATE TABLE IF NOT EXISTS bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)");Cursor c=d.rawQuery("SELECT value FROM bank_template_meta WHERE key='root_seeded'",null);boolean seeded=c.moveToFirst();c.close();if(!seeded){seedBankFolder("بانک");ContentValues flag=new ContentValues();flag.put("key","root_seeded");flag.put("value","1");d.insertWithOnConflict("bank_template_meta",null,flag,SQLiteDatabase.CONFLICT_IGNORE);}}
         void createBankFolder(String folder){addFolderPath(folder);seedBankFolder(folder);}
+        int duplicateBankTemplateFolder(String source,String destination){
+            SQLiteDatabase d=getWritableDatabase();
+            Cursor exists=d.rawQuery("SELECT COUNT(*) FROM folders WHERE path=?",new String[]{destination});
+            exists.moveToFirst();boolean already=exists.getInt(0)>0;exists.close();if(already)return -1;
+            Cursor sourceItems=d.rawQuery("SELECT name FROM bank_templates_v2 WHERE folder=? ORDER BY id",new String[]{source});
+            if(!sourceItems.moveToFirst()){sourceItems.close();return 0;}
+            int copied=0;d.beginTransaction();
+            try{
+                addFolderPath(destination);
+                do{ContentValues item=new ContentValues();item.put("name",sourceItems.getString(0));item.put("folder",destination);if(d.insertWithOnConflict("bank_templates_v2",null,item,SQLiteDatabase.CONFLICT_IGNORE)!=-1)copied++;}while(sourceItems.moveToNext());
+                d.setTransactionSuccessful();
+            }finally{d.endTransaction();sourceItems.close();}
+            return copied;
+        }
         Cursor bankTemplates(String folder){return getReadableDatabase().rawQuery("SELECT id,name FROM bank_templates_v2 WHERE folder=? ORDER BY id",new String[]{folder});}
         int bankTemplateCount(String folder){Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM bank_templates_v2 WHERE folder=?",new String[]{folder});c.moveToFirst();int n=c.getInt(0);c.close();return n;}
         boolean addBankTemplate(String folder,String name){ContentValues x=new ContentValues();x.put("name",name);x.put("folder",folder);return getWritableDatabase().insertWithOnConflict("bank_templates_v2",null,x,SQLiteDatabase.CONFLICT_IGNORE)!=-1;}
