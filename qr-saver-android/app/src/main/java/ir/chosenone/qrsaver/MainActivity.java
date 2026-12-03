@@ -63,7 +63,6 @@ public class MainActivity extends Activity {
     }
     void pickImage(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,10);}
     void pickFolder(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);startActivityForResult(i,11);}
-    @Override protected void onActivityResult(int req,int res,Intent data, boolean unused) { }
     void importImage(Uri uri,String folder){
         try(InputStream in=getContentResolver().openInputStream(uri)){
             Bitmap b=BitmapFactory.decodeStream(in);if(b==null)throw new Exception();
