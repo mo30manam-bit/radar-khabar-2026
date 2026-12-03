@@ -101,3 +101,27 @@ body.shorts-modal-open{overflow:hidden}
     font-size:9px;
   }
 }
+
+/* Force the video search input to stay compact inside the column toolbar */
+.shorts-explore-toolbar #shorts-search{
+  display:block;
+  box-sizing:border-box;
+  width:150px !important;
+  min-width:150px !important;
+  max-width:150px !important;
+  flex:0 0 150px !important;
+  align-self:flex-end !important;
+  margin:0 0 0 auto !important;
+  padding:6px 10px !important;
+  font-size:10px !important;
+}
+@media(max-width:600px){
+  .shorts-explore-toolbar #shorts-search{
+    width:125px !important;
+    min-width:125px !important;
+    max-width:125px !important;
+    flex-basis:125px !important;
+    padding:5px 9px !important;
+    font-size:9px !important;
+  }
+}
