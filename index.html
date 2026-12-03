@@ -185,6 +185,7 @@ html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}htm
 <button type="button" data-mobile-view="settings"><strong>⚙</strong><span data-i18n="settingsShort">تنظیمات</span></button>
 </nav>
 <script>
+
 const $=id=>document.getElementById(id);
 let allItems=[];
 let memorialData=null;
@@ -380,42 +381,12 @@ async function load(){setupNav();try{const r=await fetch("data/news.json?"+Date.
  checkService();
 })();
  
-/* Secure Cloudflare broadcast panel. The admin password is kept only in page memory. */
-(function initRadarBroadcastPanel(){
- const endpoint="https://radar-khabar-ai.mo30manam.workers.dev";
- const passwordInput=document.getElementById("radar-admin-password");
- const visibilityButton=document.getElementById("radar-admin-toggle-password");
- const loginButton=document.getElementById("radar-admin-login");
- const messageInput=document.getElementById("radar-admin-message");
- const sendButton=document.getElementById("radar-admin-send");
- const status=document.getElementById("radar-admin-status");
- if(!passwordInput||!loginButton||!messageInput||!sendButton||!status)return;
- let adminPassword="";
- visibilityButton?.addEventListener("click",()=>{
-  const show=passwordInput.type==="password";
-  passwordInput.type=show?"text":"password";
-  visibilityButton.textContent=show?"🙈":"👁";
-  visibilityButton.setAttribute("aria-label",show?"پنهان‌کردن رمز":"نمایش رمز");
-  visibilityButton.setAttribute("aria-pressed",String(show));
- });
- function setStatus(message,error=false){status.textContent=message;status.style.color=error?"#bd3038":"var(--green)";}
- function setLoggedIn(value){
-  messageInput.disabled=!value;sendButton.disabled=!value;
-  sendButton.style.opacity=value?"1":".55";sendButton.style.cursor=value?"pointer":"not-allowed";
-  loginButton.textContent=value?"خروج":"ورود";
-  passwordInput.disabled=value;
- }
- loginButton.addEventListener("click",async()=>{
-  if(adminPassword){adminPassword="";passwordInput.value="";setLoggedIn(false);setStatus("از پنل خارج شدی.");return;}
-  const candidate=passwordInput.value;
-  if(!candidate){setStatus("رمز مدیر را وارد کن.",true);return;}
-  loginButton.disabled=true;setStatus("در حال بررسی رمز…");
-  try{
-   const response=await fetch(endpoint+"/admin/auth",{method:"POST",headers:{"Authorization":"Bearer "+candidate,"Content-Type":"application/json"},body:"{}"});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok||!data.authenticated)throw new Error(data.error||"auth_failed");
-   adminPassword=candidate;passwordInput.value="";setLoggedIn(true);setStatus("ورود مدیر موفق بود؛ آمادهٔ ارسال اعلان.");
-  }catch(error){setStatus(error.message==="notification_storage_missing"?"اتصال فضای ذخیره‌سازی Cloudflare هنوصر الأساسية للواجهة؛ وتبقى الأخبار بلغة مصدرها الأصلي.",settingsShort:"الإعدادات",updateShort:"تحديث"},
+/* Radar Khabar interface languages */
+(function(){
+ const dictionaries={
+  fa:{home:"صفحه نخست",war:"اتاق جنگ",behind:"پشت‌پرده",iranintl:"ایران اینترنشنال",aiNews:"اخبار هوش مصنوعی",assistant:"دستیار رادار",weather:"آب‌وهوا",politics:"سیاست",economy:"اقتصاد",world:"جهان و امنیت",movies:"سینما و فیلم",anime:"انیمه",animation:"انیمیشن",sports:"ورزش",gaming:"گیم",memorial:"یادبود جاویدنامان",archive:"آرشیو همه خبرها ←",settingsTitle:"تنظیمات برنامه",settingsDesc:"زبان و ظاهر رادار خبر را شخصی‌سازی کن",languageLabel:"زبان برنامه",languageDesc:"زبان منوها و بخش‌های رابط کاربری را انتخاب کن",appearanceLabel:"حالت نمایش",appearanceDesc:"تم روشن یا تاریک را انتخاب کن",translationNote:"با تغییر زبان، منوها و برچسب‌های اصلی تغییر می‌کنند؛ متن خبرها مطابق زبان منبع منتشرکننده باقی می‌ماند.",settingsShort:"تنظیمات",updateShort:"به‌روزرسانی"},
+  en:{home:"Home",war:"War Room",behind:"Behind the Scenes",iranintl:"Iran International",aiNews:"AI News",assistant:"Radar Assistant",weather:"Weather",politics:"Politics",economy:"Economy",world:"World & Security",movies:"Cinema & Film",anime:"Anime",animation:"Animation",sports:"Sports",gaming:"Gaming",memorial:"Memorial",archive:"All News Archive →",settingsTitle:"App Settings",settingsDesc:"Customize Radar Khabar language and appearance",languageLabel:"App language",languageDesc:"Choose the language for menus and interface labels",appearanceLabel:"Appearance",appearanceDesc:"Choose light or dark theme",translationNote:"Changing the language translates menus and key interface labels. News content remains in the publisher’s original language.",settingsShort:"Settings",updateShort:"Update"},
+  ar:{home:"الرئيسية",war:"غرفة الحرب",behind:"ما وراء الكواليس",iranintl:"إيران إنترناشيونال",aiNews:"أخبار الذكاء الاصطناعي",assistant:"مساعد رادار",weather:"الطقس",politics:"السياسة",economy:"الاقتصاد",world:"العالم والأمن",movies:"السينما والأفلام",anime:"أنمي",animation:"رسوم متحركة",sports:"الرياضة",gaming:"الألعاب",memorial:"الذكرى",archive:"أرشيف الأخبار ←",settingsTitle:"إعدادات التطبيق",settingsDesc:"خصص لغة ومظهر رادار خبر",languageLabel:"لغة التطبيق",languageDesc:"اختر لغة القوائم وواجهة التطبيق",appearanceLabel:"المظهر",appearanceDesc:"اختر الوضع الفاتح أو الداكن",translationNote:"يؤدي تغيير اللغة إلى ترجمة القوائم والعناصر الأساسية للواجهة؛ وتبقى الأخبار بلغة مصدرها الأصلي.",settingsShort:"الإعدادات",updateShort:"تحديث"},
   tr:{home:"Ana Sayfa",war:"Savaş Odası",behind:"Perde Arkası",iranintl:"Iran International",aiNews:"Yapay Zekâ Haberleri",assistant:"Radar Asistanı",weather:"Hava Durumu",politics:"Siyaset",economy:"Ekonomi",world:"Dünya ve Güvenlik",movies:"Sinema ve Film",anime:"Anime",animation:"Animasyon",sports:"Spor",gaming:"Oyun",memorial:"Anma",archive:"Tüm Haberler Arşivi →",settingsTitle:"Uygulama Ayarları",settingsDesc:"Radar Khabar dilini ve görünümünü özelleştir",languageLabel:"Uygulama dili",languageDesc:"Menüler ve arayüz dili seçin",appearanceLabel:"Görünüm",appearanceDesc:"Açık veya koyu temayı seçin",translationNote:"Dil değişikliği menüleri ve temel arayüz etiketlerini çevirir. Haber içerikleri yayınlandıkları kaynağın dilinde kalır.",settingsShort:"Ayarlar",updateShort:"Güncelle"},
   de:{home:"Startseite",war:"Kriegsraum",behind:"Hinter den Kulissen",iranintl:"Iran International",aiNews:"KI-Nachrichten",assistant:"Radar-Assistent",weather:"Wetter",politics:"Politik",economy:"Wirtschaft",world:"Welt & Sicherheit",movies:"Kino & Film",anime:"Anime",animation:"Animation",sports:"Sport",gaming:"Gaming",memorial:"Gedenken",archive:"Alle Nachrichten →",settingsTitle:"App-Einstellungen",settingsDesc:"Sprache und Darstellung von Radar Khabar anpassen",languageLabel:"App-Sprache",languageDesc:"Sprache für Menüs und Benutzeroberfläche auswählen",appearanceLabel:"Darstellung",appearanceDesc:"Helles oder dunkles Design auswählen",translationNote:"Die Sprachänderung übersetzt Menüs und wichtige Oberflächenbeschriftungen. Nachrichten bleiben in der Originalsprache ihrer Quelle.",settingsShort:"Einstellungen",updateShort:"Update"},
   fr:{home:"Accueil",war:"Salle de guerre",behind:"Dans les coulisses",iranintl:"Iran International",aiNews:"Actualités IA",assistant:"Assistant Radar",weather:"Météo",politics:"Politique",economy:"Économie",world:"Monde et sécurité",movies:"Cinéma et films",anime:"Anime",animation:"Animation",sports:"Sports",gaming:"Jeux vidéo",memorial:"Hommage",archive:"Toutes les actualités →",settingsTitle:"Paramètres de l’application",settingsDesc:"Personnalisez la langue et l’apparence de Radar Khabar",languageLabel:"Langue de l’application",languageDesc:"Choisissez la langue des menus et de l’interface",appearanceLabel:"Apparence",appearanceDesc:"Choisissez le thème clair ou sombre",translationNote:"Le changement de langue traduit les menus et les principaux libellés de l’interface. Les actualités restent dans la langue originale de leur source.",settingsShort:"Paramètres",updateShort:"Mise à jour"}
@@ -471,6 +442,7 @@ setInterval(loadMarket,60*1000);
 loadWeather();
 setInterval(loadWeather,30*60*1000);
 $("weather-search").addEventListener("input",filterWeather);
+
 </script>
 </body>
 </html>
