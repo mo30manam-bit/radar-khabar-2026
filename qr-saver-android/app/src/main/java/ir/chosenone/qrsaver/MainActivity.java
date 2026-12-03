@@ -750,7 +750,7 @@ public class MainActivity extends Activity {
     }
     void duplicateBankFolder(String sourceFolder){
         EditText suffix=new EditText(this);suffix.setSingleLine(true);suffix.setHint("مثلاً بانک صادرات یا بانک مسکن");
-        new AlertDialog.Builder(this).setTitle("تکثیر قالب بانک").setMessage("تمام عنوان‌های آمادهٔ پوشه «"+sourceFolder+"» در یک پوشهٔ مستقل و جدید کپی می‌شوند. اطلاعات و QRهای پوشهٔ اصلی تغییر نمی‌کنند.").setView(suffix).setNegativeButton("انصراف",null).setPositiveButton("تکثیر",(d,w)->{
+        new AlertDialog.Builder(this).setTitle("تکثیر قالب بانک").setMessage("فهرست عنوان‌های آماده و تمام QRهای ثبت‌شدهٔ پوشه «"+sourceFolder+"» در یک پوشهٔ مستقل کپی می‌شوند. پوشهٔ اصلی دست‌نخورده می‌ماند.").setView(suffix).setNegativeButton("انصراف",null).setPositiveButton("تکثیر",(d,w)->{
             String name=suffix.getText().toString().trim();if(name.isEmpty()){toast("نام پوشهٔ جدید را وارد کن");return;}
             String destination=name.startsWith("بانک ")?name:"بانک "+name;
             if(destination.equals(sourceFolder)){toast("نام پوشهٔ جدید باید متفاوت باشد");return;}
@@ -758,7 +758,7 @@ public class MainActivity extends Activity {
                 int copied=db.duplicateBankTemplateFolder(sourceFolder,destination);
                 if(copied<0){toast("این نام پوشه از قبل وجود دارد");return;}
                 if(copied==0){toast("قالب مبدأ عنوانی برای تکثیر ندارد");return;}
-                currentFolder=destination;refresh();toast(copied+" عنوان با موفقیت تکثیر شد");
+                currentFolder=destination;refresh();toast(copied+" مورد (عنوان و QR) با موفقیت تکثیر شد");ensureAllQrImages();
             });
         }).show();
     }
@@ -1008,13 +1008,18 @@ public class MainActivity extends Activity {
             Cursor exists=d.rawQuery("SELECT COUNT(*) FROM folders WHERE path=?",new String[]{destination});
             exists.moveToFirst();boolean already=exists.getInt(0)>0;exists.close();if(already)return -1;
             Cursor sourceItems=d.rawQuery("SELECT name FROM bank_templates_v2 WHERE folder=? ORDER BY id",new String[]{source});
-            if(!sourceItems.moveToFirst()){sourceItems.close();return 0;}
+            Cursor sourceRecords=d.rawQuery("SELECT COUNT(*) FROM qr WHERE folder=?",new String[]{source});
+            sourceRecords.moveToFirst();int recordCount=sourceRecords.getInt(0);sourceRecords.close();
+            if(!sourceItems.moveToFirst()&&recordCount==0){sourceItems.close();return 0;}
             int copied=0;d.beginTransaction();
             try{
                 addFolderPath(destination);
-                do{ContentValues item=new ContentValues();item.put("name",sourceItems.getString(0));item.put("folder",destination);if(d.insertWithOnConflict("bank_templates_v2",null,item,SQLiteDatabase.CONFLICT_IGNORE)!=-1)copied++;}while(sourceItems.moveToNext());
+                if(!sourceItems.isAfterLast())do{ContentValues item=new ContentValues();item.put("name",sourceItems.getString(0));item.put("folder",destination);if(d.insertWithOnConflict("bank_templates_v2",null,item,SQLiteDatabase.CONFLICT_IGNORE)!=-1)copied++;}while(sourceItems.moveToNext());
+                sourceItems.close();
+                d.execSQL("INSERT INTO qr(name,value,folder,description,marked,format) SELECT name,value,?,description,marked,format FROM qr WHERE folder=?",new Object[]{destination,source});
+                copied+=recordCount;
                 d.setTransactionSuccessful();
-            }finally{d.endTransaction();sourceItems.close();}
+            }finally{d.endTransaction();if(!sourceItems.isClosed())sourceItems.close();}
             return copied;
         }
         Cursor bankTemplates(String folder){return getReadableDatabase().rawQuery("SELECT id,name FROM bank_templates_v2 WHERE folder=? ORDER BY id",new String[]{folder});}
