@@ -404,6 +404,8 @@ $("fb-logout").addEventListener("click",fbLogout);$("fb-send").addEventListener(
 })();
 
 document.getElementById("contact-float")?.addEventListener("click",()=>showView("contact"));
+if(location.hash==="#contact")showView("contact");
+window.addEventListener("hashchange",()=>{if(location.hash==="#contact")showView("contact")});
 document.querySelectorAll("[data-mobile-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.mobileView)));
 document.querySelector("[data-app-update]")?.addEventListener("click",()=>{if(window.RadarAndroid&&typeof window.RadarAndroid.checkForUpdate==="function"){window.RadarAndroid.checkForUpdate()}else{alert("بررسی نسخهٔ اپ از داخل نسخهٔ نصب‌شده پس از دریافت به‌روزرسانی اپ فعال می‌شود.")}});
 load();
