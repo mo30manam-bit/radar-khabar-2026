@@ -600,7 +600,42 @@ public class MainActivity extends Activity {
         }catch(Exception e){new AlertDialog.Builder(this).setTitle("نصب خودکار باز نشد").setMessage(e.getMessage()+"\nفایل APK در پوشه Downloads ذخیره شده است و می‌توانی آن را دستی نصب کنی.").setPositiveButton("باشه",null).show();}
     }
     @Override protected void onDestroy(){if(updateReceiver!=null){try{unregisterReceiver(updateReceiver);}catch(Exception ignored){}}super.onDestroy();}
-    void showCodeImage(long id,String value,String format){File f=qrImageFile(id);if(!f.exists())ensureCodeImage(id,value,format);ImageView image=new ImageView(this);image.setImageURI(Uri.fromFile(f));image.setAdjustViewBounds(true);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setBackgroundColor(Color.WHITE);image.setPadding(18,18,18,18);new AlertDialog.Builder(this).setTitle(formatTitle(format)+" · تصویر کامل").setView(image).setPositiveButton("بستن",null).show();}
+    void showCodeImage(long id,String value,String format){
+        File f=qrImageFile(id);
+        if(!f.exists())ensureCodeImage(id,value,format);
+        LinearLayout content=new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(12,10,12,8);
+        content.setBackgroundColor(Color.WHITE);
+        ImageView image=new ImageView(this);
+        image.setImageURI(Uri.fromFile(f));
+        image.setAdjustViewBounds(true);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setBackgroundColor(Color.WHITE);
+        image.setPadding(10,10,10,10);
+        content.addView(image,new LinearLayout.LayoutParams(-1,-2));
+        TextView codeText=new TextView(this);
+        codeText.setText(value==null?"":value);
+        codeText.setTextColor(Color.BLACK);
+        codeText.setTextSize(15);
+        codeText.setGravity(Gravity.CENTER);
+        codeText.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        codeText.setTextIsSelectable(true);
+        codeText.setPadding(12,14,12,14);
+        codeText.setBackgroundColor(0xfff0f2f5);
+        LinearLayout.LayoutParams codeParams=new LinearLayout.LayoutParams(-1,-2);
+        codeParams.topMargin=10;
+        content.addView(codeText,codeParams);
+        new AlertDialog.Builder(this)
+            .setTitle(formatTitle(format)+" · تصویر و محتوای کد")
+            .setView(content)
+            .setPositiveButton("کپی محتوا",(d,w)->{
+                ((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Code",value==null?"":value));
+                toast("محتوای کد کپی شد");
+            })
+            .setNegativeButton("بستن",null)
+            .show();
+    }
     File qrImageFile(long id){File dir=new File(getFilesDir(),"qr-images");if(!dir.exists())dir.mkdirs();return new File(dir,"qr_"+id+".png");}
     void saveQrImage(long id,String value){saveCodeImage(id,value,"QR_CODE");}
     void saveCodeImage(long id,String value,String format){Bitmap bitmap=null;try{BarcodeFormat bf=BarcodeFormat.valueOf(format);int width=(bf==BarcodeFormat.QR_CODE||bf==BarcodeFormat.DATA_MATRIX||bf==BarcodeFormat.AZTEC)?600:1000,height=(bf==BarcodeFormat.QR_CODE||bf==BarcodeFormat.DATA_MATRIX||bf==BarcodeFormat.AZTEC)?600:320;Map<EncodeHintType,Object> hints=new EnumMap<>(EncodeHintType.class);hints.put(EncodeHintType.CHARACTER_SET,"UTF-8");hints.put(EncodeHintType.MARGIN,2);if(bf==BarcodeFormat.QR_CODE)hints.put(EncodeHintType.ERROR_CORRECTION,ErrorCorrectionLevel.M);BitMatrix matrix=new MultiFormatWriter().encode(value,bf,width,height,hints);int[] px=new int[width*height];for(int y=0;y<height;y++)for(int x=0;x<width;x++)px[y*width+x]=matrix.get(x,y)?Color.BLACK:Color.WHITE;bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);bitmap.setPixels(px,0,width,0,0,width,height);try(FileOutputStream out=new FileOutputStream(qrImageFile(id))){bitmap.compress(Bitmap.CompressFormat.PNG,100,out);out.flush();}}catch(Exception e){android.util.Log.e("QCMan","Code image generation failed",e);}finally{if(bitmap!=null&&!bitmap.isRecycled())bitmap.recycle();}}
