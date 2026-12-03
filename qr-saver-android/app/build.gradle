@@ -20,8 +20,8 @@ android {
         applicationId 'ir.chosenone.qrsaver'
         minSdk 23
         targetSdk 35
-        versionCode 26
-        versionName '2.15'
+        versionCode 27
+        versionName '2.16'
     }
 }
 dependencies {
@@ -30,4 +30,4 @@ dependencies {
     // Required by ZXing's CaptureManager for runtime camera permissions.
     implementation 'androidx.core:core:1.15.0'
 }
-// QC Man 2.15 - Symmetric card actions and reduced vertical spacing.
+// QC Man 2.16 - Protect original bank template and tap-to-toggle folders.
