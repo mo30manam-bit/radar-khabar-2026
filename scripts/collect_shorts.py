@@ -9,8 +9,17 @@ from datetime import datetime, timezone
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"data"/"shorts.json"
 FEEDS=[
- ("BBC News","https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA"),
- ("Iran International","https://www.youtube.com/feeds/videos.xml?channel_id=UCat6bC0Wrqq9Bcq7EkH_yQw"),
+ ("BBC News · جهان","https://www.youtube.com/feeds/videos.xml?channel_id=UC16niRr50-MSBwiO3YDb3RA"),
+ ("Iran International · ایران و جهان","https://www.youtube.com/feeds/videos.xml?channel_id=UCat6bC0Wrqq9Bcq7EkH_yQw"),
+ ("TED-Ed · آموزش و دانش","https://www.youtube.com/feeds/videos.xml?channel_id=UCsooa4yRKGN_zEE8iknghZA"),
+ ("Kurzgesagt · علم و فضا","https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q"),
+ ("National Geographic · طبیعت","https://www.youtube.com/feeds/videos.xml?channel_id=UCpVm7bg6pXKo1Pr6k5kxG9A"),
+ ("IGN · بازی و سرگرمی","https://www.youtube.com/feeds/videos.xml?channel_id=UCjBp_7RuDBUYbd1LegWEJ8g"),
+ ("Olympics · ورزش","https://www.youtube.com/feeds/videos.xml?channel_id=UCEgdi0XIXXZ-qJOFPf4JSKw"),
+ ("The Dodo · حیوانات","https://www.youtube.com/feeds/videos.xml?channel_id=UCT0hbLDa-unWsnZ6Rjzkfug"),
+ ("Vox · فرهنگ و جامعه","https://www.youtube.com/feeds/videos.xml?channel_id=UCLXo7UDZvByw2ixzpQCufnA"),
+ ("Mark Rober · فناوری و سرگرمی","https://www.youtube.com/feeds/videos.xml?channel_id=UCY1kMZp36IQSyNx_9h4mpCg"),
+ ("Tasty · آشپزی","https://www.youtube.com/feeds/videos.xml?channel_id=UCJFp8uSYCjXOMnkUyb3CQ3Q"),
 ]
 NS={"yt":"http://www.youtube.com/xml/schemas/2015","atom":"http://www.w3.org/2005/Atom"}
 def get(url,timeout=12):
@@ -40,7 +49,8 @@ def main():
     if url in items:continue
     seconds=duration(vid)
     if seconds is None or seconds>180:continue
-    items[url]={"id":"yt-"+vid,"url":url,"provider":"youtube","videoId":vid,"title":title[:180],"category":"عمومی","source":source,"duration":seconds,"createdAt":datetime.now(timezone.utc).isoformat()}
+    category=next((label for key,label in [("TED","آموزش"),("Kurzgesagt","علم و فضا"),("National Geographic","طبیعت"),("IGN","بازی"),("Olympics","ورزش"),("Dodo","حیوانات"),("Vox","فرهنگ"),("Mark Rober","فناوری"),("Tasty","آشپزی"),("BBC","جهان"),("Iran","ایران و جهان")] if key.lower() in source.lower()),"عمومی")
+    items[url]={"id":"yt-"+vid,"url":url,"provider":"youtube","videoId":vid,"title":title[:180],"category":category,"source":source,"duration":seconds,"createdAt":datetime.now(timezone.utc).isoformat()}
     time.sleep(.15)
   except Exception as exc:print(f"Feed skipped ({source}): {exc}")
  result=sorted(items.values(),key=lambda x:x.get("createdAt",""),reverse=True)[:250]
