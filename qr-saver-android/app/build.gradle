@@ -1,5 +1,6 @@
 plugins { id 'com.android.application' }
 android {
+    buildFeatures { buildConfig true }
     signingConfigs {
         debug {
             storeFile rootProject.file("app/debug.keystore")
