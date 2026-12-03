@@ -20,8 +20,8 @@ android {
         applicationId 'ir.chosenone.qrsaver'
         minSdk 23
         targetSdk 35
-        versionCode 23
-        versionName '2.12'
+        versionCode 24
+        versionName '2.13'
     }
 }
 dependencies {
@@ -30,4 +30,4 @@ dependencies {
     // Required by ZXing's CaptureManager for runtime camera permissions.
     implementation 'androidx.core:core:1.15.0'
 }
-// QC Man 2.12 - Corrected QR card frame sizing.
+// QC Man 2.13 - Corrected QR card frame sizing.
