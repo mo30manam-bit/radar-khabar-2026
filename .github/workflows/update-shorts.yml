@@ -1,0 +1,38 @@
+name: Refresh short-video catalogue
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/collect_shorts.py"
+      - ".github/workflows/update-shorts.yml"
+permissions:
+  contents: write
+concurrency:
+  group: radar-khabar-shorts-catalogue
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Collect current short videos
+        run: python scripts/collect_shorts.py
+      - name: Commit updated catalogue
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/shorts.json
+          if git diff --cached --quiet; then
+            echo "No catalogue changes."
+            exit 0
+          fi
+          git commit -m "Refresh short-video catalogue"
+          git pull --rebase origin main
+          git push origin HEAD:main
