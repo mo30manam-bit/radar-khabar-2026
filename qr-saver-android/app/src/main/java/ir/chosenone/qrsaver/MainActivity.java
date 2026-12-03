@@ -25,11 +25,16 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import com.google.zxing.EncodeHintType;
 import java.nio.charset.StandardCharsets;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+import java.security.MessageDigest;
+import android.provider.MediaStore;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 public class MainActivity extends Activity {
-    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver;
+    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver;
     final int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2;
     static final int CAMERA_REQ=77;
 
@@ -210,6 +215,11 @@ public class MainActivity extends Activity {
         shareArchive.setOnClickListener(v->shareArchiveFile());
         LinearLayout toolRow4=new LinearLayout(this);toolRow4.setOrientation(0);LinearLayout.LayoutParams tr4p=new LinearLayout.LayoutParams(-1,-2);tr4p.topMargin=9;tools.addView(toolRow4,tr4p);
         bubbleToggleButton=small(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");bubbleToggleButton.setTextColor(cyan);bubbleToggleButton.setGravity(Gravity.CENTER);LinearLayout.LayoutParams bubblep=new LinearLayout.LayoutParams(-1,48);toolRow4.addView(bubbleToggleButton,bubblep);bubbleToggleButton.setOnClickListener(v->toggleBackgroundBubble());
+        LinearLayout backupRow=new LinearLayout(this);backupRow.setOrientation(0);LinearLayout.LayoutParams backupRowParams=new LinearLayout.LayoutParams(-1,-2);backupRowParams.topMargin=8;tools.addView(backupRow,backupRowParams);
+        Button backupNow=small("پشتیبان‌گیری الآن");backupNow.setTextColor(cyan);backupNow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupHalf1=new LinearLayout.LayoutParams(0,48,1);backupHalf1.rightMargin=4;backupRow.addView(backupNow,backupHalf1);backupNow.setOnClickListener(v->manualBackupNow());
+        Button restoreBackup=small("بازیابی نسخه پشتیبان");restoreBackup.setTextColor(cyan);restoreBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupHalf2=new LinearLayout.LayoutParams(0,48,1);backupHalf2.leftMargin=4;backupRow.addView(restoreBackup,backupHalf2);restoreBackup.setOnClickListener(v->chooseBackupRestore());
+        Button exportBackup=small("ذخیره بک‌آپ در حافظه گوشی");exportBackup.setTextColor(cyan);exportBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupExportParams=new LinearLayout.LayoutParams(-1,44);backupExportParams.topMargin=6;tools.addView(exportBackup,backupExportParams);exportBackup.setOnClickListener(v->chooseBackupExport());
+        backupStatusView=label("پشتیبان خودکار: در حال آماده‌سازی…",11,muted);backupStatusView.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams backupStatusParams=new LinearLayout.LayoutParams(-1,-2);backupStatusParams.topMargin=5;tools.addView(backupStatusView,backupStatusParams);
 
         LinearLayout listHead=new LinearLayout(this);listHead.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams lhp=new LinearLayout.LayoutParams(-1,-2);lhp.topMargin=24;lhp.bottomMargin=10;page.addView(listHead,lhp);
@@ -261,6 +271,158 @@ public class MainActivity extends Activity {
         if(bubbleToggleButton!=null)bubbleToggleButton.setText("خاموش کردن حباب شناور");
         toast("حالت پس‌زمینه و حباب فعال شد");
     }
+    void scheduleAutoBackup(){
+        if(backupRunnable!=null)backupHandler.removeCallbacks(backupRunnable);
+        backupRunnable=()->{if(!backupRunning)createAutomaticBackup(false);};
+        backupHandler.postDelayed(backupRunnable,2200);
+    }
+    File backupDirectory(){
+        File dir=new File(getFilesDir(),"QCBackups");
+        if(!dir.exists())dir.mkdirs();
+        return dir;
+    }
+    String sha256(File file)throws Exception{
+        MessageDigest digest=MessageDigest.getInstance("SHA-256");
+        try(InputStream in=new FileInputStream(file)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)digest.update(b,0,n);}
+        StringBuilder out=new StringBuilder();for(byte x:digest.digest())out.append(String.format(Locale.US,"%02x",x&255));return out.toString();
+    }
+    void zipFile(ZipOutputStream zip,File file,String entry)throws Exception{
+        zip.putNextEntry(new ZipEntry(entry));
+        try(InputStream in=new FileInputStream(file)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)zip.write(b,0,n);}
+        zip.closeEntry();
+    }
+    String databaseSignature(File dbFile,File imageDir){
+        StringBuilder sig=new StringBuilder().append(dbFile.lastModified()).append(':').append(dbFile.length());
+        File[] images=imageDir.listFiles();if(images!=null){Arrays.sort(images,Comparator.comparing(File::getName));for(File f:images)if(f.isFile())sig.append('|').append(f.getName()).append(':').append(f.length()).append(':').append(f.lastModified());}
+        return sig.toString();
+    }
+    File createBackupArchive()throws Exception{
+        db.getWritableDatabase();
+        Cursor checkpoint=db.getWritableDatabase().rawQuery("PRAGMA wal_checkpoint(FULL)",null);while(checkpoint.moveToNext()){}checkpoint.close();
+        File database=getDatabasePath("qrsaver.db");
+        if(!database.exists()||database.length()==0)throw new IOException("فایل دیتابیس پیدا نشد");
+        File images=new File(getFilesDir(),"qr-images");
+        long now=System.currentTimeMillis();
+        File target=new File(getCacheDir(),"QC-Man-Backup-"+now+".qcbak");
+        String hash=sha256(database);
+        try(FileOutputStream fos=new FileOutputStream(target);ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(fos))){
+            zipFile(zip,database,"database/qrsaver.db");
+            File[] files=images.listFiles();
+            if(files!=null){Arrays.sort(files,Comparator.comparing(File::getName));for(File f:files)if(f.isFile()&&f.getName().matches("qr_[0-9]+\\.png"))zipFile(zip,f,"images/"+f.getName());}
+            zip.putNextEntry(new ZipEntry("manifest.txt"));
+            zip.write(("format=QC-MAN-BACKUP-V1\ncreated="+now+"\ndatabase_sha256="+hash+"\n").getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();zip.finish();fos.getFD().sync();
+        }
+        return target;
+    }
+    void copyFile(File src,File dst)throws Exception{
+        File parent=dst.getParentFile();if(parent!=null&&!parent.exists())parent.mkdirs();
+        try(InputStream in=new FileInputStream(src);OutputStream out=new FileOutputStream(dst)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
+    }
+    void rotateInternalBackups(){
+        File[] files=backupDirectory().listFiles((d,n)->n.endsWith(".qcbak"));
+        if(files==null)return;Arrays.sort(files,(a,b)->Long.compare(b.lastModified(),a.lastModified()));
+        for(int i=7;i<files.length;i++)files[i].delete();
+    }
+    void copyBackupToDownloads(File backup){
+        if(Build.VERSION.SDK_INT<29)return;
+        Uri uri=null;
+        try{
+            ContentValues values=new ContentValues();values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,backup.getName());
+            values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"application/zip");
+            values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/QC-Man-Backups");
+            values.put(android.provider.MediaStore.MediaColumns.IS_PENDING,1);
+            uri=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+            if(uri==null)throw new IOException("ساخت فایل در پوشه دانلود ممکن نشد");
+            try(InputStream in=new FileInputStream(backup);OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new IOException("فایل مقصد باز نشد");byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
+            ContentValues ready=new ContentValues();ready.put(android.provider.MediaStore.MediaColumns.IS_PENDING,0);getContentResolver().update(uri,ready,null,null);
+            rotateDownloadBackups();
+        }catch(Exception e){if(uri!=null)getContentResolver().delete(uri,null,null);android.util.Log.e("QCManBackup","Downloads backup failed",e);}
+    }
+    void rotateDownloadBackups(){
+        if(Build.VERSION.SDK_INT<29)return;
+        Cursor c=null;try{
+            String[] projection={android.provider.MediaStore.MediaColumns._ID,android.provider.MediaStore.MediaColumns.DATE_MODIFIED};
+            c=getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,projection,android.provider.MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{Environment.DIRECTORY_DOWNLOADS+"/QC-Man-Backups/"},android.provider.MediaStore.MediaColumns.DATE_MODIFIED+" DESC");
+            if(c==null)return;int n=0;while(c.moveToNext()){n++;if(n>7){Uri old=ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI,c.getLong(0));getContentResolver().delete(old,null,null);}}
+        }catch(Exception e){android.util.Log.w("QCManBackup","Backup rotation failed",e);}finally{if(c!=null)c.close();}
+    }
+    void createAutomaticBackup(boolean force){
+        if(backupRunning||db==null)return;backupRunning=true;
+        File archive=null;
+        try{
+            archive=createBackupArchive();
+            File database=getDatabasePath("qrsaver.db");File images=new File(getFilesDir(),"qr-images");
+            String signature=databaseSignature(database,images);
+            android.content.SharedPreferences prefs=getSharedPreferences("qrsaver_backup",MODE_PRIVATE);
+            String old=prefs.getString("signature","");
+            long last=prefs.getLong("last_backup",0L);
+            if(!force&&signature.equals(old)&&System.currentTimeMillis()-last<86400000L){archive.delete();backupRunning=false;return;}
+            File saved=new File(backupDirectory(),"QC-Man-Backup-"+System.currentTimeMillis()+".qcbak");
+            copyFile(archive,saved);rotateInternalBackups();copyBackupToDownloads(saved);
+            prefs.edit().putString("signature",signature).putLong("last_backup",System.currentTimeMillis()).putString("last_file",saved.getName()).apply();
+            updateBackupStatus("پشتیبان خودکار آماده است · "+new java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm",new Locale("fa")).format(new Date()));
+        }catch(Exception e){
+            android.util.Log.e("QCManBackup","Automatic backup failed",e);
+            updateBackupStatus("خطا در پشتیبان‌گیری؛ فضای خالی حافظه را بررسی کن");
+        }finally{if(archive!=null&&archive.exists())archive.delete();backupRunning=false;}
+    }
+    void updateBackupStatus(String text){if(backupStatusView!=null)backupStatusView.setText(text);}
+    void manualBackupNow(){
+        confirmChange("ساخت نسخه پشتیبان","یک نسخه کامل از دیتابیس، تمام پوشه‌ها، توضیحات، سوابق و تصاویر QR و بارکد ساخته شود؟",()->{
+            createAutomaticBackup(true);
+            File[] files=backupDirectory().listFiles((d,n)->n.endsWith(".qcbak"));
+            if(files!=null&&files.length>0)toast("نسخه پشتیبان در حافظه برنامه و پوشه Download/QC-Man-Backups ذخیره شد");
+            else toast("ساخت نسخه پشتیبان ناموفق بود؛ فضای حافظه را بررسی کن");
+        });
+    }
+    void chooseBackupExport(){
+        confirmChange("ذخیره نسخه پشتیبان","یک فایل پشتیبان کامل برای ذخیره در پوشه دلخواه گوشی ساخته شود؟",()->{
+            try{
+                File backup=createBackupArchive();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");i.putExtra(Intent.EXTRA_TITLE,"QC-Man-Backup-"+System.currentTimeMillis()+".qcbak");pendingBackupExport=backup.getAbsolutePath();startActivityForResult(i,17);
+            }catch(Exception e){toast("ساخت بک‌آپ ناموفق بود: "+e.getMessage());}
+        });
+    }
+    String pendingBackupExport="";
+    void writeBackupToUri(Uri uri){
+        File f=new File(pendingBackupExport);try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();toast("نسخه پشتیبان در محل انتخاب‌شده ذخیره شد");}catch(Exception e){toast("ذخیره فایل پشتیبان ناموفق بود");}finally{f.delete();pendingBackupExport="";}
+    }
+    void chooseBackupRestore(){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");startActivityForResult(i,18);
+    }
+    void restoreBackupFromUri(Uri uri){
+        File staging=new File(getCacheDir(),"restore-qc-backup");if(staging.exists())deleteTree(staging);staging.mkdirs();
+        File extractedDb=new File(staging,"qrsaver.db");File extractedImages=new File(staging,"images");extractedImages.mkdirs();
+        String expectedHash=null;boolean foundDb=false;
+        try(InputStream raw=getContentResolver().openInputStream(uri);ZipInputStream zip=new ZipInputStream(new BufferedInputStream(raw))){
+            ZipEntry entry;byte[] b=new byte[16384];
+            while((entry=zip.getNextEntry())!=null){
+                String name=entry.getName();
+                if(name.equals("manifest.txt")){ByteArrayOutputStream text=new ByteArrayOutputStream();int n;while((n=zip.read(b))>0)text.write(b,0,n);String manifest=new String(text.toByteArray(),StandardCharsets.UTF_8);for(String line:manifest.split("\\n"))if(line.startsWith("database_sha256="))expectedHash=line.substring("database_sha256=".length()).trim();}
+                else if(name.equals("database/qrsaver.db")){try(FileOutputStream out=new FileOutputStream(extractedDb)){int n;while((n=zip.read(b))>0)out.write(b,0,n);}foundDb=true;}
+                else if(name.startsWith("images/")&&name.matches("images/qr_[0-9]+\\.png")){File outFile=new File(extractedImages,name.substring("images/".length()));try(FileOutputStream out=new FileOutputStream(outFile)){int n;while((n=zip.read(b))>0)out.write(b,0,n);}}
+                zip.closeEntry();
+            }
+            if(!foundDb||expectedHash==null||!sha256(extractedDb).equals(expectedHash))throw new IOException("نسخه پشتیبان ناقص یا دستکاری‌شده است");
+            SQLiteDatabase check=SQLiteDatabase.openDatabase(extractedDb.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY);
+            Cursor integrity=check.rawQuery("PRAGMA integrity_check",null);boolean valid=integrity.moveToFirst()&&"ok".equalsIgnoreCase(integrity.getString(0));integrity.close();check.close();if(!valid)throw new IOException("ساختار دیتابیس سالم نیست");
+            createAutomaticBackup(true);
+            db.close();File live=getDatabasePath("qrsaver.db");copyFile(extractedDb,live);new File(live.getAbsolutePath()+"-wal").delete();new File(live.getAbsolutePath()+"-shm").delete();
+            File liveImages=new File(getFilesDir(),"qr-images");if(liveImages.exists())deleteTree(liveImages);copyDirectory(extractedImages,liveImages);
+            db=new DB(this);db.getWritableDatabase();db.ensureBankDefaults();ensureAllQrImages();refresh();
+            getSharedPreferences("qrsaver_backup",MODE_PRIVATE).edit().remove("signature").apply();
+            createAutomaticBackup(true);toast("بازیابی کامل شد؛ آرشیو و تصاویر بازگردانی شدند");
+        }catch(Exception e){android.util.Log.e("QCManBackup","Restore failed",e);toast("بازیابی انجام نشد: "+e.getMessage());}
+        finally{deleteTree(staging);}
+    }
+    void copyDirectory(File source,File target)throws Exception{
+        if(!target.exists())target.mkdirs();File[] files=source.listFiles();if(files==null)return;
+        for(File f:files)if(f.isFile())copyFile(f,new File(target,f.getName()));
+    }
+    void deleteTree(File file){
+        if(file==null||!file.exists())return;File[] children=file.listFiles();if(children!=null)for(File child:children)deleteTree(child);file.delete();
+    }
+    @Override protected void onStop(){super.onStop();scheduleAutoBackup();}
     void confirmChange(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(title).setMessage(message+"\n\nاین تغییر فقط پس از تأیید نهایی تو انجام می‌شود.").setNegativeButton("انصراف",(d,w)->{if(pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;}replaceId=-1;}).setPositiveButton("تأیید نهایی",(d,w)->action.run()).show();}
     @Override protected void onResume(){super.onResume();if(bubbleToggleButton!=null)bubbleToggleButton.setText(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("quick_scan",false)){intent.removeExtra("quick_scan");new Handler().postDelayed(this::startScan,350);}}
@@ -273,6 +435,8 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode==16){if(Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(this))startBubbleService();else toast("مجوز نمایش حباب داده نشد؛ حالت شناور فعال نشد");return;}
+        if(requestCode==17&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeBackupToUri(data.getData());return;}
+        if(requestCode==18&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri backupUri=data.getData();confirmChange("تأیید نهایی بازیابی","اطلاعات فعلی با محتوای نسخه پشتیبان جایگزین شود؟ قبل از جایگزینی یک نسخه از اطلاعات فعلی هم نگه می‌داریم.",()->restoreBackupFromUri(backupUri));return;}
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) { String f=result.getFormatName(); acceptValue(result.getContents(),f==null?"QR_CODE":f); return; }
         if(result!=null && result.getContents()==null && pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;toast("عملیات اسکن لغو شد؛ اطلاعات ذخیره نشد");}
@@ -551,6 +715,7 @@ public class MainActivity extends Activity {
             card.addView(shareCodeFile,shareCodeParams);
             shareCodeFile.setOnClickListener(v->shareQrImage(id,name));
         }c.close();
+        scheduleAutoBackup();
     }
     void deleteFolder(String path){confirmChange("تأیید نهایی حذف پوشه","پوشه «"+path+"» حذف شود؟ فقط پوشه خالی و بدون زیرپوشه حذف خواهد شد.",()->{int result=db.deleteEmptyFolder(path);if(result==1){if(currentFolder.equals(path))currentFolder=parentFolder(path);refresh();toast("پوشه حذف شد");}else if(result==0)toast("ابتدا QRهای داخل پوشه را جابه‌جا یا حذف کن");else toast("ابتدا زیرپوشه‌ها را حذف کن");});}
     void scanBankTemplate(long templateId,String templateName){
