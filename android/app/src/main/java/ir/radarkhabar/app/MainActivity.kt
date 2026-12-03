@@ -47,8 +47,8 @@ class MainActivity : AppCompatActivity() {
     private val updateEnforcementHandler = Handler(Looper.getMainLooper())
     private val updateEnforcementCheck = object : Runnable {
         override fun run() {
-            checkForAppUpdate(showUpToDate = false)
-            updateEnforcementHandler.postDelayed(this, 30 * 60 * 1000L)
+            checkForAppUpdate(showUpToDate = false, suppressOptionalPrompt = true)
+            updateEnforcementHandler.postDelayed(this, 5 * 60 * 1000L)
         }
     }
 
@@ -127,7 +127,7 @@ class MainActivity : AppCompatActivity() {
         initializePush()
         // Silently check for a newer APK on every app launch; Android still asks the user to install it.
         checkForAppUpdate(showUpToDate = false)
-        updateEnforcementHandler.postDelayed(updateEnforcementCheck, 30 * 60 * 1000L)
+        updateEnforcementHandler.postDelayed(updateEnforcementCheck, 5 * 60 * 1000L)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) {
@@ -160,7 +160,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun checkForAppUpdate(showUpToDate: Boolean = true) {
+    private fun checkForAppUpdate(showUpToDate: Boolean = true, suppressOptionalPrompt: Boolean = false) {
         if (showUpToDate) Toast.makeText(this, "در حال بررسی نسخهٔ جدید…", Toast.LENGTH_SHORT).show()
         Thread {
             var connection: HttpURLConnection? = null
@@ -192,7 +192,7 @@ class MainActivity : AppCompatActivity() {
                     packageManager.getPackageInfo(packageName, 0).versionCode
                 }
                 runOnUiThread {
-                    if (latestCode > currentCode) {
+                    if (latestCode > currentCode && (mandatory || !suppressOptionalPrompt)) {
                         val builder = AlertDialog.Builder(this)
                             .setTitle(if (mandatory) "به‌روزرسانی اجباری رادار خبر" else "نسخهٔ جدید رادار خبر")
                             .setMessage(if (mandatory) "مهلت ۲۴ ساعتهٔ این نسخه تمام شده است. برای ادامهٔ استفاده باید نسخهٔ $latestName را دریافت و نصب کنی." else "نسخهٔ $latestName آمادهٔ دریافت است. تا پایان مهلت ۲۴ ساعته می‌توانی بعداً به‌روزرسانی کنی.")
