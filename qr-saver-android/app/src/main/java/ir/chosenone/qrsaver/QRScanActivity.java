@@ -5,6 +5,8 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -18,11 +20,20 @@ import android.graphics.Color;
  */
 public class QRScanActivity extends com.journeyapps.barcodescanner.CaptureActivity {
     private boolean scannerFailed = false;
+    private com.journeyapps.barcodescanner.DecoratedBarcodeView scannerView;
+    private boolean torchEnabled = false;
+    private long lastTouchToggle = 0;
 
     @Override
     protected void onCreate(Bundle state) {
         try {
             super.onCreate(state);
+            int scannerId = getResources().getIdentifier("zxing_barcode_scanner", "id", getPackageName());
+            View scanner = scannerId == 0 ? null : findViewById(scannerId);
+            if (scanner instanceof com.journeyapps.barcodescanner.DecoratedBarcodeView) {
+                scannerView = (com.journeyapps.barcodescanner.DecoratedBarcodeView) scanner;
+                scannerView.setTorchOff();
+            }
         } catch (Throwable error) {
             showScannerError("شروع اسکنر ناموفق بود", error);
         }
@@ -49,6 +60,41 @@ public class QRScanActivity extends com.journeyapps.barcodescanner.CaptureActivi
         } catch (Throwable error) {
             showScannerError("توقف دوربین با خطا روبه‌رو شد", error);
         }
+    }
+
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (!scannerFailed && event.getAction() == MotionEvent.ACTION_UP && scannerView != null) {
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - lastTouchToggle > 250) {
+                lastTouchToggle = now;
+                try {
+                    if (torchEnabled) {
+                        scannerView.setTorchOff();
+                        torchEnabled = false;
+                        android.widget.Toast.makeText(this, "فلش خاموش شد", android.widget.Toast.LENGTH_SHORT).show();
+                    } else {
+                        scannerView.setTorchOn();
+                        torchEnabled = true;
+                        android.widget.Toast.makeText(this, "فلش روشن شد", android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Exception error) {
+                    torchEnabled = false;
+                    android.widget.Toast.makeText(this, "فلش در دسترس نیست", android.widget.Toast.LENGTH_SHORT).show();
+                }
+            }
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    @Override
+    protected void onPause() {
+        if (scannerView != null && torchEnabled) {
+            try { scannerView.setTorchOff(); } catch (Exception ignored) {}
+            torchEnabled = false;
+        }
+        super.onPause();
     }
 
     private void showScannerError(String title, Throwable error) {
