@@ -46,8 +46,15 @@ import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import com.google.firebase.FirebaseApp
-import com.google.firebase.messaging.FirebaseMessaging
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import java.util.concurrent.TimeUnit
 
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
@@ -151,7 +158,7 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl(if (target?.startsWith(BuildConfig.SITE_URL) == true) target else BuildConfig.SITE_URL)
 
         askNotificationPermission()
-        initializePush()
+        scheduleBroadcastChecks()
         // Silently check for a newer APK on every app launch; Android still asks the user to install it.
         checkForAppUpdate(showUpToDate = false)
         updateEnforcementHandler.postDelayed(updateEnforcementCheck, 5 * 60 * 1000L)
@@ -464,10 +471,28 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun initializePush() {
-        if (FirebaseApp.getApps(this).isNotEmpty()) {
-            FirebaseMessaging.getInstance().subscribeToTopic("breaking-news")
-        }
+    private fun scheduleBroadcastChecks() {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+        val seedRequest = OneTimeWorkRequestBuilder<RadarNotificationWorker>()
+            .setConstraints(constraints)
+            .setInputData(workDataOf("seed_only" to true))
+            .build()
+        WorkManager.getInstance(applicationContext).enqueueUniqueWork(
+            "radar-notification-seed",
+            ExistingWorkPolicy.KEEP,
+            seedRequest
+        )
+        val periodicRequest = PeriodicWorkRequestBuilder<RadarNotificationWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(constraints)
+            .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
+            "radar-notification-poll",
+            ExistingPeriodicWorkPolicy.KEEP,
+            periodicRequest
+        )
     }
 
     override fun onDestroy() {
