@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="qc_scan_laser">#35D6C1</color>
+    <color name="qc_scan_mask">#B8080F1B</color>
+    <color name="qc_scan_result">#E60D1A2B</color>
+    <color name="qc_scan_status">#FFFFFFFF</color>
+</resources>
