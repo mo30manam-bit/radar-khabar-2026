@@ -149,6 +149,67 @@ html[data-theme="dark"] .mobile-dock,html[data-theme="midnight"] .mobile-dock,ht
 .market-board .market-source a{color:var(--red)!important}
 .market-board .market-error{color:var(--red)!important}
 
+
+/* Global theme-aware contrast layer: all pages and shared components */
+:root{--card:var(--white);--border:var(--line)}
+/* Surface colors follow the active theme instead of fixed white/light values */
+.side-stack,.stat,.news-card,.source-panel,.empty,.contact-panel,.weather-toolbar,.weather-card,
+.home-memorial,.home-memorial-card,.market-board,.market-item,.library-panel-heading,
+.library-card,.library-featured-card,.cinema-card,.watch-card,.video-card,.game-card,
+.search-pop,.search-pop a,.memorial-card,.settings-panel,.settings-card,.ai-chat,.ai-side{
+ background:var(--white)!important;color:var(--ink)!important;border-color:var(--line)!important
+}
+.news-card h3,.source-panel h3,.source-panel .mini a,.side-item h3,.stat strong,
+.home-memorial-head h2,.home-memorial-card,.library-card h3,.library-featured-card h3,
+.library-home-heading h3,.library-search-heading h3,.weather-card h3,.weather-temp,
+.contact-panel h3,.market-head strong,.market-price,.cinema-card h3,.watch-card h3,
+.video-card h3,.game-card h3{color:var(--ink)}
+/* Secondary copy uses a readable theme-aware foreground */
+.news-card p,.card-meta,.card-bottom,.source-panel .sub,.side-item .meta,
+.section-heading p,.weather-condition,.weather-card-head span,.weather-toolbar p,
+.home-memorial-lead,.library-card p,.library-card small,.library-panel-heading p,
+.library-home-heading span,.library-search-heading span,.market-head span,
+.market-foot,.market-source,.results-count,.contact-panel p,.settings-note{
+ color:var(--muted)!important
+}
+/* Light controls and chips */
+.category-pill,.filter-btn,.search input,.site-search input,.weather-toolbar input,
+.contact-fields input,.contact-fields textarea,.library-category-chips button,
+.library-tabs button,.library-search input,.cinema-toolbar input,.cinema-filters button,
+.cinema-more-wrap button,.settings-row select,.settings-row input,.settings-row textarea{
+ background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important
+}
+.category-pill{background:var(--soft)!important}
+.filter-btn{color:var(--ink)!important}
+.filter-btn.active,.library-category-chips button.active,.library-tabs button.active,
+.library-search button{background:var(--navy)!important;color:#fff!important;border-color:var(--navy)!important}
+input::placeholder,textarea::placeholder{color:var(--muted)!important;opacity:1}
+select option{background:var(--white);color:var(--ink)}
+/* Soft information panels */
+.notice,.library-note{background:var(--soft)!important;color:var(--ink)!important}
+.home-memorial-card,.weather-metric,.weather-hour,.market-item{background:var(--soft)!important;color:var(--ink)!important}
+.market-board .market-item-top,.market-board .market-price{color:var(--ink)!important}
+.market-board .market-foot,.market-board .market-source{color:var(--muted)!important}
+.market-board .market-change.up{color:var(--green)!important}
+.market-board .market-change.down{color:var(--red)!important}
+/* Keep deliberately dark branded areas readable */
+.hero,.cinema-intro,.radar-assistant-message.assistant{color:#fff!important}
+.hero h1,.hero p,.hero .eyebrow,.cinema-intro strong,.cinema-intro span{color:#fff}
+html[data-theme="dark"] .ticker,html[data-theme="midnight"] .ticker,
+html[data-theme="forest"] .ticker{background:var(--white)!important;border-color:var(--line)!important}
+html[data-theme="dark"] .ticker-text,html[data-theme="midnight"] .ticker-text,
+html[data-theme="forest"] .ticker-text{color:var(--ink)!important}
+html[data-theme="dark"] .nav button,html[data-theme="midnight"] .nav button,
+html[data-theme="forest"] .nav button{color:var(--ink)!important}
+html[data-theme="dark"] .nav button.active,html[data-theme="midnight"] .nav button.active,
+html[data-theme="forest"] .nav button.active{color:var(--red)!important}
+html[data-theme="dark"] .news-card p,html[data-theme="midnight"] .news-card p,
+html[data-theme="forest"] .news-card p{color:var(--muted)!important}
+html[data-theme="dark"] .ai-messages,html[data-theme="midnight"] .ai-messages,
+html[data-theme="forest"] .ai-messages{background:var(--paper)!important;color:var(--ink)!important}
+html[data-theme="dark"] .ai-bubble.user,html[data-theme="midnight"] .ai-bubble.user,
+html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color:var(--ink)!important}
+
 </style>
 </head>
 <body>
