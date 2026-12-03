@@ -14,8 +14,8 @@ android {
         applicationId 'ir.radarkhabar.app'
         minSdk 23
         targetSdk 35
-        versionCode 5
-        versionName '1.0.4'
+        versionCode (project.findProperty('appVersionCode') ?: '5').toString().toInteger()
+        versionName (project.findProperty('appVersionName') ?: '1.0.4').toString()
         buildConfigField "String", "SITE_URL", "\"https://mo30manam-bit.github.io/radar-khabar-2026/\""
     }
     signingConfigs {
