@@ -241,7 +241,7 @@ public class MainActivity extends Activity {
     }
     void pickImage(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,10);}
     void pickFolder(){Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);startActivityForResult(i,11);}
-    void importImage(Uri uri,String folder){ProgressDialog pd=new ProgressDialog(this);pd.setMessage("در حال بررسی تصویر…");pd.setCancelable(false);pd.show();new AsyncTask<Void,Void,Integer>(){String err="";protected Integer doInBackground(Void...v){return importImageNow(uri,folder);}protected void onPostExecute(Integer n){if(pd.isShowing())pd.dismiss();refresh();toast(n>0?n+" کد وارد شد":"کدی در تصاویر این فایل پیدا نشد یا پردازش آن ناموفق بود");}}.execute();}
+    void importImage(Uri uri,String folder){ProgressDialog pd=new ProgressDialog(this);pd.setMessage("در حال بررسی تصویر…");pd.setCancelable(false);pd.show();new AsyncTask<Void,Void,ScanReport>(){protected ScanReport doInBackground(Void...v){ScanReport r=new ScanReport();r.total=1;scanOneImage(uri,folder,r);return r;}protected void onPostExecute(ScanReport r){if(pd.isShowing())pd.dismiss();refresh();showScanReport(r,"گزارش اسکن تصویر");}}.execute();}
     int importImageNow(Uri uri,String folder){
         try{
             BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
@@ -323,8 +323,63 @@ public class MainActivity extends Activity {
         return null;
     }
     String displayName(Uri u){String n="QR";try(Cursor c=getContentResolver().query(u,null,null,null,null)){if(c!=null&&c.moveToFirst()){int x=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(x>=0)n=c.getString(x);}}catch(Exception e){}return n;}
-    void importTree(Uri tree){try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception e){}String rootName=displayName(DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree)));if(rootName==null||rootName.isEmpty())rootName="پوشه واردشده";final String folderName=rootName,rootId=DocumentsContract.getTreeDocumentId(tree);ProgressDialog pd=new ProgressDialog(this);pd.setTitle("ورود پوشه");pd.setMessage("در حال بررسی تصاویر و استخراج کدها…");pd.setCancelable(false);pd.show();new AsyncTask<Void,Void,Integer>(){protected Integer doInBackground(Void...v){db.addFolder(folderName);return walk(tree,rootId,folderName);}protected void onPostExecute(Integer n){if(pd.isShowing())pd.dismiss();refresh();toast(n+" تصویر دارای کد وارد شد");}}.execute();}
-    int walk(Uri tree,String docId,String parent){int count=0;Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,docId);try(Cursor c=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){while(c!=null&&c.moveToNext()){String id=c.getString(0),name=c.getString(1),mime=c.getString(2);if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)){String child=parent.isEmpty()?name:parent+"/"+name;db.addFolder(child);count+=walk(tree,id,child);}else if(mime!=null&&mime.startsWith("image/")){Uri u=DocumentsContract.buildDocumentUriUsingTree(tree,id);count+=importImageNow(u,parent);}}}catch(Exception e){}return count;}
+    static class ScanReport {int total=0,processed=0,success=0,failed=0,codes=0;ArrayList<String> failures=new ArrayList<>();}
+    String scanReason(Exception e){String m=e==null?"":e.getMessage();if(e instanceof SecurityException)return "مجوز دسترسی به فایل صادر نشد";if(m==null||m.trim().isEmpty())return "خطای ناشناخته هنگام خواندن تصویر";if(m.contains("کدی پیدا نشد"))return "هیچ QR یا بارکدی در تصویر پیدا نشد";if(m.contains("قابل خواندن نیست"))return "فایل تصویر خراب یا غیرقابل‌خواندن است";if(m.contains("NoSuchFile")||m.contains("not found"))return "فایل پیدا نشد یا جابه‌جا شده است";return m;}
+    ScanReport scanOneImage(Uri uri,String folder,ScanReport report){
+        String name=displayName(uri);if(name==null||name.trim().isEmpty())name="فایل بدون نام";
+        try{
+            BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
+            try(InputStream probe=getContentResolver().openInputStream(uri)){if(probe==null)throw new Exception("فایل قابل دسترسی نیست");BitmapFactory.decodeStream(probe,null,bounds);}
+            if(bounds.outWidth<=0||bounds.outHeight<=0)throw new Exception("فایل تصویر خراب یا غیرقابل‌خواندن است");
+            int sample=1;while(Math.max(bounds.outWidth/sample,bounds.outHeight/sample)>3600)sample*=2;
+            BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=sample;opts.inPreferredConfig=Bitmap.Config.ARGB_8888;
+            Bitmap bitmap;try(InputStream in=getContentResolver().openInputStream(uri)){if(in==null)throw new Exception("فایل قابل دسترسی نیست");bitmap=BitmapFactory.decodeStream(in,null,opts);}
+            if(bitmap==null)throw new Exception("تصویر قابل خواندن نیست");
+            Result[] results;try{results=decodeResultsFromImage(bitmap);}finally{if(!bitmap.isRecycled())bitmap.recycle();}
+            if(results==null||results.length==0)throw new Exception("کدی پیدا نشد");
+            String base=name;if(base.lastIndexOf('.')>0)base=base.substring(0,base.lastIndexOf('.'));
+            int added=0;for(int k=0;k<results.length;k++){String itemName=results.length==1?base:base+" ("+(k+1)+")";String fmt=results[k].getBarcodeFormat().name();long id=db.add(itemName,results[k].getText(),folder,fmt);saveCodeImage(id,results[k].getText(),fmt);added++;}
+            report.success++;report.codes+=added;
+        }catch(OutOfMemoryError e){System.gc();report.failed++;report.failures.add(name+" — حافظه کافی برای پردازش تصویر وجود نداشت");}
+        catch(Exception e){report.failed++;report.failures.add(name+" — "+scanReason(e));}
+        report.processed++;return report;
+    }
+    void importTree(Uri tree){
+        try{getContentResolver().takePersistableUriPermission(tree,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception e){}
+        String rootName=displayName(DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree)));if(rootName==null||rootName.isEmpty())rootName="پوشه واردشده";
+        final String folderName=rootName,rootId=DocumentsContract.getTreeDocumentId(tree);
+        ProgressDialog pd=new ProgressDialog(this);pd.setTitle("ورود پوشه");pd.setMessage("در حال شمارش فایل‌ها…");pd.setCancelable(false);pd.show();
+        new AsyncTask<Void,String,ScanReport>(){
+            protected ScanReport doInBackground(Void...v){ScanReport report=new ScanReport();db.addFolder(folderName);walkWithReport(tree,rootId,folderName,report,this);return report;}
+            protected void onProgressUpdate(String...s){if(pd.isShowing())pd.setMessage(s[0]);}
+            protected void onPostExecute(ScanReport report){if(pd.isShowing())pd.dismiss();refresh();showScanReport(report,"گزارش اسکن پوشه");}
+        }.execute();
+    }
+    void walkWithReport(Uri tree,String docId,String parent,ScanReport report,AsyncTask<Void,String,ScanReport> task){
+        Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,docId);
+        try(Cursor c=getContentResolver().query(children,new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null)){
+            if(c==null)throw new Exception("فهرست فایل‌های این پوشه قابل خواندن نیست");
+            while(c.moveToNext()){
+                String id=c.getString(0),name=c.getString(1),mime=c.getString(2);
+                if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)){String child=parent.isEmpty()?name:parent+"/"+name;db.addFolder(child);walkWithReport(tree,id,child,report,task);}
+                else if(mime!=null&&mime.startsWith("image/")){
+                    Uri u=DocumentsContract.buildDocumentUriUsingTree(tree,id);report.total++;
+                    task.publishProgress("در حال اسکن "+report.processed+" فایل\nموفق: "+report.success+"  |  ناموفق: "+report.failed+"\nفایل فعلی: "+(name==null?"بدون نام":name));
+                    scanOneImage(u,parent,report);
+                    task.publishProgress("پیشرفت: "+report.processed+" فایل\nموفق: "+report.success+"  |  ناموفق: "+report.failed);
+                }
+            }
+        }catch(Exception e){report.failures.add(parent+" — خطا در فهرست‌کردن پوشه: "+scanReason(e));}
+    }
+    void showScanReport(ScanReport r,String title){
+        String summary="کل فایل‌های تصویری: "+r.total+"\nبررسی‌شده: "+r.processed+"\nموفق: "+r.success+"\nناموفق: "+r.failed+"\nتعداد کدهای استخراج‌شده: "+r.codes;
+        TextView heading=label(summary,15,ink);heading.setPadding(18,14,18,14);
+        LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.addView(heading);
+        if(!r.failures.isEmpty()){TextView failTitle=label("جزئیات فایل‌های ناموفق:",14,0xffffa66b);failTitle.setPadding(18,8,18,6);content.addView(failTitle);for(String failure:r.failures){TextView item=label("• "+failure,12,ink);item.setPadding(18,5,18,5);content.addView(item);}}
+        else{TextView ok=label("همه فایل‌ها با موفقیت پردازش شدند.",13,0xff55c99a);ok.setPadding(18,8,18,8);content.addView(ok);}
+        ScrollView scroll=new ScrollView(this);scroll.addView(content);
+        new AlertDialog.Builder(this).setTitle(title).setView(scroll).setPositiveButton("باشه",null).show();
+    }
     void refresh(){
         if(list==null)return;list.removeAllViews();
         LinearLayout bulk=new LinearLayout(this);bulk.setGravity(Gravity.RIGHT);
