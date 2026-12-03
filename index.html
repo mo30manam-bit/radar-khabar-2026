@@ -100,6 +100,18 @@ html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}htm
 <div class="settings-row"><div><strong data-i18n="languageLabel">زبان برنامه</strong><p data-i18n="languageDesc">زبان منوها و بخش‌های رابط کاربری را انتخاب کن</p></div><select id="language-select" aria-label="زبان برنامه"><option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="fr">Français</option></select></div>
 <div class="settings-row"><div><strong data-i18n="appearanceLabel">حالت نمایش</strong><p data-i18n="appearanceDesc">تم روشن یا تاریک را انتخاب کن</p></div><button id="theme-toggle" class="theme-toggle" type="button" aria-label="فعال‌سازی تم تاریک" aria-pressed="false"><span class="theme-icon" aria-hidden="true">☾</span><span class="theme-label">تم تاریک</span></button></div>
 <div class="settings-row"><div><strong data-i18n="updateShort">به‌روزرسانی</strong><p>بررسی نسخهٔ جدید و دریافت آخرین امکانات برنامه</p></div><button type="button" class="theme-toggle" data-app-update><span aria-hidden="true">↻</span><span>بررسی به‌روزرسانی</span></button></div>
+<div class="settings-admin-notify" style="margin-top:22px;padding:18px;background:var(--white);border:1px solid var(--line);box-shadow:var(--shadow)">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px"><strong style="font-size:16px">🔔 پنل ارسال اعلان همگانی</strong><span style="font-size:10px;color:var(--gold);font-weight:800">در حال راه‌اندازی</span></div>
+<p style="font-size:11px;line-height:2;color:var(--muted);margin:0 0 14px">ورود مدیر و ارسال پیام به گوشی‌های دارای اپ رادار خبر از طریق Cloudflare انجام خواهد شد. رمز ورود در کد سایت ذخیره نمی‌شود.</p>
+<div style="display:grid;gap:10px;max-width:620px">
+<label for="radar-admin-password" style="font-size:11px;font-weight:700">رمز ورود مدیر</label>
+<div style="display:flex;gap:8px"><input id="radar-admin-password" type="password" autocomplete="current-password" placeholder="رمز مدیر" disabled style="flex:1;min-width:0;padding:11px;border:1px solid var(--line);background:var(--paper);font:inherit;font-size:12px"><button type="button" disabled style="border:1px solid var(--line);background:var(--soft);padding:0 14px">ورود</button></div>
+<label for="radar-admin-message" style="font-size:11px;font-weight:700">متن اعلان</label>
+<textarea id="radar-admin-message" rows="3" placeholder="متن پیام همگانی..." disabled style="width:100%;padding:11px;border:1px solid var(--line);background:var(--paper);font:inherit;font-size:12px;resize:vertical"></textarea>
+<button type="button" disabled style="padding:12px;border:0;background:var(--navy);color:#fff;font:inherit;font-size:12px;opacity:.55">ارسال اعلان برای گوشی‌ها</button>
+</div>
+<div class="notice" style="margin-bottom:0">این پنل هنوز به سرویس ارسال اعلان متصل نیست؛ تا تکمیل تنظیمات امن Cloudflare، ورود و ارسال عمداً غیرفعال است.</div>
+</div>
 <p class="settings-note" data-i18n="translationNote">با تغییر زبان، منوها و برچسب‌های اصلی تغییر می‌کنند؛ متن خبرها مطابق زبان منبع منتشرکننده باقی می‌ماند.</p>
 </div>
 </section>
