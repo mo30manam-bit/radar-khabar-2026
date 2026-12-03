@@ -48,7 +48,18 @@ function renderVideos(){
  }),{threshold:[.0,.6]});
  slides.forEach(slide=>io.observe(slide));
 }
-async function loadShorts(){const status=$("shorts-status");try{const d=await api("/shorts/list");videos=Array.isArray(d.items)&&d.items.length?d.items:BUILTIN_SHORTS.slice();if(status)status.textContent=faNumber(videos.length)+" ویدیو در فید"+(d.source==="built-in"?" · نسخهٔ پایه":"");renderVideos()}catch(e){videos=BUILTIN_SHORTS.slice();if(status)status.textContent=faNumber(videos.length)+" ویدیوی آماده · اتصال خودکار پس از فعال‌سازی Worker";renderVideos()}}
+async function loadShorts(){
+ const status=$("shorts-status");
+ let catalogue=[],remote=[];
+ try{const response=await fetch("./data/shorts.json",{cache:"no-store"});if(response.ok){const data=await response.json();catalogue=Array.isArray(data.items)?data.items:[]}}catch(_){}
+ try{const data=await api("/shorts/list");remote=Array.isArray(data.items)?data.items:[]}catch(_){}
+ const blocked=new Set(["https://www.youtube.com/shorts/BH3CC3JoG8U","https://www.youtube.com/shorts/hMwxTWRNuA8","https://www.youtube.com/shorts/hzouxEVyxXY","https://www.youtube.com/shorts/9rv6wk00Cl0","https://www.youtube.com/shorts/pk1NUbK6Y0I"]);
+ const merged=new Map();
+ [...BUILTIN_SHORTS,...catalogue,...remote].forEach(v=>{if(v&&v.url&&!blocked.has(v.url))merged.set(v.url,v)});
+ videos=[...merged.values()];
+ if(status)status.textContent=faNumber(videos.length)+" ویدیوی کوتاه · به‌روزرسانی خودکار هر ۳ ساعت";
+ renderVideos();
+}
 function setAdminStatus(t,error=false){const el=$("shorts-admin-status");if(el){el.textContent=t;el.style.color=error?"#d44":"var(--green)"}}
 async function loadAdminStats(){const el=$("shorts-admin-stats-list");if(!el)return;try{const d=await api("/analytics/stats");updateTotal(d.total);el.innerHTML="<strong>مجموع بازدیدها: "+faNumber(d.total)+"</strong><ol>"+(d.items||[]).slice(0,10).map(x=>"<li>"+safe(x.title||"محتوای بدون عنوان")+" — "+faNumber(x.count)+" بازدید</li>").join("")+"</ol>"}catch(e){el.textContent="دریافت آمار ناموفق بود: "+e.message}}
 $("shorts-search")?.addEventListener("input",renderVideos);
