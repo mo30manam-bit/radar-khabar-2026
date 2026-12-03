@@ -196,6 +196,20 @@ async function siteMirrorRoute(request){
   return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers});
  }catch(error){return new Response("Radar Khabar mirror is temporarily unavailable",{status:502,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}})}
 }
+async function appDownloadRoute(request){
+ const url=new URL(request.url);
+ if(url.pathname!=="/download/app-release.apk")return null;
+ if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method Not Allowed",{status:405});
+ try{
+  const upstream=await fetch("https://github.com/mo30manam-bit/radar-khabar-2026/releases/latest/download/app-release.apk",{headers:{"Accept":"application/octet-stream","User-Agent":"RadarKhabar-App-Updater/1.0"},redirect:"follow",signal:AbortSignal.timeout(30000)});
+  if(!upstream.ok)return new Response("Latest APK is not available",{status:upstream.status});
+  const headers=new Headers(upstream.headers);
+  headers.set("Content-Type","application/vnd.android.package-archive");
+  headers.set("Content-Disposition",'attachment; filename="radar-khabar.apk"');
+  headers.set("Cache-Control","public, max-age=300");
+  return new Response(upstream.body,{status:200,headers});
+ }catch(_){return new Response("APK download is temporarily unavailable",{status:502})}
+}
 async function marketRatesRoute(request,allowed){
  const url=new URL(request.url);
  if(url.pathname!=="/rates"||request.method!=="GET")return null;
@@ -219,6 +233,8 @@ export default {
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":allowed,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Vary":"Origin"}});
   const mirrorResponse=await siteMirrorRoute(request);
   if(mirrorResponse)return mirrorResponse;
+  const downloadResponse=await appDownloadRoute(request);
+  if(downloadResponse)return downloadResponse;
   const ratesResponse=await marketRatesRoute(request,allowed);
   if(ratesResponse)return ratesResponse;
   const notificationResponse=await notificationRoutes(request,env,origin,allowed);
