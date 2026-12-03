@@ -220,10 +220,25 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this@MainActivity, "امنیت غیرفعال شد.", Toast.LENGTH_SHORT).show()
         } } }
         @JavascriptInterface fun changeSecurityPassword() { runOnUiThread { verifyPasswordDialog("رمز فعلی را وارد کن.") { promptNewPassword() } } }
-        @JavascriptInterface fun setBiometricEnabled(enabled: Boolean) { runOnUiThread {
-            if (enabled && !biometricAvailable()) Toast.makeText(this@MainActivity, "زیست‌سنجی در این گوشی در دسترس نیست.", Toast.LENGTH_LONG).show()
-            else securityPrefs.edit().putBoolean("biometric", enabled).apply()
-        } }
+        @JavascriptInterface fun setBiometricEnabled(enabled: Boolean): String {
+            if (!securityPrefs.getBoolean("enabled", false)) return "security_disabled"
+            if (enabled && !biometricAvailable()) {
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "ابتدا اثر انگشت یا تشخیص چهره را در تنظیمات گوشی ثبت کن.", Toast.LENGTH_LONG).show()
+                }
+                return "biometric_unavailable"
+            }
+            // SharedPreferences.apply() updates the in-memory value synchronously.
+            // Do not defer this write to runOnUiThread: the WebView immediately reads
+            // securityStatus() after the bridge call and would otherwise reset the checkbox.
+            securityPrefs.edit().putBoolean("biometric", enabled).apply()
+            runOnUiThread {
+                Toast.makeText(this@MainActivity,
+                    if (enabled) "ورود زیست‌سنجی فعال شد." else "ورود زیست‌سنجی غیرفعال شد.",
+                    Toast.LENGTH_SHORT).show()
+            }
+            return "ok"
+        }
 
         @JavascriptInterface
         fun checkForUpdate() {
