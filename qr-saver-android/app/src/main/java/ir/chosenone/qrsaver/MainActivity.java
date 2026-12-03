@@ -186,7 +186,7 @@ public class MainActivity extends Activity {
         if(replaceId>=0){db.replaceValue(replaceId,value,f);saveCodeImage(replaceId,value,f);replaceId=-1;refresh();toast("کد جایگزین شد و تصویر جدید ساخته شد");return;}
         EditText name=new EditText(this);name.setSingleLine(true);name.setHint("نام دلخواه کد");
         LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setPadding(18,14,18,14);frame.setBackground(rounded(0xff123b50,18));
-        TextView heading=label("✓  کد شناسایی شد  ·  "+formatTitle(f),14,0xff8fe9e0);frame.addView(heading);
+        TextView heading=label("✓  کد شناسایی شد  ·  "+formatTitle(f),14,0xff8fe9e0);frame.addView(heading);name.setTextSize(14);frame.addView(name);
         TextView valueView=label(value,15,Color.WHITE);valueView.setPadding(0,10,0,10);frame.addView(valueView);
         frame.addView(label("اگر همین کد است، تأیید و ذخیره را بزن.",11,0xffc4d9e8));
         new AlertDialog.Builder(this).setTitle("تأیید کد پیدا‌شده").setView(frame).setNegativeButton("اسکن دوباره",(d,w)->startScan()).setNeutralButton("انصراف",null).setPositiveButton("تأیید و ذخیره",(d,w)->{String n=name.getText().toString().trim();if(n.isEmpty())n=formatTitle(f)+" "+System.currentTimeMillis();long id=db.add(n,value,currentFolder,f);saveCodeImage(id,value,f);refresh();toast("کد ذخیره شد و تصویرش ساخته شد");}).show();
@@ -207,8 +207,8 @@ public class MainActivity extends Activity {
             if(results==null||results.length==0)throw new Exception("کدی پیدا نشد");
             String n=displayName(uri);if(n.lastIndexOf('.')>0)n=n.substring(0,n.lastIndexOf('.'));
             int added=0;for(int k=0;k<results.length;k++){String itemName=results.length==1?n:n+" ("+(k+1)+")";String fmt=results[k].getBarcodeFormat().name();long id=db.add(itemName,results[k].getText(),folder,fmt);saveCodeImage(id,results[k].getText(),fmt);added++;}return added;
-        }catch(OutOfMemoryError e){System.gc();err="حجم تصویر بیش از توان پردازش گوشی است";return 0;}
-        catch(Exception e){err="کدی در تصویر پیدا نشد یا فایل قابل پردازش نیست";return 0;}
+        }catch(OutOfMemoryError e){System.gc();android.util.Log.e("QCMan","Image decode out of memory",e);return 0;}
+        catch(Exception e){android.util.Log.e("QCMan","Image decode failed",e);return 0;}
     }
     Result[] decodeResultsFromImage(Bitmap source){
         try{int w=source.getWidth(),h=source.getHeight();int[] px=new int[w*h];source.getPixels(px,0,w,0,0,w,h);RGBLuminanceSource lum=new RGBLuminanceSource(w,h,px);EnumMap<DecodeHintType,Object> hints=new EnumMap<>(DecodeHintType.class);hints.put(DecodeHintType.POSSIBLE_FORMATS,Arrays.asList(BarcodeFormat.values()));hints.put(DecodeHintType.TRY_HARDER,Boolean.TRUE);hints.put(DecodeHintType.ALSO_INVERTED,Boolean.TRUE);MultiFormatReader reader=new MultiFormatReader();reader.setHints(hints);try{return new com.google.zxing.multi.GenericMultipleBarcodeReader(reader).decodeMultiple(new BinaryBitmap(new HybridBinarizer(lum)),hints);}catch(Exception ignored){}}catch(Exception ignored){}
@@ -263,7 +263,7 @@ public class MainActivity extends Activity {
         }
         RGBLuminanceSource luminance=new RGBLuminanceSource(w,h,pixels);
         EnumMap<DecodeHintType,Object> hints=new EnumMap<>(DecodeHintType.class);
-        hints.put(DecodeHintType.POSSIBLE_FORMATS,Collections.singletonList(BarcodeFormat.QR_CODE));
+        hints.put(DecodeHintType.POSSIBLE_FORMATS,Arrays.asList(BarcodeFormat.values()));
         hints.put(DecodeHintType.TRY_HARDER,Boolean.TRUE);
         hints.put(DecodeHintType.ALSO_INVERTED,Boolean.TRUE);
         for(int pass=0;pass<4;pass++){
