@@ -424,19 +424,21 @@ public class MainActivity extends Activity {
             protected org.json.JSONObject doInBackground(Void...v){
                 java.net.HttpURLConnection con=null;
                 try{
-                    java.net.URL url=new java.net.URL("https://api.github.com/repos/mo30manam-bit/radar-khabar-2026/releases/latest");
+                    java.net.URL url=new java.net.URL("https://api.github.com/repos/mo30manam-bit/radar-khabar-2026/releases?per_page=100");
                     con=(java.net.HttpURLConnection)url.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(15000);con.setReadTimeout(20000);con.setRequestProperty("Accept","application/vnd.github+json");con.setRequestProperty("User-Agent","QC-Man-Android");
                     int code=con.getResponseCode();if(code!=200)throw new Exception("HTTP "+code);
                     ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=con.getInputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);}
-                    return new org.json.JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));
+                    return new org.json.JSONObject().put("releases",new org.json.JSONArray(new String(out.toByteArray(),StandardCharsets.UTF_8)));
                 }catch(Exception e){error=e.getMessage()==null?"خطای ارتباط":e.getMessage();return null;}finally{if(con!=null)con.disconnect();}
             }
             protected void onPostExecute(org.json.JSONObject release){
                 if(progress.isShowing())progress.dismiss();
                 if(release==null){new AlertDialog.Builder(MainActivity.this).setTitle("بررسی به‌روزرسانی ناموفق بود").setMessage("اتصال به سرور نسخه‌ها برقرار نشد. اینترنت را بررسی کن و دوباره تلاش کن.\n"+error).setPositiveButton("تلاش دوباره",(d,w)->checkForUpdates()).setNegativeButton("بستن",null).show();return;}
                 try{
-                    String tag=release.getString("tag_name"),latest=tag.startsWith("qc-man-v")?tag.substring(8):tag;
-                    String apkUrl="";org.json.JSONArray assets=release.getJSONArray("assets");
+                    org.json.JSONArray releases=release.getJSONArray("releases");org.json.JSONObject selected=null;String latest="";
+                    for(int r=0;r<releases.length();r++){org.json.JSONObject candidate=releases.getJSONObject(r);String candidateTag=candidate.optString("tag_name","");if(!candidateTag.startsWith("qc-man-v"))continue;String candidateVersion=candidateTag.substring(8);if(selected==null||compareVersions(candidateVersion,latest)>0){selected=candidate;latest=candidateVersion;}}
+                    if(selected==null)throw new Exception("هیچ نسخه‌ای از QC من در انتشارها پیدا نشد");
+                    String apkUrl="";org.json.JSONArray assets=selected.getJSONArray("assets");
                     for(int i=0;i<assets.length();i++){org.json.JSONObject a=assets.getJSONObject(i);if("QC-Man.apk".equals(a.optString("name"))){apkUrl=a.optString("browser_download_url");break;}}
                     if(apkUrl.isEmpty()||!apkUrl.startsWith("https://github.com/"))throw new Exception("فایل نصب در انتشار پیدا نشد");
                     if(compareVersions(latest,BuildConfig.VERSION_NAME)<=0){new AlertDialog.Builder(MainActivity.this).setTitle("برنامه به‌روز است").setMessage("نسخه نصب‌شده: "+BuildConfig.VERSION_NAME+"\nآخرین نسخه: "+latest).setPositiveButton("باشه",null).show();return;}
@@ -452,22 +454,30 @@ public class MainActivity extends Activity {
             new AlertDialog.Builder(this).setTitle("اجازه نصب به‌روزرسانی").setMessage("برای نصب نسخه جدید، اجازه نصب برنامه از این منبع را فعال کن. بعد از برگشت، دوباره روی «به‌روزرسانی» بزن.").setNegativeButton("انصراف",null).setPositiveButton("رفتن به تنظیمات",(d,w)->{try{startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}catch(Exception e){toast("تنظیمات نصب در دسترس نیست");}}).show();return;
         }
         try{
-            File dir=getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);if(dir==null)throw new Exception("فضای ذخیره‌سازی در دسترس نیست");File old=new File(dir,"qc-man-update.apk");if(old.exists())old.delete();
-            DownloadManager.Request request=new DownloadManager.Request(Uri.parse(url));request.setTitle("به‌روزرسانی QC من "+version);request.setDescription("دریافت فایل نصب");request.setMimeType("application/vnd.android.package-archive");request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);request.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,"qc-man-update.apk");
-            DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);updateDownloadId=dm.enqueue(request);
+            DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
+            if(updateReceiver!=null){try{unregisterReceiver(updateReceiver);}catch(Exception ignored){}updateReceiver=null;}
             updateReceiver=new BroadcastReceiver(){@Override public void onReceive(Context context,Intent intent){if(DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())&&intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1)==updateDownloadId){installDownloadedUpdate();}}};
-            IntentFilter filter=new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);if(Build.VERSION.SDK_INT>=33)registerReceiver(updateReceiver,filter,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(updateReceiver,filter);
-            toast("دانلود به‌روزرسانی آغاز شد");
+            IntentFilter filter=new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);if(Build.VERSION.SDK_INT>=33)registerReceiver(updateReceiver,filter,Context.RECEIVER_EXPORTED);else registerReceiver(updateReceiver,filter);
+            DownloadManager.Request request=new DownloadManager.Request(Uri.parse(url));
+            request.setTitle("به‌روزرسانی QC من "+version);request.setDescription("فایل نصب در پوشه Downloads ذخیره می‌شود");request.setMimeType("application/vnd.android.package-archive");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"QC-Man-v"+version+".apk");
+            updateDownloadId=dm.enqueue(request);
+            toast("دانلود آغاز شد؛ پس از اتمام، نصب‌کننده باز می‌شود");
         }catch(Exception e){toast("شروع دانلود ناموفق بود: "+e.getMessage());}
     }
     void installDownloadedUpdate(){
         try{
-            DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);DownloadManager.Query q=new DownloadManager.Query().setFilterById(updateDownloadId);Cursor c=dm.query(q);boolean ok=false;if(c!=null&&c.moveToFirst())ok=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))==DownloadManager.STATUS_SUCCESSFUL;if(c!=null)c.close();
-            if(!ok){toast("دانلود کامل نشد؛ دوباره تلاش کن");return;}
-            File apk=new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),"qc-man-update.apk");if(!apk.exists()||apk.length()<100000)throw new Exception("فایل نصب ناقص است");
-            Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".fileprovider",apk);
-            Intent install=new Intent(Intent.ACTION_VIEW);install.setDataAndType(uri,"application/vnd.android.package-archive");install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(install);
-        }catch(Exception e){toast("بازکردن نصب‌کننده ناموفق بود: "+e.getMessage());}
+            DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
+            DownloadManager.Query q=new DownloadManager.Query().setFilterById(updateDownloadId);Cursor c=dm.query(q);boolean ok=false;String statusMessage="";
+            if(c!=null&&c.moveToFirst()){int status=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));ok=status==DownloadManager.STATUS_SUCCESSFUL;if(!ok)statusMessage=c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));}if(c!=null)c.close();
+            if(!ok)throw new Exception("دانلود کامل نشد. کد وضعیت: "+statusMessage);
+            Uri uri=dm.getUriForDownloadedFile(updateDownloadId);if(uri==null)throw new Exception("فایل دانلودشده پیدا نشد؛ پوشه Downloads را بررسی کن");
+            Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);install.setDataAndType(uri,"application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);install.putExtra(Intent.EXTRA_RETURN_RESULT,true);
+            startActivityForResult(install,99);
+            toast("فایل در Downloads ذخیره شد؛ نصب‌کننده باز شد");
+        }catch(Exception e){new AlertDialog.Builder(this).setTitle("نصب خودکار باز نشد").setMessage(e.getMessage()+"\nفایل APK در پوشه Downloads ذخیره شده است و می‌توانی آن را دستی نصب کنی.").setPositiveButton("باشه",null).show();}
     }
     @Override protected void onDestroy(){if(updateReceiver!=null){try{unregisterReceiver(updateReceiver);}catch(Exception ignored){}}super.onDestroy();}
     void showCodeImage(long id,String value,String format){File f=qrImageFile(id);if(!f.exists())ensureCodeImage(id,value,format);ImageView image=new ImageView(this);image.setImageURI(Uri.fromFile(f));image.setAdjustViewBounds(true);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setBackgroundColor(Color.WHITE);image.setPadding(18,18,18,18);new AlertDialog.Builder(this).setTitle(formatTitle(format)+" · تصویر کامل").setView(image).setPositiveButton("بستن",null).show();}
