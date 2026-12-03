@@ -29,6 +29,12 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
 import android.provider.MediaStore;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
@@ -37,14 +43,18 @@ import com.google.zxing.integration.android.IntentResult;
 // QC Man 2.13 - compact archive action rows.
 public class MainActivity extends Activity {
     DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver;
-    final int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2;
+    int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
     static final int CAMERA_REQ=77;
 
-    @Override public void onCreate(Bundle b) { super.onCreate(b); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); }
+    @Override public void onCreate(Bundle b) { super.onCreate(b); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); if(isSecurityEnabled())showAppLock(); else appUnlocked=true; }
+    void applyAppearance(){boolean light=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false);if(light){bg=0xfff2f5f9;panel=0xffffffff;panel2=0xffe5edf5;ink=0xff172536;muted=0xff63758a;blue=0xff1677b8;cyan=0xff087f78;}else{bg=0xff0b1220;panel=0xff15243a;panel2=0xff1b304c;ink=0xfff1f7ff;muted=0xff9bb0c9;blue=0xff42c8ff;cyan=0xff16e0c2;}}
+    String tr(String s){String lang=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("language","fa");if("fa".equals(lang))return s;String[][] pairs={
+      {"QC من","My QC"},{"آرشیو هوشمند کدهای QR","Smart QR Code Archive"},{"اسکن سریع و مدیریت آسان","Quick Scan & Easy Management"},{"همه کدها،\nیک‌جا و همیشه در دسترس","All your codes,\none place, always available"},{"ذخیره، دسته‌بندی و بازیابی QRها فقط روی گوشی شما","Save, organize and restore QR codes on your phone"},{"شروع سریع","Quick Start"},{"⌗     اسکن QR و بارکد با دوربین","⌗     Scan QR & Barcode"},{"▧  انتخاب از تصویر","▧  Scan Image"},{"＋  ساخت QR یا بارکد","＋  Create QR / Barcode"},{"✎  افزودن با نام و توضیحات دلخواه","✎  Add Name & Description"},{"▣  ورود پوشه","▣  Import Folder"},{"▤  پوشه جدید","▤  New Folder"},{"ابزارهای آرشیو","Archive Tools"},{"به‌روزرسانی","Update"},{"ژورنال","History"},{"قالب‌ها","Templates"},{"پروفایل","Profile"},{"اشتراک‌گذاری برنامه","Share App"},{"اشتراک‌گذاری آرشیو","Share Archive"},{"پشتیبان‌گیری الآن","Back Up Now"},{"بازیابی نسخه پشتیبان","Restore Backup"},{"ذخیره بک‌آپ در حافظه گوشی","Save Backup to Phone"},{"آرشیو کدهای من","My Code Archive"},{"مدیریت و جست‌وجو","Manage & Search"},{"⌕   جست‌وجو در نام، محتوا یا پوشه","⌕   Search name, content or folder"},{"🔒  اطلاعات شما فقط روی همین گوشی نگهداری می‌شود","🔒  Your data stays on this device"},{"منو","Menu"},{"تنظیمات","Settings"},{"ظاهر برنامه","Appearance"},{"روشن","Light"},{"تاریک","Dark"},{"زبان برنامه","App Language"},{"فارسی","Persian"},{"انگلیسی","English"},{"عربی","Arabic"},{"امنیت","Security"},{"رمز عبور","Password"},{"الگوی ترسیمی","Pattern Lock"},{"اثر انگشت","Fingerprint"},{"ذخیره شد","Saved"},{"بازگشت","Back"},{"بستن","Close"},{"تأیید نهایی","Confirm"},{"انصراف","Cancel"}
+    };for(String[] p:pairs)if(s.equals(p[0]))return p[1];if("ar".equals(lang)){String[][] ar={{"QC من","QC الخاص بي"},{"آرشیو کدهای من","أرشيف الرموز"},{"تنظیمات","الإعدادات"},{"امنیت","الأمان"},{"ظاهر برنامه","المظهر"},{"زبان برنامه","لغة التطبيق"},{"روشن","فاتح"},{"تاریک","داكن"},{"فارسی","الفارسية"},{"انگلیسی","الإنجليزية"},{"عربی","العربية"},{"اثر انگشت","بصمة الإصبع"},{"رمز عبور","كلمة المرور"},{"الگوی ترسیمی","نمط القفل"},{"بستن","إغلاق"},{"انصراف","إلغاء"},{"تأیید نهایی","تأكيد"}};for(String[] p:ar)if(s.equals(p[0]))return p[1];}return s;}
     GradientDrawable rounded(int color,int r){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(r);return d;}
     GradientDrawable outlined(int fill,int stroke,int r){GradientDrawable d=rounded(fill,r);d.setStroke(2,stroke);return d;}
-    TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.RIGHT);t.setTextDirection(View.TEXT_DIRECTION_RTL);t.setTypeface(uiFont!=null?uiFont:Typeface.create("sans-serif",Typeface.NORMAL));t.setIncludeFontPadding(false);return t;}
-    Button btn(String s, boolean primary){Button b=new Button(this);b.setText(s);b.setTextColor(primary?0xff061925:ink);b.setTextSize(13);b.setAllCaps(false);b.setTypeface(uiBold!=null?uiBold:Typeface.create("sans-serif-medium",Typeface.BOLD));b.setPadding(12,8,12,8);b.setMinHeight(0);b.setStateListAnimator(null);b.setBackground(rounded(primary?cyan:panel2,18));return b;}
+    TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(tr(s));t.setTextSize(size);t.setTextColor(color);boolean rtl="fa".equals(getSharedPreferences("qrsaver",MODE_PRIVATE).getString("language","fa"))||"ar".equals(getSharedPreferences("qrsaver",MODE_PRIVATE).getString("language","fa"));t.setGravity(rtl?Gravity.RIGHT:Gravity.LEFT);t.setTextDirection(rtl?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);t.setTypeface(uiFont!=null?uiFont:Typeface.create("sans-serif",Typeface.NORMAL));t.setIncludeFontPadding(false);return t;}
+    Button btn(String s, boolean primary){Button b=new Button(this);b.setText(tr(s));b.setTextColor(primary?0xff061925:ink);b.setTextSize(13);b.setAllCaps(false);b.setTypeface(uiBold!=null?uiBold:Typeface.create("sans-serif-medium",Typeface.BOLD));b.setPadding(12,8,12,8);b.setMinHeight(0);b.setStateListAnimator(null);b.setBackground(rounded(primary?cyan:panel2,18));return b;}
     void build(){
         ScrollView root=new ScrollView(this);
         root.setFillViewport(true);
@@ -76,6 +86,7 @@ public class MainActivity extends Activity {
         top.addView(brandText);
         View gap=new View(this);
         top.addView(gap,new LinearLayout.LayoutParams(0,1,1));
+        Button hamburger=small("☰");hamburger.setTextSize(21);hamburger.setTextColor(ink);hamburger.setBackground(rounded(panel2,18));LinearLayout.LayoutParams menuLp=new LinearLayout.LayoutParams(46,46);menuLp.rightMargin=7;top.addView(hamburger,menuLp);hamburger.setOnClickListener(v->showHamburgerMenu());
         Button profile=small("◉");
         profile.setTextSize(20);
         profile.setTextColor(ink);
@@ -431,8 +442,8 @@ public class MainActivity extends Activity {
         if(file==null||!file.exists())return;File[] children=file.listFiles();if(children!=null)for(File child:children)deleteTree(child);file.delete();
     }
     @Override protected void onStop(){super.onStop();scheduleAutoBackup();}
-    void confirmChange(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(title).setMessage(message+"\n\nاین تغییر فقط پس از تأیید نهایی تو انجام می‌شود.").setNegativeButton("انصراف",(d,w)->{if(pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;}replaceId=-1;}).setPositiveButton("تأیید نهایی",(d,w)->action.run()).show();}
-    @Override protected void onResume(){super.onResume();if(bubbleToggleButton!=null)bubbleToggleButton.setText(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");}
+    void confirmChange(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(tr(title)).setMessage(tr(message)+"\n\n"+tr("این تغییر فقط پس از تأیید نهایی تو انجام می‌شود.")).setNegativeButton(tr("انصراف"),(d,w)->{if(pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;}replaceId=-1;}).setPositiveButton(tr("تأیید نهایی"),(d,w)->action.run()).show();}
+    @Override protected void onResume(){super.onResume();if(!appUnlocked&&isSecurityEnabled()&&lockDialog==null)showAppLock();if(bubbleToggleButton!=null)bubbleToggleButton.setText(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("quick_scan",false)){intent.removeExtra("quick_scan");new Handler().postDelayed(this::startScan,350);}}
     void startScan(){
         if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},CAMERA_REQ);return;}
@@ -854,6 +865,92 @@ public class MainActivity extends Activity {
     Bitmap createCodeBitmap(String value,String format){
         Bitmap bitmap=null;try{BarcodeFormat bf=BarcodeFormat.valueOf(format==null?"QR_CODE":format);int width=320,height=(bf==BarcodeFormat.QR_CODE||bf==BarcodeFormat.DATA_MATRIX||bf==BarcodeFormat.AZTEC)?320:150;Map<EncodeHintType,Object> hints=new EnumMap<>(EncodeHintType.class);hints.put(EncodeHintType.CHARACTER_SET,"UTF-8");hints.put(EncodeHintType.MARGIN,2);if(bf==BarcodeFormat.QR_CODE)hints.put(EncodeHintType.ERROR_CORRECTION,ErrorCorrectionLevel.M);BitMatrix matrix=new MultiFormatWriter().encode(value,bf,width,height,hints);int[] px=new int[width*height];for(int y=0;y<height;y++)for(int x=0;x<width;x++)px[y*width+x]=matrix.get(x,y)?Color.BLACK:Color.WHITE;bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);bitmap.setPixels(px,0,width,0,0,width,height);return bitmap;}catch(Exception e){return null;}
     }
+
+    void showHamburgerMenu(){
+        if(menuPopup!=null&&menuPopup.isShowing()){menuPopup.dismiss();return;}
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,12,12,12);box.setBackground(rounded(panel,18));
+        Button settings=small("⚙  تنظیمات");settings.setGravity(Gravity.CENTER);box.addView(settings,new LinearLayout.LayoutParams(220,48));settings.setOnClickListener(v->{if(menuPopup!=null)menuPopup.dismiss();showSettings();});
+        Button profile=small("◉  پروفایل");profile.setGravity(Gravity.CENTER);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,46);pp.topMargin=6;box.addView(profile,pp);profile.setOnClickListener(v->{if(menuPopup!=null)menuPopup.dismiss();showProfile();});
+        menuPopup=new PopupWindow(box,-2,-2,true);menuPopup.setBackgroundDrawable(rounded(panel,18));menuPopup.setOutsideTouchable(true);menuPopup.setElevation(16);menuPopup.showAtLocation(findViewById(android.R.id.content),Gravity.TOP|Gravity.RIGHT,16,58);
+    }
+    void showSettings(){
+        String[] options={tr("ظاهر برنامه"),tr("زبان برنامه"),tr("امنیت")};
+        new AlertDialog.Builder(this).setTitle(tr("تنظیمات")).setItems(options,(d,w)->{if(w==0)showAppearanceSettings();else if(w==1)showLanguageSettings();else showSecuritySettings();}).setNegativeButton(tr("بستن"),null).show();
+    }
+    void showAppearanceSettings(){
+        String[] modes={tr("روشن"),tr("تاریک")};int checked=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false)?1:0;
+        new AlertDialog.Builder(this).setTitle(tr("ظاهر برنامه")).setSingleChoiceItems(modes,checked,(d,w)->{getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("theme_light",w==0).apply();d.dismiss();applyAppearance();getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);build();toast(tr("ذخیره شد"));}).setNegativeButton(tr("انصراف"),null).show();
+    }
+    void showLanguageSettings(){
+        String[] values={"fa","en","ar"};String[] names={tr("فارسی"),tr("انگلیسی"),tr("عربی")};String current=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("language","fa");int checked=0;for(int i=0;i<values.length;i++)if(values[i].equals(current))checked=i;
+        new AlertDialog.Builder(this).setTitle(tr("زبان برنامه")).setSingleChoiceItems(names,checked,(d,w)->{getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putString("language",values[w]).apply();d.dismiss();build();toast("زبان ذخیره شد");}).setNegativeButton(tr("انصراف"),null).show();
+    }
+    boolean isSecurityEnabled(){android.content.SharedPreferences p=getSharedPreferences("qrsaver",MODE_PRIVATE);return p.getBoolean("lock_password",false)||p.getBoolean("lock_pattern",false)||p.getBoolean("lock_biometric",false);}
+    void showSecuritySettings(){
+        android.content.SharedPreferences p=getSharedPreferences("qrsaver",MODE_PRIVATE);
+        String[] items={p.getBoolean("lock_password",false)?"تغییر رمز عبور":"تنظیم رمز عبور",p.getBoolean("lock_pattern",false)?"تغییر الگو":"تنظیم الگوی ترسیمی",p.getBoolean("lock_biometric",false)?"غیرفعال‌کردن اثر انگشت":"فعال‌کردن اثر انگشت", "غیرفعال‌کردن قفل برنامه"};
+        new AlertDialog.Builder(this).setTitle(tr("امنیت")).setItems(items,(d,w)->{if(w==0)setupPassword();else if(w==1)setupPattern();else if(w==2)toggleBiometric();else confirmChange("غیرفعال‌کردن امنیت","تمام روش‌های قفل برنامه غیرفعال شوند؟",()->{p.edit().remove("lock_password").remove("lock_pattern").remove("lock_biometric").remove("password_salt").remove("password_hash").remove("pattern_salt").remove("pattern_hash").apply();toast("قفل برنامه غیرفعال شد");});}).setNegativeButton(tr("بستن"),null).show();
+    }
+    void setupPassword(){
+        EditText first=new EditText(this);first.setSingleLine(true);first.setInputType(129);first.setHint("رمز حداقل ۴ کاراکتر");
+        new AlertDialog.Builder(this).setTitle("تنظیم رمز عبور").setView(first).setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{String value=first.getText().toString();if(value.length()<4){toast("رمز باید حداقل ۴ کاراکتر باشد");return;}EditText second=new EditText(this);second.setSingleLine(true);second.setInputType(129);second.setHint("تکرار رمز");new AlertDialog.Builder(this).setTitle("تأیید رمز").setView(second).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(dd,ww)->{if(!value.equals(second.getText().toString())){toast("رمزها یکسان نیستند");return;}saveCredential("password",value);getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("lock_password",true).apply();toast("رمز عبور فعال شد");}).show();}).show();
+    }
+    void setupPattern(){
+        final String[] first={null};final PatternInput[] view={null};final AlertDialog[] dialog={null};
+        TextView hint=label("یک الگوی حداقل ۴ نقطه‌ای رسم کن",14,ink);hint.setPadding(8,8,8,8);
+        LinearLayout wrap=new LinearLayout(this);wrap.setOrientation(1);wrap.setPadding(12,8,12,8);wrap.addView(hint);
+        view[0]=new PatternInput(this);wrap.addView(view[0],new LinearLayout.LayoutParams(-1,310));
+        dialog[0]=new AlertDialog.Builder(this).setTitle("تنظیم الگوی ترسیمی").setView(wrap).setNegativeButton("انصراف",null).create();
+        view[0].listener=pattern->{if(pattern.length()<4){hint.setText("حداقل ۴ نقطه انتخاب کن؛ دوباره تلاش کن");view[0].reset();return;}if(first[0]==null){first[0]=pattern;hint.setText("حالا همان الگو را دوباره رسم کن");view[0].reset();}else if(first[0].equals(pattern)){saveCredential("pattern",pattern);getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("lock_pattern",true).apply();dialog[0].dismiss();toast("الگوی قفل فعال شد");}else{first[0]=null;hint.setText("الگوها یکسان نبودند؛ از ابتدا رسم کن");view[0].reset();}};
+        dialog[0].show();
+    }
+    void toggleBiometric(){
+        android.content.SharedPreferences p=getSharedPreferences("qrsaver",MODE_PRIVATE);
+        if(p.getBoolean("lock_biometric",false)){p.edit().putBoolean("lock_biometric",false).apply();toast("ورود با اثر انگشت غیرفعال شد");return;}
+        int can=BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK);
+        if(can!=BiometricManager.BIOMETRIC_SUCCESS){toast("اثر انگشت روی گوشی ثبت یا قابل استفاده نیست");return;}
+        if(!p.getBoolean("lock_password",false)&&!p.getBoolean("lock_pattern",false)){toast("ابتدا رمز عبور یا الگو را تنظیم کن");return;}
+        p.edit().putBoolean("lock_biometric",true).apply();toast("ورود با اثر انگشت فعال شد");
+    }
+    void saveCredential(String type,String value){
+        try{byte[] salt=new byte[16];new SecureRandom().nextBytes(salt);String hash=credentialHash(value,salt);android.content.SharedPreferences.Editor e=getSharedPreferences("qrsaver",MODE_PRIVATE).edit();e.putString(type+"_salt",android.util.Base64.encodeToString(salt,android.util.Base64.NO_WRAP));e.putString(type+"_hash",hash);e.apply();}catch(Exception ex){toast("ذخیره امن ناموفق بود");}
+    }
+    String credentialHash(String value,byte[] salt)throws Exception{PBEKeySpec spec=new PBEKeySpec(value.toCharArray(),salt,120000,256);byte[] out=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).getEncoded();spec.clearPassword();return android.util.Base64.encodeToString(out,android.util.Base64.NO_WRAP);}
+    boolean verifyCredential(String type,String value){try{android.content.SharedPreferences p=getSharedPreferences("qrsaver",MODE_PRIVATE);String saltText=p.getString(type+"_salt",null),expected=p.getString(type+"_hash",null);if(saltText==null||expected==null)return false;byte[] salt=android.util.Base64.decode(saltText,android.util.Base64.NO_WRAP);return MessageDigest.isEqual(credentialHash(value,salt).getBytes(StandardCharsets.UTF_8),expected.getBytes(StandardCharsets.UTF_8));}catch(Exception e){return false;}}
+    void showAppLock(){
+        if(isFinishing()||appUnlocked)return;
+        EditText input=new EditText(this);input.setSingleLine(true);input.setInputType(129);input.setHint("رمز عبور");
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(16,12,16,8);
+        TextView title=label("QC من قفل است",19,ink);title.setGravity(Gravity.CENTER);box.addView(title);
+        if(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_password",false))box.addView(input);
+        AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle("باز کردن قفل QC من").setView(box).setCancelable(false);
+        if(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_password",false))b.setPositiveButton("باز کردن",(d,w)->{if(verifyCredential("password",input.getText().toString()))unlockApp();else{toast("رمز اشتباه است");new Handler().postDelayed(this::showAppLock,350);}});
+        if(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_pattern",false))b.setNeutralButton("استفاده از الگو",(d,w)->showPatternUnlock());
+        b.setNegativeButton("اثر انگشت",(d,w)->authenticateBiometric());
+        lockDialog=b.create();lockDialog.setCanceledOnTouchOutside(false);lockDialog.show();
+        if(!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_biometric",false)){lockDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setVisibility(View.GONE);}
+        else if(!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_password",false)&&!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_pattern",false))new Handler().postDelayed(this::authenticateBiometric,250);
+    }
+    void unlockApp(){appUnlocked=true;if(lockDialog!=null&&lockDialog.isShowing())lockDialog.dismiss();toast("قفل باز شد");}
+    void authenticateBiometric(){
+        if(!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_biometric",false))return;
+        BiometricPrompt prompt=new BiometricPrompt(this,ContextCompat.getMainExecutor(this),new BiometricPrompt.AuthenticationCallback(){@Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){super.onAuthenticationSucceeded(result);unlockApp();}@Override public void onAuthenticationError(int code,CharSequence msg){super.onAuthenticationError(code,msg);toast("احراز هویت انجام نشد");}});
+        BiometricPrompt.PromptInfo info=new BiometricPrompt.PromptInfo.Builder().setTitle("باز کردن QC من").setSubtitle("اثر انگشت خود را تأیید کن").setNegativeButtonText("استفاده از رمز یا الگو").build();prompt.authenticate(info);
+    }
+    void showPatternUnlock(){
+        PatternInput pv=new PatternInput(this);LinearLayout wrap=new LinearLayout(this);wrap.setOrientation(1);wrap.setPadding(12,8,12,8);TextView hint=label("الگوی خود را رسم کن",14,ink);hint.setGravity(Gravity.CENTER);wrap.addView(hint);wrap.addView(pv,new LinearLayout.LayoutParams(-1,310));
+        AlertDialog dlg=new AlertDialog.Builder(this).setTitle("باز کردن با الگو").setView(wrap).setNegativeButton("انصراف",(d,w)->new Handler().postDelayed(this::showAppLock,250)).create();
+        pv.listener=pattern->{if(verifyCredential("pattern",pattern)){dlg.dismiss();unlockApp();}else{hint.setText("الگو اشتباه است؛ دوباره تلاش کن");pv.reset();}};
+        dlg.setCancelable(false);dlg.show();
+    }
+    class PatternInput extends View{
+        Paint paint=new Paint(3);ArrayList<Integer> points=new ArrayList<>();float[][] centers=new float[9][2];float lastX,lastY;interface Listener{void done(String pattern);}Listener listener;
+        PatternInput(Context c){super(c);setBackground(rounded(panel2,18));}
+        void reset(){points.clear();invalidate();}
+        protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),cell=Math.min(w/3.5f,h/3.5f),sx=(w-cell*2)/2,sy=(h-cell*2)/2;for(int i=0;i<9;i++){centers[i][0]=sx+(i%3)*cell;centers[i][1]=sy+(i/3)*cell;}paint.setStrokeWidth(7);paint.setStyle(Paint.Style.STROKE);paint.setColor(cyan);for(int k=1;k<points.size();k++){int a=points.get(k-1),b=points.get(k);c.drawLine(centers[a][0],centers[a][1],centers[b][0],centers[b][1],paint);}paint.setStyle(Paint.Style.FILL);for(int i=0;i<9;i++){paint.setColor(points.contains(i)?cyan:muted);c.drawCircle(centers[i][0],centers[i][1],points.contains(i)?17:11,paint);}}
+        public boolean onTouchEvent(android.view.MotionEvent e){float x=e.getX(),y=e.getY();if(e.getAction()==MotionEvent.ACTION_DOWN||e.getAction()==MotionEvent.ACTION_MOVE){int found=-1;float best=Float.MAX_VALUE;for(int i=0;i<9;i++){float dx=x-centers[i][0],dy=y-centers[i][1],dist=dx*dx+dy*dy;if(dist<best&&dist<2600){best=dist;found=i;}}if(found>=0&&!points.contains(found))points.add(found);lastX=x;lastY=y;invalidate();return true;}if(e.getAction()==MotionEvent.ACTION_UP){StringBuilder out=new StringBuilder();for(int p:points)out.append(p);if(listener!=null)listener.done(out.toString());return true;}return true;}
+    }
+
     void showProfile(){LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setGravity(Gravity.CENTER);box.setPadding(24,22,24,20);box.setBackground(rounded(panel,24));TextView avatar=label("QC",38,blue);avatar.setGravity(Gravity.CENTER);avatar.setTypeface(null,1);avatar.setBackground(rounded(panel2,100));LinearLayout.LayoutParams av=new LinearLayout.LayoutParams(116,116);av.gravity=Gravity.CENTER;box.addView(avatar,av);TextView name=label("QC من",24,ink);name.setGravity(Gravity.CENTER);name.setTypeface(null,1);box.addView(name);TextView sub=label("پروفایل رسمی برنامه",13,muted);sub.setGravity(Gravity.CENTER);box.addView(sub);TextView stats=label("تعداد کدهای ذخیره‌شده: "+db.count()+"\nتعداد پوشه‌ها: "+db.folderCount()+"\nنسخه: "+BuildConfig.VERSION_NAME+"\n\nحریم خصوصی: همه اطلاعات و تصاویر QR فقط روی همین گوشی نگهداری می‌شوند.\nبرای دریافت نسخه جدید از دکمه به‌روزرسانی استفاده کن.",13,ink);stats.setGravity(Gravity.CENTER);stats.setPadding(0,18,0,0);box.addView(stats);new AlertDialog.Builder(this).setView(box).setPositiveButton("بستن",null).setNeutralButton("بررسی به‌روزرسانی",(d,w)->checkForUpdates()).show();}
     void checkForUpdates(){
         ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال بررسی نسخه جدید…");progress.setCancelable(false);progress.show();
@@ -1004,7 +1101,7 @@ public class MainActivity extends Activity {
     void showTemplates(){String[] a={"ذخیره آرشیو فعلی به‌عنوان قالب پیش‌فرض","ساخت مجدد از قالب پیش‌فرض","خروجی قالب برای گوشی دیگر","وارد کردن قالب از فایل"};new AlertDialog.Builder(this).setTitle("قالب پوشه و QR").setItems(a,(d,w)->{if(w==0){confirmChange("تأیید ذخیره قالب","وضعیت فعلی پوشه‌ها و آرشیو به‌عنوان قالب پیش‌فرض ذخیره شود؟",()->{getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putString("default_template",db.exportJson()).apply();toast("قالب پیش‌فرض ذخیره شد");});}else if(w==1){String t=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("default_template","");if(t.isEmpty()){toast("هنوز قالبی ذخیره نشده");return;}confirmChange("تأیید ساخت مجدد قالب","اطلاعات قالب پیش‌فرض به آرشیو فعلی اضافه شود؟",()->{try{db.importJson(t);ensureAllQrImages();refresh();toast("ساختار قالب دوباره ساخته شد");}catch(Exception e){toast("قالب ذخیره‌شده معتبر نیست");}});}else if(w==2){pendingTemplate=db.exportJson();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"qr-folder-template.json");startActivityForResult(i,12);}else{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,13);}}).show();}
     void writeTemplate(Uri u){try(OutputStream o=getContentResolver().openOutputStream(u)){o.write(pendingTemplate.getBytes("UTF-8"));toast("فایل قالب آماده شد");}catch(Exception e){toast("ذخیره قالب ناموفق بود");}}
     void readTemplate(Uri u){try(InputStream in=getContentResolver().openInputStream(u)){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[8192];int n;while((n=in.read(z))>0)b.write(z,0,n);String imported=new String(b.toByteArray(),"UTF-8");confirmChange("تأیید وارد کردن قالب","اطلاعات این فایل به آرشیو فعلی اضافه شود؟",()->{try{db.importJson(imported);ensureAllQrImages();refresh();toast("قالب وارد شد");}catch(Exception e){toast("فایل قالب معتبر نیست");}});}catch(Exception e){toast("فایل قالب معتبر نیست");}}
-    Button small(String s){Button b=new Button(this);b.setText(s);b.setTextSize(11);b.setTextColor(cyan);b.setAllCaps(false);b.setTypeface(uiFont!=null?uiFont:Typeface.create("sans-serif",Typeface.NORMAL));b.setPadding(10,6,10,6);b.setMinHeight(0);b.setStateListAnimator(null);b.setBackground(rounded(panel2,14));return b;}
+    Button small(String s){Button b=new Button(this);b.setText(tr(s));b.setTextSize(11);b.setTextColor(cyan);b.setAllCaps(false);b.setTypeface(uiFont!=null?uiFont:Typeface.create("sans-serif",Typeface.NORMAL));b.setPadding(10,6,10,6);b.setMinHeight(0);b.setStateListAnimator(null);b.setBackground(rounded(panel2,14));return b;}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     static class DB extends SQLiteOpenHelper{
         DB(Context c){super(c,"qrsaver.db",null,8);}
