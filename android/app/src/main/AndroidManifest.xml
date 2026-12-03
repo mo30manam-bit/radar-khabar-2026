@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
         android:allowBackup="false"
-        android:label="رادار خبر"
+        android:label="RADAR"
         android:icon="@drawable/ic_radar"
         android:roundIcon="@drawable/ic_radar"
         android:theme="@style/AppTheme"
