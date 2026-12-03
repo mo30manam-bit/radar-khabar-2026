@@ -31,3 +31,6 @@ A story appearing in the dashboard is not independently verified. Always open th
 - Android project sources are under `android/`.
 - Latest signed APK: [GitHub Releases](https://github.com/mo30manam-bit/radar-khabar-2026/releases/latest/download/app-release.apk)
 - Version manifest: `app-version.json`
+
+- The Shorts feed is a separate, mixed-topic vertical video explorer. It embeds publisher-hosted YouTube videos in-page, loads five cards at a time as the viewer scrolls, and refreshes the catalogue on a three-hour schedule.
+- Current public discovery sources span world news, Iranian/world affairs, technology, gaming, science, nature, sport, culture, animals and food. The catalogue grows only when publishers' public feeds contain embeddable videos of 180 seconds or less; it cannot guarantee every topic or every platform.
