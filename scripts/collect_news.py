@@ -234,10 +234,12 @@ for item in all_items:
         item["id"] = key[:16]
         unique.append(item)
 
+# Homepage editorial priority: Iran International, Yashar WAR ROOM, then Amin Fardian.
+# All remaining sources retain their previous date-based ordering.
 priority = [
-    "امین فردین | پشت پرده",
-    "یاشار | WAR ROOM",
     "ایران اینترنشنال",
+    "یاشار | WAR ROOM",
+    "امین فردین | پشت پرده",
 ]
 ordered = []
 for source_name in priority:
