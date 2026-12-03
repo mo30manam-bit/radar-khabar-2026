@@ -181,12 +181,46 @@ async function notificationRoutes(request,env,origin,allowed){
  }
  return null;
 }
+async function siteMirrorRoute(request){
+ const url=new URL(request.url);
+ if(!url.pathname.startsWith("/site"))return null;
+ if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method Not Allowed",{status:405});
+ const suffix=url.pathname.slice(5)||"/";
+ const target=new URL("https://mo30manam-bit.github.io/radar-khabar-2026"+(suffix.startsWith("/")?suffix:"/"+suffix));
+ target.search=url.search;
+ try{
+  const upstream=await fetch(target.toString(),{method:request.method,headers:{"Accept":request.headers.get("Accept")||"*/*","User-Agent":"RadarKhabar-Edge-Mirror/1.0"},redirect:"follow",signal:AbortSignal.timeout(20000)});
+  const headers=new Headers(upstream.headers);
+  headers.set("X-Radar-Mirror","github-pages");
+  if((headers.get("Content-Type")||"").includes("text/html"))headers.set("Cache-Control","public, max-age=60");
+  return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers});
+ }catch(error){return new Response("Radar Khabar mirror is temporarily unavailable",{status:502,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}})}
+}
+async function marketRatesRoute(request,allowed){
+ const url=new URL(request.url);
+ if(url.pathname!=="/rates"||request.method!=="GET")return null;
+ try{
+  const upstream=await fetch("https://arzparz.com/rates.json",{headers:{"Accept":"application/json","User-Agent":"RadarKhabar/1.0"},signal:AbortSignal.timeout(10000),cf:{cacheTtl:45,cacheEverything:true}});
+  if(!upstream.ok)throw new Error("rates source HTTP "+upstream.status);
+  const data=await upstream.json();
+  if(!data||!Array.isArray(data.rates)||!data.rates.length)throw new Error("invalid rates payload");
+  return json({rates:data.rates,source:"arzparz-edge-proxy",fetched_at:new Date().toISOString()},200,allowed);
+ }catch(error){
+  console.warn("Market rates proxy failed:",error?.message||error);
+  return json({error:"rates_source_unavailable"},502,allowed);
+ }
+}
 export default {
  async fetch(request,env){
   const origin=request.headers.get("Origin")||"";
-  const allowed=env.ALLOWED_ORIGIN||"https://mo30manam-bit.github.io";
-  if(origin&&origin!==allowed)return json({error:"origin_not_allowed"},403,allowed);
+  const allowedOrigins=[env.ALLOWED_ORIGIN||"https://mo30manam-bit.github.io","https://radar-khabar-ai.mo30manam.workers.dev"];
+  const allowed=allowedOrigins.includes(origin)?origin:allowedOrigins[0];
+  if(origin&&!allowedOrigins.includes(origin))return json({error:"origin_not_allowed"},403,allowed);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":allowed,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Vary":"Origin"}});
+  const mirrorResponse=await siteMirrorRoute(request);
+  if(mirrorResponse)return mirrorResponse;
+  const ratesResponse=await marketRatesRoute(request,allowed);
+  if(ratesResponse)return ratesResponse;
   const notificationResponse=await notificationRoutes(request,env,origin,allowed);
   if(notificationResponse)return notificationResponse;
   const analyticsResponse=await analyticsRoutes(request,env,allowed);
