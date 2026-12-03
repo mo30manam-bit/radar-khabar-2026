@@ -38,7 +38,16 @@ const DEFAULT_SHORT_FEEDS=[
  {name:"The Dodo · حیوانات",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCT0hbLDa-unWsnZ6Rjzkfug"},
  {name:"Vox · فرهنگ و جامعه",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCLXo7UDZvByw2ixzpQCufnA"},
  {name:"Mark Rober · فناوری و سرگرمی",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCY1kMZp36IQSyNx_9h4mpCg"},
- {name:"Tasty · آشپزی",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCJFp8uSYCjXOMnkUyb3CQ3Q"}
+ {name:"Tasty · آشپزی",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCJFp8uSYCjXOMnkUyb3CQ3Q"},
+ {name:"NASA · علم و فضا",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UC_aP7p621ATY_yAa8jzatoQ"},
+ {name:"MrBeast · سرگرمی",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCX6OQ3DkcsbYNE6H8uQQuVA"},
+ {name:"Veritasium · علم و فناوری",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UC9-y-6csu5WGm29I7JiwpnA"},
+ {name:"SmarterEveryDay · علم و مهندسی",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UC6107grRI4m0o2-emgoDnAA"},
+ {name:"Dude Perfect · ورزش و سرگرمی",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCRijo3ddMTht_IHyNSNXpNQ"},
+ {name:"How Ridiculous · سرگرمی و آزمایش",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCPD_bxCRGpmmeQcbe2kpPaA"},
+ {name:"The Slow Mo Guys · علم و سرگرمی",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCUK0HBIBWgM2c4vsPhkYY4w"},
+ {name:"CrashCourse · آموزش",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCX6b17PVsYBQ0ip5gyMsgpQ"},
+ {name:"NBA · بسکتبال",url:"https://www.youtube.com/feeds/videos.xml?channel_id=UCWJ2lWNubArHWmf3FIHbfcQ"}
 ];
 
 async function shaKey(value){const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value)));return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,32)}
@@ -77,8 +86,8 @@ async function shortsRoutes(request,env,allowed){
   const stored=(await kv.get(VIDEO_KEY,"json"))||[];
   const byUrl=new Map([...SEED_SHORTS,...stored].map(item=>[item.url,item]));
   const items=[...byUrl.values()].sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
-  if(items.length!==stored.length)await kv.put(VIDEO_KEY,JSON.stringify(items.slice(0,250)));
-  return json({items:items.slice(0,250),source:"cloudflare-kv"},200,allowed);
+  if(items.length!==stored.length)await kv.put(VIDEO_KEY,JSON.stringify(items.slice(0,500)));
+  return json({items:items.slice(0,500),source:"cloudflare-kv"},200,allowed);
  }
  if(!url.pathname.startsWith("/admin/shorts/"))return null;
  if(!kv)return json({error:"shorts_storage_missing"},503,allowed);
@@ -120,7 +129,7 @@ async function collectShortFeeds(env){
  const storedFeeds=(await kv.get(FEED_KEY,"json"))||[];
  const feedMap=new Map([...DEFAULT_SHORT_FEEDS,...storedFeeds].map(f=>[f.url,f]));
  const feeds=[...feedMap.values()],items=(await kv.get(VIDEO_KEY,"json"))||SEED_SHORTS.slice(),known=new Set(items.map(x=>x.url));
- for(const feed of feeds.slice(0,30)){
+ for(const feed of feeds.slice(0,40)){
   try{
    const response=await fetch(feed.url,{headers:{"User-Agent":"RadarKhabar/1.0 (+public RSS reader)","Accept":"application/rss+xml, application/atom+xml, application/xml, text/xml"},signal:AbortSignal.timeout(10000)});
    if(!response.ok)continue;const xml=await response.text();if(xml.length>1500000)continue;
@@ -141,7 +150,7 @@ async function collectShortFeeds(env){
     if(item.seconds===null||item.seconds>180||known.has(item.link))continue;
     const title=xmlText(item.block,"title")||"ویدیوی کوتاه";
     const source=feed.name||"منبع عمومی";
-    const category=source.includes("TED")?"آموزش":source.includes("Kurzgesagt")?"علم و فضا":source.includes("National Geographic")?"طبیعت":source.includes("IGN")?"بازی":source.includes("Olympics")?"ورزش":source.includes("Dodo")?"حیوانات":source.includes("Vox")?"فرهنگ":source.includes("Mark Rober")?"فناوری":source.includes("Tasty")?"آشپزی":source.includes("BBC")?"جهان":source.includes("Iran")?"ایران و جهان":"عمومی";
+    const category=source.includes("TED")?"آموزش":source.includes("Kurzgesagt")?"علم و فضا":source.includes("National Geographic")?"طبیعت":source.includes("IGN")?"بازی":source.includes("Olympics")?"ورزش":source.includes("Dodo")?"حیوانات":source.includes("Vox")?"فرهنگ":source.includes("Mark Rober")?"فناوری":source.includes("Tasty")?"آشپزی":source.includes("NASA")?"علم و فضا":source.includes("MrBeast")?"سرگرمی":source.includes("Veritasium")?"علم و فناوری":source.includes("SmarterEveryDay")?"علم و مهندسی":source.includes("Dude Perfect")?"ورزش و سرگرمی":source.includes("How Ridiculous")?"سرگرمی":source.includes("Slow Mo Guys")?"علم و سرگرمی":source.includes("CrashCourse")?"آموزش":source.includes("NBA")?"ورزش":source.includes("BBC")?"جهان":source.includes("Iran")?"ایران و جهان":"عمومی";
     items.unshift({id:crypto.randomUUID(),url:item.link,provider:item.info.provider,videoId:item.info.videoId,title:title.slice(0,180),category,source,createdAt:new Date().toISOString()});known.add(item.link);
    }
   }catch(e){console.warn("Short-video feed failed:",feed.name,e?.message||e)}
