@@ -606,7 +606,8 @@ public class MainActivity extends FragmentActivity {
     }
     String displayName(Uri u){String n="QR";try(Cursor c=getContentResolver().query(u,null,null,null,null)){if(c!=null&&c.moveToFirst()){int x=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(x>=0)n=c.getString(x);}}catch(Exception e){}return n;}
     interface ScanProgress { void update(String message); }
-    static class ScanItem {String name,value,format,folder; ScanItem(String n,String v,String f,String p){name=n;value=v;format=f;folder=p;}}\n    static class ScanReport {int total=0,processed=0,success=0,failed=0,codes=0;ArrayList<String> failures=new ArrayList<>();ArrayList<ScanItem> pending=new ArrayList<>();}
+    static class ScanItem {String name,value,format,folder; ScanItem(String n,String v,String f,String p){name=n;value=v;format=f;folder=p;}}
+    static class ScanReport {int total=0,processed=0,success=0,failed=0,codes=0;ArrayList<String> failures=new ArrayList<>();ArrayList<ScanItem> pending=new ArrayList<>();}
     String scanReason(Exception e){String m=e==null?"":e.getMessage();if(e instanceof SecurityException)return "مجوز دسترسی به فایل صادر نشد";if(m==null||m.trim().isEmpty())return "خطای ناشناخته هنگام خواندن تصویر";if(m.contains("کدی پیدا نشد"))return "هیچ QR یا بارکدی در تصویر پیدا نشد";if(m.contains("قابل خواندن نیست"))return "فایل تصویر خراب یا غیرقابل‌خواندن است";if(m.contains("NoSuchFile")||m.contains("not found"))return "فایل پیدا نشد یا جابه‌جا شده است";return m;}
     ScanReport scanOneImage(Uri uri,String folder,ScanReport report){
         String name=displayName(uri);if(name==null||name.trim().isEmpty())name="فایل بدون نام";
@@ -621,7 +622,8 @@ public class MainActivity extends FragmentActivity {
             Result[] results;try{results=decodeResultsFromImage(bitmap);}finally{if(!bitmap.isRecycled())bitmap.recycle();}
             if(results==null||results.length==0)throw new Exception("کدی پیدا نشد");
             String base=name;if(base.lastIndexOf('.')>0)base=base.substring(0,base.lastIndexOf('.'));
-            int added=0;for(int k=0;k<results.length;k++){String itemName=results.length==1?base:base+" ("+(k+1)+")";String fmt=results[k].getBarcodeFormat().name();report.pending.add(new ScanItem(itemName,results[k].getText(),fmt,folder));added++;}\n            report.success++;report.codes+=added;
+            int added=0;for(int k=0;k<results.length;k++){String itemName=results.length==1?base:base+" ("+(k+1)+")";String fmt=results[k].getBarcodeFormat().name();report.pending.add(new ScanItem(itemName,results[k].getText(),fmt,folder));added++;}
+            report.success++;report.codes+=added;
         }catch(OutOfMemoryError e){System.gc();report.failed++;report.failures.add(name+" — حافظه کافی برای پردازش تصویر وجود نداشت");}
         catch(Exception e){report.failed++;report.failures.add(name+" — "+scanReason(e));}
         report.processed++;return report;
