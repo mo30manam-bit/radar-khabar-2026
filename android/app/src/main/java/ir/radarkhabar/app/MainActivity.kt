@@ -265,6 +265,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun installedAppVersion(): String = BuildConfig.VERSION_NAME
+
+        @JavascriptInterface
         fun downloadTextFile(filename: String, content: String) {
             try {
                 val safeName = filename.replace("/", "_").replace("\\", "_").ifBlank { "radar-khabar.txt" }
