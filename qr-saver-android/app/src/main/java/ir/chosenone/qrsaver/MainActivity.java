@@ -95,7 +95,7 @@ public class MainActivity extends FragmentActivity {
         top.addView(brandText);
         View gap=new View(this);
         top.addView(gap,new LinearLayout.LayoutParams(0,1,1));
-        Button hamburger=small("☰");hamburger.setTextSize(21);hamburger.setTextColor(ink);hamburger.setBackground(rounded(panel2,18));LinearLayout.LayoutParams menuLp=new LinearLayout.LayoutParams(46,46);menuLp.rightMargin=7;top.addView(hamburger,menuLp);hamburger.setOnClickListener(v->showHamburgerMenu());
+        Button profile=small("◉");profile.setTextSize(19);profile.setTextColor(ink);profile.setBackground(rounded(panel2,18));LinearLayout.LayoutParams profileLp=new LinearLayout.LayoutParams(42,46);profileLp.rightMargin=6;top.addView(profile,profileLp);profile.setOnClickListener(v->showProfile());Button calendar=small("▦");calendar.setTextSize(20);calendar.setTextColor(cyan);calendar.setBackground(rounded(panel2,18));LinearLayout.LayoutParams calendarLp=new LinearLayout.LayoutParams(42,46);calendarLp.rightMargin=6;top.addView(calendar,calendarLp);calendar.setOnClickListener(v->startActivity(new Intent(MainActivity.this,CalendarActivity.class)));Button hamburger=small("☰");hamburger.setTextSize(21);hamburger.setTextColor(ink);hamburger.setBackground(rounded(panel2,18));LinearLayout.LayoutParams menuLp=new LinearLayout.LayoutParams(46,46);top.addView(hamburger,menuLp);hamburger.setOnClickListener(v->showHamburgerMenu());
         page.addView(top);
 
         LinearLayout hero=new LinearLayout(this);
@@ -867,7 +867,6 @@ public class MainActivity extends FragmentActivity {
         if(menuPopup!=null&&menuPopup.isShowing()){menuPopup.dismiss();return;}
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,12,12,12);box.setBackground(rounded(panel,18));
         Button settings=small("⚙  تنظیمات");settings.setGravity(Gravity.CENTER);box.addView(settings,new LinearLayout.LayoutParams(220,48));settings.setOnClickListener(v->{if(menuPopup!=null)menuPopup.dismiss();showSettings();});
-        Button profile=small("◉  پروفایل");profile.setGravity(Gravity.CENTER);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,46);pp.topMargin=6;box.addView(profile,pp);profile.setOnClickListener(v->{if(menuPopup!=null)menuPopup.dismiss();showProfile();});
         menuPopup=new PopupWindow(box,-2,-2,true);menuPopup.setBackgroundDrawable(rounded(panel,18));menuPopup.setOutsideTouchable(true);menuPopup.setElevation(16);menuPopup.showAtLocation(findViewById(android.R.id.content),Gravity.TOP|Gravity.RIGHT,16,58);
     }
     void showSettings(){
