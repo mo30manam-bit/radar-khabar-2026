@@ -40,6 +40,8 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import android.provider.MediaStore;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
@@ -66,6 +68,7 @@ public class MainActivity extends FragmentActivity {
         root.setFillViewport(true);
         root.setBackgroundColor(bg);
         root.setClipToPadding(false);
+        ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{androidx.core.graphics.Insets bars=insets.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());view.setPadding(0,bars.top,0,bars.bottom);return insets;});
         LinearLayout page=new LinearLayout(this);
         page.setOrientation(1);
         page.setPadding(18,18,18,28);
