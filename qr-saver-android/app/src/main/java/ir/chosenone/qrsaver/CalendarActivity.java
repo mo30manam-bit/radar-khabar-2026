@@ -102,10 +102,11 @@ public class CalendarActivity extends Activity {
         return e;
     }
     EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setTextColor(ink);e.setHintTextColor(muted);e.setHint(hint);e.setTextSize(15);e.setInputType(InputType.TYPE_CLASS_TEXT);e.setPadding(12,7,12,7);e.setBackground(shape(panel2,0xff35516d));return e;}
+    String digits(String s){if(s==null)return "";StringBuilder b=new StringBuilder();for(int i=0;i<s.length();i++){char c=s.charAt(i);if(c>='۰'&&c<='۹')c=(char)('0'+c-'۰');else if(c>='٠'&&c<='٩')c=(char)('0'+c-'٠');b.append(c);}return b.toString();}
     long parse(String value,String type,String time){
-        String[] a=value.trim().replace('/','-').split("-");if(a.length!=3)throw new IllegalArgumentException("تاریخ را به شکل سال/ماه/روز وارد کن");
+        String[] a=digits(value).trim().replace('/','-').split("-");if(a.length!=3)throw new IllegalArgumentException("تاریخ را به شکل سال/ماه/روز وارد کن");
         int y=Integer.parseInt(a[0]),m=Integer.parseInt(a[1])-1,day=Integer.parseInt(a[2]);int hh=0,mm=0;
-        if(time!=null&&!time.trim().isEmpty()){String[] t=time.trim().split(":");if(t.length!=2)throw new IllegalArgumentException("ساعت را به شکل ساعت:دقیقه وارد کن");hh=Integer.parseInt(t[0]);mm=Integer.parseInt(t[1]);if(hh<0||hh>23||mm<0||mm>59)throw new IllegalArgumentException("ساعت نامعتبر است");}
+        if(time!=null&&!time.trim().isEmpty()){String[] t=digits(time).trim().split(":");if(t.length!=2)throw new IllegalArgumentException("ساعت را به شکل ساعت:دقیقه وارد کن");hh=Integer.parseInt(t[0]);mm=Integer.parseInt(t[1]);if(hh<0||hh>23||mm<0||mm>59)throw new IllegalArgumentException("ساعت نامعتبر است");}
         Calendar c;
         if("شمسی".equals(type))c=Calendar.getInstance(new ULocale("fa_IR@calendar=persian"));
         else if("قمری".equals(type)){IslamicCalendar h=new IslamicCalendar(new ULocale("ar_SA"));h.setCalculationType(IslamicCalendar.CalculationType.ISLAMIC_UMALQURA);c=h;}
