@@ -96,12 +96,6 @@ public class MainActivity extends FragmentActivity {
         View gap=new View(this);
         top.addView(gap,new LinearLayout.LayoutParams(0,1,1));
         Button hamburger=small("☰");hamburger.setTextSize(21);hamburger.setTextColor(ink);hamburger.setBackground(rounded(panel2,18));LinearLayout.LayoutParams menuLp=new LinearLayout.LayoutParams(46,46);menuLp.rightMargin=7;top.addView(hamburger,menuLp);hamburger.setOnClickListener(v->showHamburgerMenu());
-        Button profile=small("◉");
-        profile.setTextSize(20);
-        profile.setTextColor(ink);
-        profile.setBackground(rounded(panel2,18));
-        top.addView(profile,new LinearLayout.LayoutParams(46,46));
-        profile.setOnClickListener(v->showProfile());
         page.addView(top);
 
         LinearLayout hero=new LinearLayout(this);
@@ -206,14 +200,6 @@ public class MainActivity extends FragmentActivity {
         toolHalf3.rightMargin=5;
         toolRow2.addView(templates,toolHalf3);
         templates.setOnClickListener(v->showTemplates());
-        Button account=small("پروفایل");
-        account.setTextColor(cyan);
-        account.setGravity(Gravity.CENTER);
-        account.setMaxLines(1);
-        LinearLayout.LayoutParams toolHalf4=new LinearLayout.LayoutParams(0,48,1);
-        toolHalf4.leftMargin=5;
-        toolRow2.addView(account,toolHalf4);
-        account.setOnClickListener(v->showProfile());
 
         LinearLayout toolRow3=new LinearLayout(this);
         toolRow3.setOrientation(0);
@@ -890,7 +876,7 @@ public class MainActivity extends FragmentActivity {
     }
     void showAppearanceSettings(){
         String[] modes={tr("روشن"),tr("تاریک")};int checked=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false)?1:0;
-        new AlertDialog.Builder(this).setTitle(tr("ظاهر برنامه")).setSingleChoiceItems(modes,checked,(d,w)->{getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("theme_light",w==0).apply();d.dismiss();applyAppearance();getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);build();toast(tr("ذخیره شد"));}).setNegativeButton(tr("انصراف"),null).show();
+        new AlertDialog.Builder(this).setTitle(tr("ظاهر برنامه")).setSingleChoiceItems(modes,checked,(d,w)->{getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putBoolean("theme_light",w==0).commit();d.dismiss();applyAppearance();getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setBackgroundColor(bg);recreate();}).setNegativeButton(tr("انصراف"),null).show();
     }
     void showLanguageSettings(){
         String[] values={"fa","en","ar"};String[] names={tr("فارسی"),tr("انگلیسی"),tr("عربی")};String current=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("language","fa");int checked=0;for(int i=0;i<values.length;i++)if(values[i].equals(current))checked=i;
