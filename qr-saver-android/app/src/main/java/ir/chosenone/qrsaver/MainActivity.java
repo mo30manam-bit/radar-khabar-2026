@@ -15,6 +15,10 @@ import android.view.*;
 import android.widget.*;
 import android.text.*;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.pdf.PdfDocument;
+import android.text.TextPaint;
+import android.text.Layout;
+import android.text.TextDirectionHeuristics;
 import java.io.*;
 import java.util.*;
 import com.google.zxing.*;
@@ -41,9 +45,10 @@ import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 // QC Man 2.12 - QR card frame sizing fix.
+// QC Man 2.22 - selectable folder exports to PDF and XLSX.
 // QC Man 2.13 - compact archive action rows.
 public class MainActivity extends FragmentActivity {
-    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver;
+    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; String pendingFolderExportFile="";
     int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
     static final int CAMERA_REQ=77;
 
@@ -457,6 +462,7 @@ public class MainActivity extends FragmentActivity {
         if(requestCode==16){if(Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(this))startBubbleService();else toast("مجوز نمایش حباب داده نشد؛ حالت شناور فعال نشد");return;}
         if(requestCode==17&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeBackupToUri(data.getData());return;}else if(requestCode==17){if(!pendingBackupExport.isEmpty())new File(pendingBackupExport).delete();pendingBackupExport="";return;}
         if(requestCode==18&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri backupUri=data.getData();confirmChange("تأیید نهایی بازیابی","اطلاعات فعلی با محتوای نسخه پشتیبان جایگزین شود؟ قبل از جایگزینی یک نسخه از اطلاعات فعلی هم نگه می‌داریم.",()->restoreBackupFromUri(backupUri));return;}
+        if(requestCode==19&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeFolderExport(data.getData());return;}else if(requestCode==19){if(!pendingFolderExportFile.isEmpty())new File(pendingFolderExportFile).delete();pendingFolderExportFile="";return;}
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) { String f=result.getFormatName(); acceptValue(result.getContents(),f==null?"QR_CODE":f); return; }
         if(result!=null && result.getContents()==null && pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;toast("عملیات اسکن لغو شد؛ اطلاعات ذخیره نشد");}
@@ -688,7 +694,7 @@ public class MainActivity extends FragmentActivity {
         Button unmarkSelected=small("لغو نشان انتخاب‌شده‌ها");unmarkSelected.setOnClickListener(v->{if(selectedIds.isEmpty()){toast("موردی انتخاب نشده");return;}confirmChange("تأیید برداشتن نشان","نشان "+selectedIds.size()+" مورد برداشته شود؟",()->{for(Long id:new HashSet<>(selectedIds))db.setMarked(id,false);refresh();toast("نشان موارد انتخاب‌شده برداشته شد");});});compactAction(marksRow,unmarkSelected);LinearLayout.LayoutParams markRowParams=new LinearLayout.LayoutParams(-1,-2);markRowParams.bottomMargin=7;list.addView(marksRow,markRowParams);
         if(!currentFolder.isEmpty()){LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER_VERTICAL);TextView where=label("📂  "+currentFolder+"   ‹ بستن پوشه",13,cyan);where.setPadding(10,9,10,9);where.setBackground(rounded(panel2,12));where.setOnClickListener(v->{currentFolder=parentFolder(currentFolder);refresh();});nav.addView(where,new LinearLayout.LayoutParams(-1,-2));list.addView(nav);}
         LinearLayout folderBar=new LinearLayout(this);folderBar.setGravity(Gravity.CENTER_VERTICAL);folderBar.setOrientation(0);Button makeFolder=small("＋ ساخت پوشه");makeFolder.setOnClickListener(v->createRootFolder());compactAction(folderBar,makeFolder);Button subFolder=small("＋ زیرپوشه جدید");subFolder.setOnClickListener(v->createSubFolder());compactAction(folderBar,subFolder);LinearLayout.LayoutParams folderBarParams=new LinearLayout.LayoutParams(-1,-2);folderBarParams.bottomMargin=6;list.addView(folderBar,folderBarParams);
-        Cursor fc=db.folders();while(fc.moveToNext()){String fp=fc.getString(0);if(!parentFolder(fp).equals(currentFolder))continue;String shortName=fp.substring(fp.lastIndexOf('/')+1);LinearLayout fr=new LinearLayout(this);fr.setPadding(12,7,12,7);fr.setGravity(Gravity.CENTER_VERTICAL);fr.setBackground(rounded(panel2,14));LinearLayout.LayoutParams fpp=new LinearLayout.LayoutParams(-1,-2);fpp.bottomMargin=6;list.addView(fr,fpp);fr.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);Button fd=small("حذف");fd.setTextColor(0xffff7777);fd.setGravity(Gravity.CENTER);fd.setOnClickListener(v->deleteFolder(fp));fr.addView(fd,new LinearLayout.LayoutParams(0,-2,1));Button rn=small("تغییر نام");rn.setGravity(Gravity.CENTER);rn.setOnClickListener(v->renameFolder(fp));fr.addView(rn,new LinearLayout.LayoutParams(0,-2,1));TextView ft=label("📁  "+shortName,14,cyan);ft.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);ft.setTextDirection(View.TEXT_DIRECTION_RTL);fr.addView(ft,new LinearLayout.LayoutParams(0,-2,1));fr.setOnClickListener(v->{currentFolder=fp;refresh();});}fc.close();
+        Cursor fc=db.folders();while(fc.moveToNext()){String fp=fc.getString(0);if(!parentFolder(fp).equals(currentFolder))continue;String shortName=fp.substring(fp.lastIndexOf('/')+1);LinearLayout fr=new LinearLayout(this);fr.setPadding(12,7,12,7);fr.setGravity(Gravity.CENTER_VERTICAL);fr.setBackground(rounded(panel2,14));LinearLayout.LayoutParams fpp=new LinearLayout.LayoutParams(-1,-2);fpp.bottomMargin=6;list.addView(fr,fpp);fr.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);Button fd=small("حذف");fd.setTextColor(0xffff7777);fd.setGravity(Gravity.CENTER);fd.setOnClickListener(v->deleteFolder(fp));fr.addView(fd,new LinearLayout.LayoutParams(0,-2,1));Button sf=small("اشتراک");sf.setGravity(Gravity.CENTER);sf.setOnClickListener(v->showFolderExportSelection(fp));fr.addView(sf,new LinearLayout.LayoutParams(0,-2,1));Button rn=small("تغییر نام");rn.setGravity(Gravity.CENTER);rn.setOnClickListener(v->renameFolder(fp));fr.addView(rn,new LinearLayout.LayoutParams(0,-2,1));TextView ft=label("📁  "+shortName,14,cyan);ft.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);ft.setTextDirection(View.TEXT_DIRECTION_RTL);fr.addView(ft,new LinearLayout.LayoutParams(0,-2,1));fr.setOnClickListener(v->{currentFolder=fp;refresh();});}fc.close();
         if(isBankFolder(currentFolder)){
             LinearLayout bankHead=new LinearLayout(this);bankHead.setGravity(Gravity.CENTER_VERTICAL);
             TextView bankTitle=label("قالب آماده بانک · برای هر قطعه کد اسکن کن",13,cyan);bankHead.addView(bankTitle,new LinearLayout.LayoutParams(0,-2,1));
@@ -1074,6 +1080,87 @@ public class MainActivity extends FragmentActivity {
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(Intent.createChooser(send,"اشتراک‌گذاری با"));
         }catch(Exception e){toast("اشتراک‌گذاری فایل انجام نشد: "+e.getMessage());}
+    }
+    static class FolderExportRow{
+        String name,value,folder,description,format;
+        FolderExportRow(String n,String v,String f,String d,String t){name=n;value=v;folder=f;description=d;format=t;}
+    }
+    void showFolderExportSelection(String folder){
+        ArrayList<FolderExportRow> rows=new ArrayList<>();
+        Cursor c=db.getReadableDatabase().rawQuery("SELECT name,value,folder,description,format FROM qr WHERE folder=? OR folder LIKE ? ORDER BY folder,name",new String[]{folder,folder+"/%"});
+        while(c.moveToNext())rows.add(new FolderExportRow(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4)));
+        c.close();
+        Cursor t=db.getReadableDatabase().rawQuery("SELECT name,folder FROM bank_templates_v2 WHERE folder=? OR folder LIKE ? ORDER BY folder,name",new String[]{folder,folder+"/%"});
+        while(t.moveToNext())rows.add(new FolderExportRow(t.getString(0),"",t.getString(1),"عنوان آماده؛ هنوز کدی برای این عنوان ثبت نشده است","قالب آماده"));
+        t.close();
+        if(rows.isEmpty()){toast("این پوشه و زیرپوشه‌هایش موردی برای خروجی ندارند");return;}
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,6,12,6);
+        TextView info=label("موارد موردنظر را انتخاب کن. اطلاعات پوشه‌های زیرمجموعه هم در فهرست آمده است.",12,muted);box.addView(info);
+        LinearLayout tools=new LinearLayout(this);tools.setOrientation(0);
+        Button all=small("انتخاب همه");Button none=small("لغو انتخاب");tools.addView(all,new LinearLayout.LayoutParams(0,-2,1));tools.addView(none,new LinearLayout.LayoutParams(0,-2,1));box.addView(tools);
+        ArrayList<CheckBox> checks=new ArrayList<>();
+        for(FolderExportRow row:rows){CheckBox cb=new CheckBox(this);cb.setText(row.folder+"  •  "+row.name+"  ("+row.format+")");cb.setTextColor(ink);cb.setTextSize(12);cb.setButtonTintList(android.content.res.ColorStateList.valueOf(cyan));cb.setChecked(true);checks.add(cb);box.addView(cb);}
+        all.setOnClickListener(v->{for(CheckBox cb:checks)cb.setChecked(true);});
+        none.setOnClickListener(v->{for(CheckBox cb:checks)cb.setChecked(false);});
+        ScrollView scroll=new ScrollView(this);scroll.addView(box);scroll.setFillViewport(false);
+        new AlertDialog.Builder(this).setTitle("انتخاب محتوای پوشه · "+folder).setView(scroll).setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{
+            ArrayList<FolderExportRow> chosen=new ArrayList<>();for(int i=0;i<rows.size();i++)if(checks.get(i).isChecked())chosen.add(rows.get(i));
+            if(chosen.isEmpty()){toast("حداقل یک مورد را انتخاب کن");return;}chooseFolderExportFormat(folder,chosen);
+        }).show();
+    }
+    void chooseFolderExportFormat(String folder,ArrayList<FolderExportRow> rows){
+        String[] formats={"PDF","Excel (.xlsx)"};
+        new AlertDialog.Builder(this).setTitle("قالب خروجی").setItems(formats,(d,which)->{
+            boolean pdf=which==0;String ext=pdf?".pdf":".xlsx";String mime=pdf?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            try{
+                File dir=new File(getCacheDir(),"share");if(!dir.exists()&&!dir.mkdirs())throw new Exception("ساخت پوشه موقت ناموفق بود");
+                String safe=folder.replaceAll("[^\\p{L}\\p{N}._-]","_");if(safe.isEmpty())safe="Folder";
+                File target=new File(dir,"QC-"+safe+(pdf?"-Export.pdf":"-Export.xlsx"));
+                if(pdf)writeFolderPdf(target,folder,rows);else writeFolderXlsx(target,folder,rows);
+                new AlertDialog.Builder(this).setTitle("فایل آماده شد").setMessage("خروجی "+(pdf?"PDF":"Excel")+" ساخته شد. می‌خواهی آن را ذخیره کنی یا ارسال؟")
+                    .setPositiveButton("ذخیره در گوشی",(x,y)->{pendingFolderExportFile=target.getAbsolutePath();Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT);save.addCategory(Intent.CATEGORY_OPENABLE);save.setType(mime);save.putExtra(Intent.EXTRA_TITLE,target.getName());startActivityForResult(save,19);})
+                    .setNegativeButton("ارسال",(x,y)->shareFile(target,mime,"محتوای پوشه "+folder))
+                    .setNeutralButton("بستن",null).show();
+            }catch(Exception e){toast("ساخت فایل خروجی ناموفق بود: "+e.getMessage());}
+        }).show();
+    }
+    void writeFolderPdf(File target,String folder,ArrayList<FolderExportRow> rows)throws Exception{
+        PdfDocument pdf=new PdfDocument();int pageNo=1;PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(595,842,pageNo).create());Canvas canvas=page.getCanvas();int y=42;
+        TextPaint titlePaint=new TextPaint(Paint.ANTI_ALIAS_FLAG);titlePaint.setColor(Color.BLACK);titlePaint.setTextSize(18);titlePaint.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        TextPaint bodyPaint=new TextPaint(Paint.ANTI_ALIAS_FLAG);bodyPaint.setColor(Color.BLACK);bodyPaint.setTextSize(11);
+        y=drawPdfLayout(canvas,"گزارش پوشه: "+folder,titlePaint,535,30,y);
+        y=drawPdfLayout(canvas,"تعداد موارد انتخاب‌شده: "+rows.size(),bodyPaint,535,30,y+4);
+        for(int i=0;i<rows.size();i++){
+            FolderExportRow r=rows.get(i);
+            String block=(i+1)+". "+r.name+"\nپوشه: "+r.folder+"\nنوع: "+r.format+"\nمحتوا: "+(r.value==null?"":r.value)+"\nتوضیحات: "+(r.description==null?"":r.description)+"\n";
+            StaticLayout layout=makePdfLayout(block,bodyPaint,535);
+            if(y+layout.getHeight()+18>810){pdf.finishPage(page);pageNo++;page=pdf.startPage(new PdfDocument.PageInfo.Builder(595,842,pageNo).create());canvas=page.getCanvas();y=35;}
+            canvas.save();canvas.translate(30,y);layout.draw(canvas);canvas.restore();y+=layout.getHeight()+16;
+        }
+        pdf.finishPage(page);try(FileOutputStream out=new FileOutputStream(target)){pdf.writeTo(out);}finally{pdf.close();}
+    }
+    int drawPdfLayout(Canvas canvas,String text,TextPaint paint,int width,int x,int y){StaticLayout l=makePdfLayout(text,paint,width);canvas.save();canvas.translate(x,y);l.draw(canvas);canvas.restore();return y+l.getHeight()+8;}
+    StaticLayout makePdfLayout(String text,TextPaint paint,int width){return StaticLayout.Builder.obtain(text,0,text.length(),paint,width).setAlignment(Layout.Alignment.ALIGN_OPPOSITE).setTextDirection(TextDirectionHeuristics.RTL).setIncludePad(false).build();}
+    String xmlEscape(String s){if(s==null)return "";return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&apos;");}
+    String excelColumn(int n){String out="";while(n>0){int r=(n-1)%26;out=(char)('A'+r)+out;n=(n-1)/26;}return out;}
+    void writeFolderXlsx(File target,String folder,ArrayList<FolderExportRow> rows)throws Exception{
+        String[] headers={"نام","محتوا","پوشه","توضیحات","نوع"};StringBuilder sheet=new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\" rightToLeft=\"1\"/></sheetViews><sheetFormatPr defaultRowHeight=\"18\"/><sheetData>");
+        for(int r=0;r<=rows.size();r++){sheet.append("<row r=\"").append(r+1).append("\">");for(int col=0;col<5;col++){String value;if(r==0)value=headers[col];else{FolderExportRow item=rows.get(r-1);switch(col){case 0:value=item.name;break;case 1:value=item.value;break;case 2:value=item.folder;break;case 3:value=item.description;break;default:value=item.format;}}String ref=excelColumn(col+1)+(r+1);sheet.append("<c r=\"").append(ref).append("\" t=\"inlineStr\"><is><t xml:space=\"preserve\">").append(xmlEscape(value)).append("</t></is></c>");}sheet.append("</row>");}
+        sheet.append("</sheetData></worksheet>");
+        try(ZipOutputStream zip=new ZipOutputStream(new FileOutputStream(target),StandardCharsets.UTF_8)){
+            putZipText(zip,"[Content_Types].xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>");
+            putZipText(zip,"_rels/.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
+            putZipText(zip,"xl/workbook.xml","<?xml version=\"1.0\" encoding=\"UTF-8\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\""+xmlEscape(folder.length()>31?folder.substring(folder.length()-31):folder)+"\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
+            putZipText(zip,"xl/_rels/workbook.xml.rels","<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>");
+            putZipText(zip,"xl/worksheets/sheet1.xml",sheet.toString());
+        }
+    }
+    void putZipText(ZipOutputStream zip,String name,String value)throws Exception{zip.putNextEntry(new ZipEntry(name));zip.write(value.getBytes(StandardCharsets.UTF_8));zip.closeEntry();}
+    void writeFolderExport(Uri destination){
+        String path=pendingFolderExportFile;pendingFolderExportFile="";
+        try(InputStream in=new FileInputStream(path);OutputStream out=getContentResolver().openOutputStream(destination)){if(out==null)throw new Exception("دسترسی ذخیره‌سازی فراهم نشد");byte[] b=new byte[8192];int n;while((n=in.read(b))>0)out.write(b,0,n);toast("فایل خروجی در گوشی ذخیره شد");}
+        catch(Exception e){toast("ذخیره فایل خروجی ناموفق بود: "+e.getMessage());}
+        finally{if(path!=null&&!path.isEmpty())new File(path).delete();}
     }
     void shareQrImage(long id,String name){
         File source=qrImageFile(id);
