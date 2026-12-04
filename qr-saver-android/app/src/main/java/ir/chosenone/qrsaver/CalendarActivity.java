@@ -75,7 +75,7 @@ public class CalendarActivity extends Activity {
     }
     java.util.ArrayList<String> events(Date d){
         java.util.ArrayList<String> e=new java.util.ArrayList<>();Calendar p=persian(d),g=greg(d);
-        int pm=p.get(Calendar.MONTH)+1,pd=p.get(Calendar.DAY_OF_MONTH),gm=g.get(Calendar.MONTH)+1,gd=g.get(Calendar.DAY_OF_MONTH);
+        int pm=p.get(Calendar.MONTH)+1,pd=p.get(Calendar.DAY_OF_MONTH),gm=g.get(Calendar.MONTH)+1,gd=g.get(Calendar.DAY_OF_MONTH);Calendar h=islamic(d);int hm=h.get(Calendar.MONTH)+1,hd=h.get(Calendar.DAY_OF_MONTH);
         if(pm==1&&pd==1)e.add("نوروز؛ آغاز سال نو خورشیدی");
         if(pm==1&&pd==2)e.add("نوروز؛ تعطیلات آغاز سال");
         if(pm==1&&pd==3)e.add("نوروز؛ تعطیلات آغاز سال");
@@ -91,6 +91,17 @@ public class CalendarActivity extends Activity {
         if(pm==9&&pd==16)e.add("روز دانشجو");
         if(pm==10&&pd==22)e.add("پیروزی انقلاب اسلامی");
         if(pm==11&&pd==22)e.add("روز بزرگداشت شهدا");
+        if(hm==1&&hd==1)e.add("آغاز سال قمری (اُم‌القری)");
+        if(hm==1&&hd==10)e.add("عاشورای حسینی");
+        if(hm==3&&hd==12)e.add("میلاد پیامبر اسلام (بر پایه تقویم اُم‌القری)");
+        if(hm==7&&hd==27)e.add("مبعث پیامبر اسلام (بر پایه تقویم اُم‌القری)");
+        if(hm==8&&hd==15)e.add("نیمه شعبان");
+        if(hm==9&&hd==1)e.add("آغاز ماه رمضان (اُم‌القری)");
+        if(hm==9&&hd==27)e.add("شب قدر؛ مناسبت تقویمی تقریبی");
+        if(hm==10&&hd==1)e.add("عید فطر (اُم‌القری)");
+        if(hm==12&&hd==9)e.add("روز عرفه (اُم‌القری)");
+        if(hm==12&&hd==10)e.add("عید قربان (اُم‌القری)");
+        if(hm==12&&hd==18)e.add("عید غدیر خم (اُم‌القری)");
         if(gm==1&&gd==1)e.add("آغاز سال میلادی");
         if(gm==3&&gd==8)e.add("روز جهانی زن");
         if(gm==4&&gd==22)e.add("روز زمین");
