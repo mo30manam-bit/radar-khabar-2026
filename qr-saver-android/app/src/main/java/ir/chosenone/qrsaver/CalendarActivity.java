@@ -6,6 +6,9 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import android.widget.*;
 import android.text.InputType;
 import com.ibm.icu.util.Calendar;
@@ -30,12 +33,15 @@ public class CalendarActivity extends Activity {
     Calendar greg(Date d){com.ibm.icu.util.GregorianCalendar c=new com.ibm.icu.util.GregorianCalendar(com.ibm.icu.util.TimeZone.getDefault());c.setTime(d);return c;}
     TextView txt(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.CENTER);t.setPadding(5,7,5,7);return t;}
     GradientDrawable shape(int color,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(16);if(stroke!=0)d.setStroke(1,stroke);return d;}
-    Button button(String s){Button b=new Button(this);b.setText(s);b.setTextColor(ink);b.setTextSize(12);b.setAllCaps(false);b.setMinHeight(0);b.setPadding(7,4,7,4);b.setBackground(shape(panel2,0xff35516d));return b;}
+    int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
+    Button button(String s){Button b=new Button(this);b.setText(s);b.setTextColor(ink);b.setTextSize(11);b.setAllCaps(false);b.setMinHeight(0);b.setMinimumHeight(dp(38));b.setPadding(5,2,5,2);b.setBackground(shape(panel2,0xff35516d));return b;}
     LinearLayout row(){LinearLayout r=new LinearLayout(this);r.setOrientation(0);r.setGravity(Gravity.CENTER_VERTICAL);return r;}
     void build(){
-        root=new LinearLayout(this);root.setOrientation(1);root.setPadding(14,12,14,18);root.setBackgroundColor(bg);
-        ScrollView sc=new ScrollView(this);sc.addView(root);setContentView(sc);
-        LinearLayout top=row();Button back=button("‹ بازگشت");back.setOnClickListener(v->finish());top.addView(back);TextView title=txt("تقویم هوشمند",20,ink);title.setTypeface(null,Typeface.BOLD);top.addView(title,new LinearLayout.LayoutParams(0,-2,1));root.addView(top);
+        root=new LinearLayout(this);root.setOrientation(1);root.setPadding(14,8,14,12);root.setBackgroundColor(bg);
+        ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setClipToPadding(false);sc.addView(root);setContentView(sc);
+        ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{androidx.core.graphics.Insets safe=insets.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());view.setPadding(14,safe.top+8,14,safe.bottom+12);return insets;});
+        ViewCompat.requestApplyInsets(root);
+        LinearLayout top=row();Button back=button("بازگشت");back.setOnClickListener(v->finish());top.addView(back,new LinearLayout.LayoutParams(dp(84),dp(40)));TextView title=txt("تقویم هوشمند",18,ink);title.setTypeface(null,Typeface.BOLD);top.addView(title,new LinearLayout.LayoutParams(0,-2,1));View balance=new View(this);top.addView(balance,new LinearLayout.LayoutParams(dp(84),dp(40)));root.addView(top);
         TextView sub=txt("تبدیل تاریخ، مناسبت‌ها و محاسبه فاصله زمانی",12,muted);root.addView(sub);
         monthHeader=row();Button prev=button("ماه قبل");prev.setOnClickListener(v->{monthCal.add(Calendar.MONTH,-1);renderMonth();});monthHeader.addView(prev);
         monthTitle=txt("",17,cyan);monthTitle.setTypeface(null,Typeface.BOLD);monthHeader.addView(monthTitle,new LinearLayout.LayoutParams(0,-2,1));
@@ -55,7 +61,7 @@ public class CalendarActivity extends Activity {
         monthTitle.setText(months[Math.max(0,Math.min(11,m))]+" "+y);
         grid.removeAllViews();LinearLayout head=row();for(String w:weekdays){TextView t=txt(w,12,muted);head.addView(t,new LinearLayout.LayoutParams(0,-2,1));}grid.addView(head);
         Calendar first=(Calendar)monthCal.clone();first.set(Calendar.DAY_OF_MONTH,1);int offset=first.get(Calendar.DAY_OF_WEEK)%7;int max=monthCal.getActualMaximum(Calendar.DAY_OF_MONTH);int day=1;
-        for(int r=0;r<6;r++){LinearLayout line=row();for(int c=0;c<7;c++){int cell=r*7+c;TextView d;if(cell<offset||day>max){d=txt("",12,muted);}else{final int n=day++;d=txt(String.valueOf(n),13,ink);if(n==today&&y==persian(new Date()).get(Calendar.YEAR)&&m==persian(new Date()).get(Calendar.MONTH))d.setBackground(shape(0xff24435a,cyan));d.setOnClickListener(v->{Calendar pick=(Calendar)monthCal.clone();pick.set(Calendar.DAY_OF_MONTH,n);selected=pick.getTime();showSelected();});}line.addView(d,new LinearLayout.LayoutParams(0,42,1));}grid.addView(line);if(day>max)break;}
+        for(int r=0;r<6;r++){LinearLayout line=row();for(int c=0;c<7;c++){int cell=r*7+c;TextView d;if(cell<offset||day>max){d=txt("",12,muted);}else{final int n=day++;d=txt(String.valueOf(n),13,ink);d.setPadding(0,0,0,0);d.setMinHeight(dp(46));d.setBackground(shape((n==persian(selected).get(Calendar.DAY_OF_MONTH)&&y==persian(selected).get(Calendar.YEAR)&&m==persian(selected).get(Calendar.MONTH))?0xff24435a:panel, (n==today&&y==persian(new Date()).get(Calendar.YEAR)&&m==persian(new Date()).get(Calendar.MONTH))?cyan:0xff263b54));d.setClickable(true);d.setFocusable(true);d.setOnClickListener(v->{Calendar pick=(Calendar)monthCal.clone();pick.set(Calendar.DAY_OF_MONTH,n);selected=pick.getTime();monthCal.setTime(selected);renderMonth();});}line.addView(d,new LinearLayout.LayoutParams(0,42,1));}grid.addView(line);if(day>max)break;}
         showSelected();
     }
     String fmt(Date d,String pattern){return new SimpleDateFormat(pattern,Locale.US).format(d);}
@@ -112,7 +118,22 @@ public class CalendarActivity extends Activity {
         if(gm==12&&gd==10)e.add("روز جهانی حقوق بشر");
         return e;
     }
-    EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setTextColor(ink);e.setHintTextColor(muted);e.setHint(hint);e.setTextSize(15);e.setInputType(InputType.TYPE_CLASS_TEXT);e.setPadding(12,7,12,7);e.setBackground(shape(panel2,0xff35516d));return e;}
+    class DateParts { Spinner year,month,day; String type; LinearLayout view; }
+    class TimeParts { Spinner hour,minute; LinearLayout view; }
+    Calendar calendarFor(String type){if("شمسی".equals(type))return Calendar.getInstance(new ULocale("fa_IR@calendar=persian"));if("قمری".equals(type)){IslamicCalendar h=new IslamicCalendar(new ULocale("ar_SA"));h.setCalculationType(IslamicCalendar.CalculationType.ISLAMIC_UMALQURA);return h;}return new com.ibm.icu.util.GregorianCalendar(com.ibm.icu.util.TimeZone.getDefault());}
+    String[] monthNames(String type){if("شمسی".equals(type))return months;if("قمری".equals(type))return new String[]{"محرم","صفر","ربیع‌الاول","ربیع‌الثانی","جمادی‌الاول","جمادی‌الثانی","رجب","شعبان","رمضان","شوال","ذی‌القعده","ذی‌الحجه"};return new String[]{"ژانویه","فوریه","مارس","آوریل","مه","ژوئن","ژوئیه","اوت","سپتامبر","اکتبر","نوامبر","دسامبر"};}
+    Spinner list(String[] values){Spinner s=new Spinner(this);ArrayAdapter<String>a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,values);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);return s;}
+    String[] nums(int from,int to){String[] a=new String[to-from+1];for(int i=0;i<a.length;i++)a[i]=String.valueOf(from+i);return a;}
+    DateParts dateParts(String type,Date initial){DateParts p=new DateParts();p.type=type;p.view=form();Calendar c=calendarFor(type);c.setTime(initial);int year=c.get(Calendar.YEAR),month=c.get(Calendar.MONTH),day=c.get(Calendar.DAY_OF_MONTH);int base=year-100;
+        p.year=list(nums(base,year+100));p.month=list(monthNames(type));p.day=list(nums(1,31));p.year.setSelection(100);p.month.setSelection(month);p.day.setSelection(day-1);
+        p.view.addView(txt("سال",11,muted));p.view.addView(p.year);p.view.addView(txt("ماه",11,muted));p.view.addView(p.month);p.view.addView(txt("روز",11,muted));p.view.addView(p.day);
+        Runnable update=()->{try{Calendar x=calendarFor(type);x.clear();x.set(Calendar.YEAR,Integer.parseInt(p.year.getSelectedItem().toString()));x.set(Calendar.MONTH,p.month.getSelectedItemPosition());x.set(Calendar.DAY_OF_MONTH,1);int max=x.getActualMaximum(Calendar.DAY_OF_MONTH);int old=p.day.getSelectedItemPosition()+1;ArrayAdapter<String>a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,nums(1,max));a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);p.day.setAdapter(a);p.day.setSelection(Math.min(old,max)-1);}catch(Exception ignored){}};
+        p.year.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> a,View v,int pos,long id){update.run();}public void onNothingSelected(android.widget.AdapterView<?> a){}});
+        p.month.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> a,View v,int pos,long id){update.run();}public void onNothingSelected(android.widget.AdapterView<?> a){}});
+        update.run();return p;}
+    long dateValue(DateParts p,int hour,int minute){Calendar c=calendarFor(p.type);c.clear();c.setLenient(false);c.set(Integer.parseInt(p.year.getSelectedItem().toString()),p.month.getSelectedItemPosition(),p.day.getSelectedItemPosition()+1,hour,minute,0);return c.getTimeInMillis();}
+    TimeParts timeParts(int h,int m){TimeParts t=new TimeParts();t.view=form();t.hour=list(nums(0,23));t.minute=list(nums(0,59));t.hour.setSelection(h);t.minute.setSelection(m);t.view.addView(txt("ساعت",11,muted));t.view.addView(t.hour);t.view.addView(txt("دقیقه",11,muted));t.view.addView(t.minute);return t;}
+    int[] clock(Date d){java.util.Calendar c=java.util.Calendar.getInstance();c.setTime(d);return new int[]{c.get(java.util.Calendar.HOUR_OF_DAY),c.get(java.util.Calendar.MINUTE)};}
     String digits(String s){if(s==null)return "";StringBuilder b=new StringBuilder();for(int i=0;i<s.length();i++){char c=s.charAt(i);if(c>='۰'&&c<='۹')c=(char)('0'+c-'۰');else if(c>='٠'&&c<='٩')c=(char)('0'+c-'٠');b.append(c);}return b.toString();}
     long parse(String value,String type,String time){
         String[] a=digits(value).trim().replace('/','-').split("-");if(a.length!=3)throw new IllegalArgumentException("تاریخ را به شکل سال/ماه/روز وارد کن");
@@ -125,18 +146,25 @@ public class CalendarActivity extends Activity {
         c.clear();c.setLenient(false);c.set(y,m,day,hh,mm,0);return c.getTimeInMillis();
     }
     void showConvert(){
-        LinearLayout box=form();Spinner type=spinner(new String[]{"شمسی","میلادی","قمری"});box.addView(type);EditText date=field("مثلاً 1403/01/01");box.addView(date);
-        new AlertDialog.Builder(this).setTitle("معادل‌سازی تاریخ").setView(box).setPositiveButton("تبدیل",(d,w)->{try{long ms=parse(date.getText().toString(),type.getSelectedItem().toString(),"");new AlertDialog.Builder(this).setTitle("تاریخ‌های معادل").setMessage(dateSummary(new Date(ms))).setPositiveButton("بستن",null).show();}catch(Exception ex){error(ex.getMessage());}}).setNegativeButton("انصراف",null).show();
+        LinearLayout box=form();Spinner type=spinner(new String[]{"شمسی","میلادی","قمری"});box.addView(type);
+        final DateParts[] parts={dateParts("شمسی",selected)};box.addView(parts[0].view);
+        type.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> a,View v,int pos,long id){box.removeView(parts[0].view);parts[0]=dateParts(type.getSelectedItem().toString(),selected);box.addView(parts[0].view);}public void onNothingSelected(android.widget.AdapterView<?> a){}});
+        new AlertDialog.Builder(this).setTitle("معادل‌سازی تاریخ").setView(box).setPositiveButton("تبدیل",(d,w)->{try{long ms=dateValue(parts[0],0,0);new AlertDialog.Builder(this).setTitle("تاریخ‌های معادل").setMessage(dateSummary(new Date(ms))).setPositiveButton("بستن",null).show();}catch(Exception ex){error(ex.getMessage());}}).setNegativeButton("انصراف",null).show();
     }
     void showAge(){
-        LinearLayout box=form();Spinner type=spinner(new String[]{"شمسی","میلادی","قمری"});box.addView(type);EditText birth=field("تاریخ تولد؛ مثال 1375/05/20");box.addView(birth);EditText target=field("تاریخ محاسبه (خالی = امروز)");box.addView(target);
-        new AlertDialog.Builder(this).setTitle("محاسبه سن").setView(box).setPositiveButton("محاسبه",(d,w)->{try{String t=type.getSelectedItem().toString();long b=parse(birth.getText().toString(),t,"");long end=target.getText().toString().trim().isEmpty()?System.currentTimeMillis():parse(target.getText().toString(),t,"");if(end<b)throw new IllegalArgumentException("تاریخ محاسبه قبل از تولد است");Calendar a=persian(new Date(b)),z=persian(new Date(end));int yy=z.get(Calendar.YEAR)-a.get(Calendar.YEAR),mm=z.get(Calendar.MONTH)-a.get(Calendar.MONTH),dd=z.get(Calendar.DAY_OF_MONTH)-a.get(Calendar.DAY_OF_MONTH);if(dd<0){z.add(Calendar.MONTH,-1);dd+=z.getActualMaximum(Calendar.DAY_OF_MONTH);}if(mm<0){mm+=12;yy--;}new AlertDialog.Builder(this).setTitle("نتیجه سن").setMessage(yy+" سال و "+mm+" ماه و "+dd+" روز\n\n"+dateSummary(new Date(b))).setPositiveButton("بستن",null).show();}catch(Exception ex){error(ex.getMessage());}}).setNegativeButton("انصراف",null).show();
+        LinearLayout box=form();Spinner type=spinner(new String[]{"شمسی","میلادی","قمری"});box.addView(type);
+        final DateParts[] birth={dateParts("شمسی",new Date(0))},target={dateParts("شمسی",new Date())};box.addView(txt("تاریخ تولد",13,cyan));box.addView(birth[0].view);box.addView(txt("تاریخ محاسبه (امروز به‌صورت پیش‌فرض)",13,cyan));box.addView(target[0].view);
+        type.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> a,View v,int pos,long id){String t=type.getSelectedItem().toString();box.removeView(birth[0].view);box.removeView(target[0].view);birth[0]=dateParts(t,new Date(0));target[0]=dateParts(t,new Date());int bi=box.indexOfChild(box.getChildAt(1));box.addView(birth[0].view,2);box.addView(target[0].view,4);}public void onNothingSelected(android.widget.AdapterView<?> a){}});
+        new AlertDialog.Builder(this).setTitle("محاسبه سن").setView(box).setPositiveButton("محاسبه",(d,w)->{try{long b=dateValue(birth[0],0,0),end=dateValue(target[0],0,0);if(end<b)throw new IllegalArgumentException("تاریخ محاسبه قبل از تولد است");Calendar a=persian(new Date(b)),z=persian(new Date(end));int yy=z.get(Calendar.YEAR)-a.get(Calendar.YEAR),mm=z.get(Calendar.MONTH)-a.get(Calendar.MONTH),dd=z.get(Calendar.DAY_OF_MONTH)-a.get(Calendar.DAY_OF_MONTH);if(dd<0){z.add(Calendar.MONTH,-1);dd+=z.getActualMaximum(Calendar.DAY_OF_MONTH);}if(mm<0){mm+=12;yy--;}new AlertDialog.Builder(this).setTitle("نتیجه سن").setMessage(yy+" سال و "+mm+" ماه و "+dd+" روز\\n\\n"+dateSummary(new Date(b))).setPositiveButton("بستن",null).show();}catch(Exception ex){error(ex.getMessage());}}).setNegativeButton("انصراف",null).show();
     }
     void showDifference(){
-        LinearLayout box=form();Spinner type=spinner(new String[]{"شمسی","میلادی","قمری"});box.addView(type);EditText d1=field("تاریخ شروع: سال/ماه/روز");box.addView(d1);EditText t1=field("ساعت شروع (اختیاری؛ 00:00)");box.addView(t1);EditText d2=field("تاریخ پایان: سال/ماه/روز");box.addView(d2);EditText t2=field("ساعت پایان (اختیاری؛ 00:00)");box.addView(t2);
-        new AlertDialog.Builder(this).setTitle("فاصله بین دو تاریخ").setView(box).setPositiveButton("محاسبه",(d,w)->{try{long a=parse(d1.getText().toString(),type.getSelectedItem().toString(),t1.getText().toString());long b=parse(d2.getText().toString(),type.getSelectedItem().toString(),t2.getText().toString());long delta=Math.abs(b-a)/1000L;long days=delta/86400,hours=(delta%86400)/3600,mins=(delta%3600)/60,secs=delta%60;new AlertDialog.Builder(this).setTitle("فاصله زمانی").setMessage(days+" روز، "+hours+" ساعت، "+mins+" دقیقه و "+secs+" ثانیه").setPositiveButton("بستن",null).show();}catch(Exception ex){error(ex.getMessage());}}).setNegativeButton("انصراف",null).show();
+        LinearLayout box=form();Spinner type=spinner(new String[]{"شمسی","میلادی","قمری"});box.addView(type);
+        final DateParts[] first={dateParts("شمسی",new Date())},second={dateParts("شمسی",new Date())};final TimeParts[] t1={timeParts(0,0)},t2={timeParts(0,0)};
+        box.addView(txt("تاریخ شروع",13,cyan));box.addView(first[0].view);box.addView(txt("زمان شروع",13,cyan));box.addView(t1[0].view);box.addView(txt("تاریخ پایان",13,cyan));box.addView(second[0].view);box.addView(txt("زمان پایان",13,cyan));box.addView(t2[0].view);
+        type.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> a,View v,int pos,long id){String t=type.getSelectedItem().toString();for(DateParts p:new DateParts[]{first[0],second[0]})box.removeView(p.view);first[0]=dateParts(t,new Date());second[0]=dateParts(t,new Date());box.removeView(t1[0].view);box.removeView(t2[0].view);t1[0]=timeParts(0,0);t2[0]=timeParts(0,0);int n=box.getChildCount();box.addView(first[0].view,2);box.addView(t1[0].view,4);box.addView(second[0].view,6);box.addView(t2[0].view,8);}public void onNothingSelected(android.widget.AdapterView<?> a){}});
+        new AlertDialog.Builder(this).setTitle("فاصله بین دو تاریخ").setView(box).setPositiveButton("محاسبه",(d,w)->{try{long a=dateValue(first[0],t1[0].hour.getSelectedItemPosition(),t1[0].minute.getSelectedItemPosition());long b=dateValue(second[0],t2[0].hour.getSelectedItemPosition(),t2[0].minute.getSelectedItemPosition());long delta=Math.abs(b-a)/1000L;long days=delta/86400,hours=(delta%86400)/3600,mins=(delta%3600)/60,secs=delta%60;new AlertDialog.Builder(this).setTitle("فاصله زمانی").setMessage(days+" روز، "+hours+" ساعت، "+mins+" دقیقه و "+secs+" ثانیه").setPositiveButton("بستن",null).show();}catch(Exception ex){error(ex.getMessage());}}).setNegativeButton("انصراف",null).show();
     }
     LinearLayout form(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(10,8,10,4);return l;}
-    Spinner spinner(String[] values){Spinner s=new Spinner(this);ArrayAdapter<String>a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,values);s.setAdapter(a);return s;}
+    Spinner spinner(String[] values){Spinner s=list(values);return s;}
     void error(String m){new AlertDialog.Builder(this).setMessage(m==null?"اطلاعات واردشده معتبر نیست":m).setPositiveButton("باشه",null).show();}
 }
