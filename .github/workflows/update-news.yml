@@ -16,7 +16,7 @@ permissions:
 # and overwriting one another's news edition.
 concurrency:
   group: radar-khabar-news-collector-v2
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   collect:
@@ -48,7 +48,29 @@ jobs:
             if ! git fetch origin main || ! git reset --hard origin/main; then
               echo "Could not sync main; retrying."
             elif python scripts/collect_news.py; then
-              git add data/news.json
+              # Never publish an empty, malformed, or already-stale edition.
+              if ! python - <<'PY'
+          import json
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+          data = json.loads(Path("data/news.json").read_text(encoding="utf-8"))
+          updated = datetime.fromisoformat(data["updated"].replace("Z", "+00:00"))
+          age = datetime.now(timezone.utc) - updated.astimezone(timezone.utc)
+          items = data.get("items")
+          successful = int(data.get("successful_sources") or 0)
+          total = int(data.get("source_count") or 0)
+          if not isinstance(items, list) or not items:
+              raise SystemExit("Validation failed: no news items were collected.")
+          if total < 1 or successful < 1:
+              raise SystemExit("Validation failed: no feed source succeeded.")
+          if age > timedelta(minutes=30) or age < -timedelta(minutes=5):
+              raise SystemExit(f"Validation failed: generated edition timestamp is invalid/stale ({age}).")
+          print(f"Validated {len(items)} news items from {successful}/{total} sources.")
+          PY
+              then
+                echo "Collected edition did not pass validation; retrying."
+              else
+                git add data/news.json
 
               # A successful collection with no changes is still success.
               if git diff --cached --quiet; then
@@ -61,13 +83,14 @@ jobs:
                 exit 0
               fi
 
-              echo "Publish failed; syncing and retrying."
+                echo "Publish failed; syncing and retrying."
+              fi
             else
               echo "Feed collection failed; retrying."
             fi
 
             if [ "$attempt" -lt "$max_attempts" ]; then
-              sleep 15
+              sleep $((attempt * 20))
             fi
           done
 
