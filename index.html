@@ -469,7 +469,7 @@ if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)showLead(leadRotationIndex+(d
 }
 if(candidates.length>1)leadRotationTimer=setInterval(()=>showLead(leadRotationIndex+1),15000);
 }
-function renderAll(){const amin=sourceItems("امین فردین | پشت پرده"),yashar=sourceItems("یاشار | WAR ROOM"),iran=sourceItems("ایران اینترنشنال");const dateText=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(new Date());$("edition-date").textContent=dateText;$("last-update").textContent="به‌روزرسانی: "+niceDate(window.radarUpdated);$("total-count").textContent=allItems.length.toLocaleString("fa-IR");$("source-count").textContent=String(window.radarSuccess??"—").toLocaleString("fa-IR");$("source-total").textContent=String(window.radarSources??"—").toLocaleString("fa-IR");
+function renderAll(){const amin=sourceItems("امین فردین | پشت پرده"),yashar=sourceItems("یاشار | WAR ROOM"),iran=sourceItems("ایران اینترنشنال");const dateText=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(new Date());$("edition-date").textContent=dateText;$("last-update").textContent="به‌روزرسانی: "+niceDate(window.radarUpdated)+(window.radarStale?" · هشدار: داده بیش از ۱۵ دقیقه قدیمی است":"");$("total-count").textContent=allItems.length.toLocaleString("fa-IR");$("source-count").textContent=String(window.radarSuccess??"—").toLocaleString("fa-IR");$("source-total").textContent=String(window.radarSources??"—").toLocaleString("fa-IR");
 startLeadRotation();
 const side=allItems.slice(1,6);$("front-side").innerHTML=side.length?side.map(n=>'<div class="side-item">'+(n.image_url?'<img class="side-thumb" src="'+esc(n.image_url)+'" alt="" loading="lazy">':"")+'<div class="meta">'+esc(n.source)+' · '+esc(niceDate(n.date))+'</div><h3><a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a></h3></div>').join(""):'<div class="empty">خبر دیگری موجود نیست.</div>';
 const tick=allItems.slice(0,8).map(n=>'<a href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a>').join('　 •　 ');$("ticker-text").innerHTML=tick||"هنوز خبری دریافت نشده است.";
@@ -690,28 +690,32 @@ function weatherCard(city,h){const temps=h.temperature_2m||[],rain=h.precipitati
 async function loadWeather(){const grid=$("weather-grid"),status=$("weather-updated");if(!grid)return;try{const lat=iranWeatherCities.map(x=>x.lat).join(","),lon=iranWeatherCities.map(x=>x.lon).join(","),url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&forecast_days=2&timezone=Asia%2FTehran";const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const payload=await r.json(),results=Array.isArray(payload)?payload:[payload];if(results.length!==iranWeatherCities.length)throw Error("incomplete locations");const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tehran",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date()),part=k=>parts.find(x=>x.type===k)?.value,target=part("year")+"-"+part("month")+"-"+part("day")+"T"+part("hour")+":00";const html=iranWeatherCities.map((city,i)=>{const h=results[i]?.hourly;if(!h?.time)throw Error("missing hourly data");let start=h.time.findIndex(t=>t>=target);if(start<0)start=0;const slice={};["time","temperature_2m","precipitation_probability","weather_code","wind_speed_10m"].forEach(k=>slice[k]=(h[k]||[]).slice(start,start+24));return weatherCard(city,slice)}).join("");grid.innerHTML=html;status.textContent="آخرین دریافت: "+new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date())+" · "+iranWeatherCities.length.toLocaleString("fa-IR")+" مرکز استان · بازخوانی هر ۳۰ دقیقه";filterWeather()}catch(e){status.textContent="دریافت پیش‌بینی با مشکل روبه‌رو شد";grid.innerHTML='<div class="empty">در حال حاضر اتصال به سرویس پیش‌بینی برقرار نشد. لطفاً کمی بعد دوباره تلاش کنید.</div>'}}
 function filterWeather(){const q=($("weather-search")?.value||"").trim().toLowerCase();document.querySelectorAll(".weather-card").forEach(el=>el.hidden=!el.dataset.weatherSearch.toLowerCase().includes(q))}
 async function load(){
- setupNav();
+ if(!window.radarNavInitialized){setupNav();window.radarNavInitialized=true;}
+ const cacheBust=Date.now();
  const feedUrls=[
-  new URL("data/news.json",document.baseURI).href+"?v="+Date.now(),
-  new URL("./data/news.json",location.href).href+"?v="+Date.now(),
-  "https://raw.githubusercontent.com/mo30manam-bit/radar-khabar-2026/main/data/news.json?v="+Date.now()
+  new URL("./data/news.json",location.href).href+"?v="+cacheBust,
+  "https://raw.githubusercontent.com/mo30manam-bit/radar-khabar-2026/main/data/news.json?v="+cacheBust,
+  "https://cdn.jsdelivr.net/gh/mo30manam-bit/radar-khabar-2026@main/data/news.json?v="+cacheBust
  ];
- let payload=null,lastError=null;
- for(const url of feedUrls){
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+ let lastError=null;
+ const candidates=await Promise.all(feedUrls.map(async url=>{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
   try{
    const response=await fetch(url,{cache:"no-store",headers:{Accept:"application/json"},signal:controller.signal});
    if(!response.ok)throw Error("HTTP "+response.status+" from "+url);
    const data=await response.json();
-   if(!data||!Array.isArray(data.items))throw Error("ساختار فایل خبرها معتبر نیست");
-   payload=data;
-   break;
-  }catch(error){lastError=error;console.warn("Radar feed endpoint failed:",url,error);}
+   if(!data||!Array.isArray(data.items)||!data.items.some(item=>item&&typeof item==="object"&&item.title))throw Error("ساختار فایل خبرها معتبر نیست یا خبر ندارد");
+   const stamp=Date.parse(data.updated||"");
+   if(!Number.isFinite(stamp))throw Error("زمان به‌روزرسانی فایل خبر معتبر نیست");
+   return {data,stamp,url};
+  }catch(error){lastError=error;console.warn("Radar feed endpoint failed:",url,error);return null;}
   finally{clearTimeout(timer);}
- }
+ }));
+ const valid=candidates.filter(Boolean).sort((a,b)=>b.stamp-a.stamp);
+ const payload=valid.length?valid[0].data:null;
  const targets=["front-side","priority-amin","priority-yashar","priority-iranintl","latest-grid","behind-grid","war-grid","iranintl-grid","politics-grid","economy-grid","world-grid","movies-grid","ai-news-grid","anime-grid","animation-grid","sports-grid","gaming-grid","all-grid"];
  if(!payload){
-  const message="دریافت خبرها ممکن نشد. اتصال یا مسیر فایل خبرها را بررسی کنید؛ برای جزئیات بیشتر کنسول مرورگر را ببینید.";
+  const message="دریافت خبرها ممکن نشد. آخرین نسخه معتبر در دسترس نیست؛ اتصال یا مسیر فایل خبرها را بررسی کنید.";
   $("ticker-text").textContent=message;
   targets.forEach(id=>{const el=$(id);if(el)el.innerHTML='<div class="empty">'+esc(message)+'</div>';});
   console.error("Radar news feed unavailable:",lastError);
@@ -721,6 +725,7 @@ async function load(){
  window.radarUpdated=payload.updated;
  window.radarSuccess=payload.successful_sources;
  window.radarSources=payload.source_count;
+ window.radarStale=Date.now()-Date.parse(payload.updated)>15*60*1000;
  try{
   renderAll();
  }catch(error){
@@ -736,7 +741,7 @@ async function load(){
   safe("movies-grid",allItems.filter(n=>n.category==="سینما و فیلم"));safe("ai-news-grid",allItems.filter(n=>/هوش مصنوعی|artificial intelligence|\\bAI\\b/i.test([n.category,n.title,n.summary].join(" "))));
   safe("anime-grid",allItems.filter(n=>n.category==="انیمه"));safe("animation-grid",allItems.filter(n=>n.category==="انیمیشن"));safe("sports-grid",allItems.filter(n=>n.category==="ورزش"));safe("gaming-grid",allItems.filter(n=>n.category==="گیم"));safe("all-grid",allItems);
   safe("front-side",allItems.slice(1,6));
-  ["edition-date","last-update","total-count","source-count","source-total"].forEach(id=>{const el=$(id);if(el)el.textContent=id==="total-count"?allItems.length.toLocaleString("fa-IR"):id==="last-update"?"به‌روزرسانی: "+niceDate(payload.updated):id==="source-count"?String(payload.successful_sources??"—"):id==="source-total"?String(payload.source_count??"—"):new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(new Date());});
+  ["edition-date","last-update","total-count","source-count","source-total"].forEach(id=>{const el=$(id);if(el)el.textContent=id==="total-count"?allItems.length.toLocaleString("fa-IR"):id==="last-update"?"به‌روزرسانی: "+niceDate(payload.updated)+(window.radarStale?" · هشدار: داده بیش از ۱۵ دقیقه قدیمی است":""):id==="source-count"?String(payload.successful_sources??"—"):id==="source-total"?String(payload.source_count??"—"):new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(new Date());});
  }
 }
 
@@ -864,6 +869,10 @@ window.addEventListener("hashchange",()=>{if(location.hash==="#contact")showView
 document.querySelectorAll("[data-mobile-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.mobileView)));
 document.querySelector("[data-app-update]")?.addEventListener("click",()=>{if(window.RadarAndroid&&typeof window.RadarAndroid.checkForUpdate==="function"){window.RadarAndroid.checkForUpdate()}else{alert("بررسی نسخهٔ اپ از داخل نسخهٔ نصب‌شده پس از دریافت به‌روزرسانی اپ فعال می‌شود.")}});
 load();
+if(!window.radarNewsRefreshTimer){
+ window.radarNewsRefreshTimer=setInterval(()=>{if(document.visibilityState==="visible")load()},5*60*1000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")load()});
+}
 loadMemorial();
 loadMarket();
 setInterval(loadMarket,60*1000);
