@@ -27,7 +27,7 @@ public class CalendarActivity extends Activity {
     @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);monthCal=persian(new Date());build();}
     Calendar persian(Date d){Calendar c=Calendar.getInstance(new ULocale("fa_IR@calendar=persian"));c.setTime(d);return c;}
     Calendar islamic(Date d){IslamicCalendar c=new IslamicCalendar(new ULocale("ar_SA"));c.setCalculationType(IslamicCalendar.CalculationType.ISLAMIC_UMALQURA);c.setTime(d);return c;}
-    Calendar greg(Date d){com.ibm.icu.util.GregorianCalendar c=new com.ibm.icu.util.GregorianCalendar(TimeZone.getDefault());c.setTime(d);return c;}
+    Calendar greg(Date d){com.ibm.icu.util.GregorianCalendar c=new com.ibm.icu.util.GregorianCalendar(com.ibm.icu.util.TimeZone.getDefault());c.setTime(d);return c;}
     TextView txt(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.CENTER);t.setPadding(5,7,5,7);return t;}
     GradientDrawable shape(int color,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(16);if(stroke!=0)d.setStroke(1,stroke);return d;}
     Button button(String s){Button b=new Button(this);b.setText(s);b.setTextColor(ink);b.setTextSize(12);b.setAllCaps(false);b.setMinHeight(0);b.setPadding(7,4,7,4);b.setBackground(shape(panel2,0xff35516d));return b;}
@@ -121,7 +121,7 @@ public class CalendarActivity extends Activity {
         Calendar c;
         if("شمسی".equals(type))c=Calendar.getInstance(new ULocale("fa_IR@calendar=persian"));
         else if("قمری".equals(type)){IslamicCalendar h=new IslamicCalendar(new ULocale("ar_SA"));h.setCalculationType(IslamicCalendar.CalculationType.ISLAMIC_UMALQURA);c=h;}
-        else c=new com.ibm.icu.util.GregorianCalendar(TimeZone.getDefault());
+        else c=new com.ibm.icu.util.GregorianCalendar(com.ibm.icu.util.TimeZone.getDefault());
         c.clear();c.setLenient(false);c.set(y,m,day,hh,mm,0);return c.getTimeInMillis();
     }
     void showConvert(){
