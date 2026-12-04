@@ -20,11 +20,15 @@ concurrency:
 
 jobs:
   collect:
+    environment:
+      name: github-pages
     runs-on: ubuntu-latest
     # GitHub's hard maximum is 6 hours; the next scheduled run retries if needed.
     timeout-minutes: 12
     permissions:
       contents: write
+      pages: write
+      id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -96,3 +100,13 @@ jobs:
 
           echo "News collection failed after $max_attempts bounded attempts."
           exit 1
+
+      # GITHUB_TOKEN pushes do not start other workflows. Deploy Pages here
+      # so every successful news edition is visible on the public site.
+      - name: Upload refreshed site to GitHub Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+      - name: Deploy refreshed site to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
