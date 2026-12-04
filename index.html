@@ -359,7 +359,7 @@ html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color
 <section class="section-view" id="saved"><div class="section-heading"><h2>خبرهای نشان‌شده</h2><p>خبرهایی که برای مطالعه بعدی ذخیره کرده‌ای</p></div><div class="news-grid" id="saved-grid"></div></section>
 <section class="section-view" id="all"><div class="section-heading"><h2>آرشیو خبرها</h2><p>جست‌وجو در تمام موارد گردآوری‌شده</p></div><div class="toolbar"><div class="search"><input id="search-input" type="search" placeholder="جست‌وجو در تیتر، منبع یا خلاصه خبر…" autocomplete="off"></div><button class="filter-btn active" data-filter="همه">همه</button><button class="filter-btn" data-filter="سیاست">سیاست</button><button class="filter-btn" data-filter="اقتصاد">اقتصاد</button><button class="filter-btn" data-filter="جهان/امنیت">جهان و امنیت</button><button class="filter-btn" data-filter="سینما و فیلم">سینما و فیلم</button><button class="filter-btn" data-filter="انیمه">انیمه</button><button class="filter-btn" data-filter="انیمیشن">انیمیشن</button><button class="filter-btn" data-filter="ورزش">ورزش</button><button class="filter-btn" data-filter="گیم">گیم</button><span class="results-count" id="results-count"></span></div><div class="news-grid" id="all-grid"></div></section>
 </main>
-<footer><div class="shell foot"><div><strong>رادار خبر</strong><p>پایش چندمنبعی اخبار ایران · گردآوری خودکار از خوراک‌ها و صفحات عمومی<br>برای تحلیل و راستی‌آزمایی، بررسی مستقل منابع ضروری است.</p><p class="site-version">نسخه نرم‌افزار: <strong id="site-version-number">1.1.139</strong></p></div><div class="foot-links"><a href="https://t.me/s/poshtehpardehtv" target="_blank" rel="noopener">پشت‌پرده</a><a href="https://t.me/s/warroom" target="_blank" rel="noopener">WAR ROOM</a><a href="https://www.iranintl.com/" target="_blank" rel="noopener">ایران اینترنشنال</a><a href="https://github.com/mo30manam-bit/radar-khabar-2026" target="_blank" rel="noopener">کد و پروژه</a></div></div></footer>
+<footer><div class="shell foot"><div><strong>رادار خبر</strong><p>پایش چندمنبعی اخبار ایران · گردآوری خودکار از خوراک‌ها و صفحات عمومی<br>برای تحلیل و راستی‌آزمایی، بررسی مستقل منابع ضروری است.</p><p class="site-version"><span id="site-version-label">نسخه نرم‌افزار</span>: <strong id="site-version-number">1.1.139</strong></p></div><div class="foot-links"><a href="https://t.me/s/poshtehpardehtv" target="_blank" rel="noopener">پشت‌پرده</a><a href="https://t.me/s/warroom" target="_blank" rel="noopener">WAR ROOM</a><a href="https://www.iranintl.com/" target="_blank" rel="noopener">ایران اینترنشنال</a><a href="https://github.com/mo30manam-bit/radar-khabar-2026" target="_blank" rel="noopener">کد و پروژه</a></div></div></footer>
 <button class="flight-float" id="flight-float" type="button" aria-label="حالت پرواز؛ باز کردن رادار پرواز" title="رادار پرواز"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".55"/><path fill="currentColor" d="M42 25.2v-3.1L26 13V5.8a2 2 0 0 0-4 0V13L6 22.1v3.1l16-4.9v9.1l-4.5 3.1v2.3l6.5-2 6.5 2v-2.3L26 29.4v-9.1l16 4.9Z"/></svg></button>
 <button class="contact-float" id="contact-float" type="button" aria-label="باز کردن ویدیوهای کوتاه" title="ویدیوهای کوتاه"><span class="bubble-icon" aria-hidden="true"><svg viewBox="0 0 28 20" focusable="false"><path fill="#fff" d="M5 1h18a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4Z"/><path fill="#bd3038" d="m11 5 8 5-8 5z"/></svg></span></button>
 <nav class="mobile-dock" aria-label="میانبرهای موبایل">
@@ -902,5 +902,26 @@ $("weather-search").addEventListener("input",filterWeather);
  refresh();
 })();
 </script>
-\n<script>\n(async function(){const el=document.getElementById("site-version-number");if(!el)return;try{const r=await fetch("./app-version.json?"+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("version");const v=await r.json();el.textContent=v.versionName||"نامشخص"}catch(_){if(!el.textContent||el.textContent==="در حال دریافت…")el.textContent="1.1.139"}})();\n</script>\n</body>
+<script>
+(function(){
+ const el=document.getElementById("site-version-number");
+ const label=document.getElementById("site-version-label");
+ if(!el)return;
+ if(window.RadarAndroid&&typeof window.RadarAndroid.installedAppVersion==="function"){
+  try{
+   const version=window.RadarAndroid.installedAppVersion();
+   if(version){el.textContent=version;if(label)label.textContent="نسخه اپلیکیشن";return;}
+  }catch(_){}
+ }
+ if(label)label.textContent="نسخه سایت";
+ (async function(){
+  try{
+   const response=await fetch("./app-version.json?"+Date.now(),{cache:"no-store"});
+   if(!response.ok)throw new Error("version");
+   const data=await response.json();
+   el.textContent=data.versionName||"نامشخص";
+  }catch(_){if(!el.textContent||el.textContent==="در حال دریافت…")el.textContent="نامشخص";}
+ })();
+})();
+</script>\n</body>
 </html>
