@@ -606,7 +606,7 @@ public class MainActivity extends FragmentActivity {
     }
     String displayName(Uri u){String n="QR";try(Cursor c=getContentResolver().query(u,null,null,null,null)){if(c!=null&&c.moveToFirst()){int x=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(x>=0)n=c.getString(x);}}catch(Exception e){}return n;}
     interface ScanProgress { void update(String message); }
-    static class ScanReport {int total=0,processed=0,success=0,failed=0,codes=0;ArrayList<String> failures=new ArrayList<>();}
+    static class ScanItem {String name,value,format,folder; ScanItem(String n,String v,String f,String p){name=n;value=v;format=f;folder=p;}}\n    static class ScanReport {int total=0,processed=0,success=0,failed=0,codes=0;ArrayList<String> failures=new ArrayList<>();ArrayList<ScanItem> pending=new ArrayList<>();}
     String scanReason(Exception e){String m=e==null?"":e.getMessage();if(e instanceof SecurityException)return "مجوز دسترسی به فایل صادر نشد";if(m==null||m.trim().isEmpty())return "خطای ناشناخته هنگام خواندن تصویر";if(m.contains("کدی پیدا نشد"))return "هیچ QR یا بارکدی در تصویر پیدا نشد";if(m.contains("قابل خواندن نیست"))return "فایل تصویر خراب یا غیرقابل‌خواندن است";if(m.contains("NoSuchFile")||m.contains("not found"))return "فایل پیدا نشد یا جابه‌جا شده است";return m;}
     ScanReport scanOneImage(Uri uri,String folder,ScanReport report){
         String name=displayName(uri);if(name==null||name.trim().isEmpty())name="فایل بدون نام";
@@ -621,8 +621,7 @@ public class MainActivity extends FragmentActivity {
             Result[] results;try{results=decodeResultsFromImage(bitmap);}finally{if(!bitmap.isRecycled())bitmap.recycle();}
             if(results==null||results.length==0)throw new Exception("کدی پیدا نشد");
             String base=name;if(base.lastIndexOf('.')>0)base=base.substring(0,base.lastIndexOf('.'));
-            int added=0;for(int k=0;k<results.length;k++){String itemName=results.length==1?base:base+" ("+(k+1)+")";String fmt=results[k].getBarcodeFormat().name();long id=db.add(itemName,results[k].getText(),folder,fmt);saveCodeImage(id,results[k].getText(),fmt);added++;}
-            report.success++;report.codes+=added;
+            int added=0;for(int k=0;k<results.length;k++){String itemName=results.length==1?base:base+" ("+(k+1)+")";String fmt=results[k].getBarcodeFormat().name();report.pending.add(new ScanItem(itemName,results[k].getText(),fmt,folder));added++;}\n            report.success++;report.codes+=added;
         }catch(OutOfMemoryError e){System.gc();report.failed++;report.failures.add(name+" — حافظه کافی برای پردازش تصویر وجود نداشت");}
         catch(Exception e){report.failed++;report.failures.add(name+" — "+scanReason(e));}
         report.processed++;return report;
@@ -657,13 +656,34 @@ public class MainActivity extends FragmentActivity {
         }catch(Exception e){report.failures.add(parent+" — خطا در فهرست‌کردن پوشه: "+scanReason(e));}
     }
     void showScanReport(ScanReport r,String title){
-        String summary="کل فایل‌های تصویری: "+r.total+"\nبررسی‌شده: "+r.processed+"\nموفق: "+r.success+"\nناموفق: "+r.failed+"\nتعداد کدهای استخراج‌شده: "+r.codes;
-        TextView heading=label(summary,15,ink);heading.setPadding(18,14,18,14);
-        LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.addView(heading);
-        if(!r.failures.isEmpty()){TextView failTitle=label("جزئیات فایل‌های ناموفق:",14,0xffffa66b);failTitle.setPadding(18,8,18,6);content.addView(failTitle);for(String failure:r.failures){TextView item=label("• "+failure,12,ink);item.setPadding(18,5,18,5);content.addView(item);}}
-        else{TextView ok=label("همه فایل‌ها با موفقیت پردازش شدند.",13,0xff55c99a);ok.setPadding(18,8,18,8);content.addView(ok);}
+        String summary="کل فایل‌های تصویری: "+r.total+"\\nبررسی‌شده: "+r.processed+"\\nدارای کد: "+r.success+"\\nناموفق: "+r.failed+"\\nتعداد کدهای شناسایی‌شده: "+r.codes;
+        LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setPadding(18,12,18,12);
+        TextView heading=label(summary,15,ink);heading.setPadding(0,8,0,14);content.addView(heading);
+        ArrayList<android.widget.CheckBox> choices=new ArrayList<>();
+        if(!r.pending.isEmpty()){
+            TextView sub=label("کدهای پیدا‌شده — موارد دلخواه را برای ذخیره انتخاب کن:",14,accentSoft);sub.setPadding(0,8,0,10);content.addView(sub);
+            for(int i=0;i<r.pending.size();i++){
+                ScanItem item=r.pending.get(i);
+                LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(12,10,12,10);card.setBackground(rounded(cardBg,12));
+                android.widget.CheckBox check=new android.widget.CheckBox(this);check.setText((i+1)+". "+item.name+"  ·  "+formatTitle(item.format));check.setTextColor(ink);check.setTextSize(14);check.setButtonTintList(android.content.res.ColorStateList.valueOf(accent));check.setChecked(true);choices.add(check);card.addView(check);
+                TextView value=label(item.value,13,ink);value.setPadding(8,4,8,4);card.addView(value);
+                content.addView(card);View gap=new View(this);content.addView(gap,new LinearLayout.LayoutParams(1,dp(8)));
+            }
+        }
+        if(!r.failures.isEmpty()){TextView failTitle=label("جزئیات فایل‌های ناموفق:",14,0xffffa66b);failTitle.setPadding(0,10,0,6);content.addView(failTitle);for(String failure:r.failures){TextView item=label("• "+failure,12,ink);item.setPadding(0,5,0,5);content.addView(item);}}
         ScrollView scroll=new ScrollView(this);scroll.addView(content);
-        new AlertDialog.Builder(this).setTitle(title).setView(scroll).setPositiveButton("باشه",null).show();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(scroll).setNegativeButton("انصراف",null).setPositiveButton(r.pending.isEmpty()?"باشه":"تأیید و ذخیره",null).create();
+        dialog.setOnShowListener(v->{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(btn->{
+            if(r.pending.isEmpty()){dialog.dismiss();return;}
+            int added=0;
+            for(int i=0;i<r.pending.size();i++)if(choices.get(i).isChecked()){
+                ScanItem item=r.pending.get(i);
+                long id=db.add(item.name,item.value,item.folder,item.format);saveCodeImage(id,item.value,item.format);added++;
+            }
+            if(added==0){toast("هیچ کدی برای ذخیره انتخاب نشده است");return;}
+            dialog.dismiss();refresh();toast(added+" کد به‌صورت جداگانه ذخیره شد");
+        });});
+        dialog.show();
     }
     void refresh(){
         if(list==null)return;if(isBankFolder(currentFolder))db.ensureBankFolderDefaults(currentFolder);list.removeAllViews();
