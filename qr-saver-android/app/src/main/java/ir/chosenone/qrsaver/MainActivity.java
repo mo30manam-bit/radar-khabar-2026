@@ -51,11 +51,11 @@ import com.google.zxing.integration.android.IntentResult;
 // QC Man 2.13 - compact archive action rows.
 public class MainActivity extends FragmentActivity {
     DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; String pendingFolderExportFile="";
-    int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
+    int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2, hero1=0xff123b50, hero2=0xff15304b, hero3=0xff20294a, outline=0xff35516d, heroMuted=0xffc4d9e8, accentSoft=0xff8fe9e0; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
     static final int CAMERA_REQ=77;
 
     @Override public void onCreate(Bundle b) { super.onCreate(b); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); if(isSecurityEnabled())showAppLock(); else appUnlocked=true; }
-    void applyAppearance(){boolean light=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false);if(light){bg=0xfff3f6fa;panel=0xffffffff;panel2=0xffe4edf6;ink=0xff172536;muted=0xff52677e;blue=0xff1769aa;cyan=0xff087f78;}else{bg=0xff080f1b;panel=0xff14243a;panel2=0xff1d3550;ink=0xfff4f8ff;muted=0xffb3c2d4;blue=0xff55c8ff;cyan=0xff21e6c5;}if(getWindow()!=null){getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setBackgroundColor(bg);getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);}}
+    void applyAppearance(){boolean light=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false);if(light){bg=0xfff3f6fa;panel=0xffffffff;panel2=0xffe4edf6;ink=0xff172536;muted=0xff52677e;blue=0xff1769aa;cyan=0xff087f78;hero1=0xffdcecf5;hero2=0xffe8eef8;hero3=0xffdfe8f4;heroMuted=0xff425b70;accentSoft=0xff1769aa;outline=0xffa9bdcf;}else{bg=0xff080f1b;panel=0xff14243a;panel2=0xff1d3550;ink=0xfff4f8ff;muted=0xffb3c2d4;blue=0xff55c8ff;cyan=0xff21e6c5;hero1=0xff123b50;hero2=0xff15304b;hero3=0xff20294a;heroMuted=0xffc4d9e8;accentSoft=0xff8fe9e0;outline=0xff35516d;}if(getWindow()!=null){getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setBackgroundColor(bg);getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);}}
     String tr(String s){String lang=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("language","fa");if("fa".equals(lang))return s;if("ar".equals(lang)){String[][] ar={{"QC من","QC الخاص بي"},{"آرشیو کدهای من","أرشيف الرموز"},{"تنظیمات","الإعدادات"},{"امنیت","الأمان"},{"ظاهر برنامه","المظهر"},{"زبان برنامه","لغة التطبيق"},{"روشن","فاتح"},{"تاریک","داكن"},{"فارسی","الفارسية"},{"انگلیسی","الإنجليزية"},{"عربی","العربية"},{"اثر انگشت","بصمة الإصبع"},{"رمز عبور","كلمة المرور"},{"الگوی ترسیمی","نمط القفل"},{"بستن","إغلاق"},{"انصراف","إلغاء"},{"تأیید نهایی","تأكيد"}};for(String[] p:ar)if(s.equals(p[0]))return p[1];}String[][] pairs={
       {"QC من","My QC"},{"آرشیو هوشمند کدهای QR","Smart QR Code Archive"},{"اسکن سریع و مدیریت آسان","Quick Scan & Easy Management"},{"همه کدها،\nیک‌جا و همیشه در دسترس","All your codes,\none place, always available"},{"ذخیره، دسته‌بندی و بازیابی QRها فقط روی گوشی شما","Save, organize and restore QR codes on your phone"},{"شروع سریع","Quick Start"},{"⌗     اسکن QR و بارکد با دوربین","⌗     Scan QR & Barcode"},{"▧  انتخاب از تصویر","▧  Scan Image"},{"＋  ساخت QR یا بارکد","＋  Create QR / Barcode"},{"✎  افزودن با نام و توضیحات دلخواه","✎  Add Name & Description"},{"▣  ورود پوشه","▣  Import Folder"},{"▤  پوشه جدید","▤  New Folder"},{"ابزارهای آرشیو","Archive Tools"},{"به‌روزرسانی","Update"},{"ژورنال","History"},{"قالب‌ها","Templates"},{"پروفایل","Profile"},{"اشتراک‌گذاری برنامه","Share App"},{"اشتراک‌گذاری آرشیو","Share Archive"},{"پشتیبان‌گیری الآن","Back Up Now"},{"بازیابی نسخه پشتیبان","Restore Backup"},{"ذخیره بک‌آپ در حافظه گوشی","Save Backup to Phone"},{"آرشیو کدهای من","My Code Archive"},{"مدیریت و جست‌وجو","Manage & Search"},{"⌕   جست‌وجو در نام، محتوا یا پوشه","⌕   Search name, content or folder"},{"🔒  اطلاعات شما فقط روی همین گوشی نگهداری می‌شود","🔒  Your data stays on this device"},{"منو","Menu"},{"تنظیمات","Settings"},{"ظاهر برنامه","Appearance"},{"روشن","Light"},{"تاریک","Dark"},{"زبان برنامه","App Language"},{"فارسی","Persian"},{"انگلیسی","English"},{"عربی","Arabic"},{"امنیت","Security"},{"رمز عبور","Password"},{"الگوی ترسیمی","Pattern Lock"},{"اثر انگشت","Fingerprint"},{"ذخیره شد","Saved"},{"بازگشت","Back"},{"بستن","Close"},{"تأیید نهایی","Confirm"},{"انصراف","Cancel"}
     };for(String[] p:pairs)if(s.equals(p[0]))return p[1];return s;}
@@ -101,15 +101,15 @@ public class MainActivity extends FragmentActivity {
         LinearLayout hero=new LinearLayout(this);
         hero.setOrientation(1);
         hero.setPadding(20,20,20,20);
-        GradientDrawable heroBg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff123b50,0xff15304b,0xff20294a});
+        GradientDrawable heroBg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{hero1,hero2,hero3});
         heroBg.setCornerRadius(26);
         hero.setBackground(heroBg);
-        TextView eyebrow=label("اسکن سریع و مدیریت آسان",12,0xff8fe9e0);
+        TextView eyebrow=label("اسکن سریع و مدیریت آسان",12,accentSoft);
         hero.addView(eyebrow);
         TextView heroTitle=label("همه کدها،\nیک‌جا و همیشه در دسترس",23,Color.WHITE);
         heroTitle.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
         LinearLayout.LayoutParams htp=new LinearLayout.LayoutParams(-1,-2);htp.topMargin=8;hero.addView(heroTitle,htp);
-        TextView heroSub=label("ذخیره، دسته‌بندی و بازیابی QRها فقط روی گوشی شما",12,0xffc4d9e8);
+        TextView heroSub=label("ذخیره، دسته‌بندی و بازیابی QRها فقط روی گوشی شما",12,heroMuted);
         LinearLayout.LayoutParams hsp=new LinearLayout.LayoutParams(-1,-2);hsp.topMargin=7;hero.addView(heroSub,hsp);
         LinearLayout stats=new LinearLayout(this);
         stats.setGravity(Gravity.CENTER_VERTICAL);
@@ -131,7 +131,7 @@ public class MainActivity extends FragmentActivity {
         scan.setTextSize(16);
         scan.setGravity(Gravity.CENTER);
         scan.setPadding(16,16,16,16);
-        scan.setBackground(rounded(0xff35d6c1,20));
+        scan.setBackground(rounded(cyan,20));
         scan.setOnClickListener(v->startScan());
         page.addView(scan,new LinearLayout.LayoutParams(-1,-2));
 
@@ -171,7 +171,7 @@ public class MainActivity extends FragmentActivity {
         tr1p.topMargin=12;
         tools.addView(toolRow1,tr1p);
         Button update=small("به‌روزرسانی");
-        update.setTextColor(0xff8fe9e0);
+        update.setTextColor(accentSoft);
         update.setGravity(Gravity.CENTER);
         update.setMaxLines(1);
         LinearLayout.LayoutParams toolHalf1=new LinearLayout.LayoutParams(0,48,1);
@@ -192,14 +192,7 @@ public class MainActivity extends FragmentActivity {
         LinearLayout.LayoutParams tr2p=new LinearLayout.LayoutParams(-1,-2);
         tr2p.topMargin=9;
         tools.addView(toolRow2,tr2p);
-        Button templates=small("قالب‌ها");
-        templates.setTextColor(cyan);
-        templates.setGravity(Gravity.CENTER);
-        templates.setMaxLines(1);
-        LinearLayout.LayoutParams toolHalf3=new LinearLayout.LayoutParams(0,48,1);
-        toolHalf3.rightMargin=5;
-        toolRow2.addView(templates,toolHalf3);
-        templates.setOnClickListener(v->showTemplates());
+        // Template-management shortcut hidden from the main tools area as requested.
 
         LinearLayout toolRow3=new LinearLayout(this);
         toolRow3.setOrientation(0);
@@ -240,7 +233,7 @@ public class MainActivity extends FragmentActivity {
         search.setSingleLine(true);search.setTextColor(ink);search.setHintTextColor(muted);
         search.setHint("⌕   جست‌وجو در نام، محتوا یا پوشه");
         search.setTextSize(13);search.setPadding(16,13,16,13);
-        search.setBackground(outlined(panel,0xff35516d,16));
+        search.setBackground(outlined(panel,outline,16));
         search.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
         page.addView(search,new LinearLayout.LayoutParams(-1,-2));
         list=new LinearLayout(this);list.setOrientation(1);list.setPadding(0,12,0,0);
@@ -495,10 +488,10 @@ public class MainActivity extends FragmentActivity {
             return;
         }
         EditText name=new EditText(this);name.setSingleLine(true);name.setHint("نام دلخواه کد");
-        LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setPadding(18,14,18,14);frame.setBackground(rounded(0xff123b50,18));
-        TextView heading=label("✓  کد شناسایی شد  ·  "+formatTitle(f),14,0xff8fe9e0);frame.addView(heading);name.setTextSize(14);frame.addView(name);
+        LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setPadding(18,14,18,14);frame.setBackground(rounded(hero1,18));
+        TextView heading=label("✓  کد شناسایی شد  ·  "+formatTitle(f),14,accentSoft);frame.addView(heading);name.setTextSize(14);frame.addView(name);
         TextView valueView=label(value,15,Color.WHITE);valueView.setPadding(0,10,0,10);frame.addView(valueView);
-        frame.addView(label("اگر همین کد است، ادامه را بزن.",11,0xffc4d9e8));
+        frame.addView(label("اگر همین کد است، ادامه را بزن.",11,heroMuted));
         new AlertDialog.Builder(this).setTitle("تأیید کد پیدا‌شده").setView(frame).setNegativeButton("اسکن دوباره",(d,w)->startScan()).setNeutralButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{
             String n=name.getText().toString().trim();if(n.isEmpty())n=formatTitle(f)+" "+System.currentTimeMillis();final String finalName=n;
             confirmChange("تأیید نهایی ذخیره","کد شناسایی‌شده با نام «"+finalName+"» ذخیره شود؟",()->{long id=db.add(finalName,value,currentFolder,f);saveCodeImage(id,value,f);refresh();toast("کد ذخیره شد و تصویرش ساخته شد");});
@@ -735,10 +728,10 @@ public class MainActivity extends FragmentActivity {
         LinearLayout row;
         if(column==0){row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setOrientation(0);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,34);rp.topMargin=2;grid.addView(row,rp);}
         else {row=(LinearLayout)grid.getChildAt(grid.getChildCount()-1);}
-        button.setTextSize(9);button.setMaxLines(1);button.setEllipsize(android.text.TextUtils.TruncateAt.END);button.setAllCaps(false);button.setPadding(1,0,1,0);button.setGravity(Gravity.CENTER);button.setMinWidth(0);button.setMinHeight(0);button.setBackground(outlined(panel2,0xff35516d,10));
+        button.setTextSize(9);button.setMaxLines(1);button.setEllipsize(android.text.TextUtils.TruncateAt.END);button.setAllCaps(false);button.setPadding(1,0,1,0);button.setGravity(Gravity.CENTER);button.setMinWidth(0);button.setMinHeight(0);button.setBackground(outlined(panel2,outline,10));
         LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,32,1);bp.leftMargin=2;bp.rightMargin=2;row.addView(button,bp);
     }
-    void compactAction(LinearLayout row,Button button){button.setTextSize(9);button.setMaxLines(1);button.setEllipsize(android.text.TextUtils.TruncateAt.END);button.setAllCaps(false);button.setPadding(1,0,1,0);button.setGravity(Gravity.CENTER);button.setMinWidth(0);button.setMinHeight(0);button.setBackground(outlined(panel2,0xff35516d,11));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,34,1);p.leftMargin=3;p.rightMargin=3;row.addView(button,p);}
+    void compactAction(LinearLayout row,Button button){button.setTextSize(9);button.setMaxLines(1);button.setEllipsize(android.text.TextUtils.TruncateAt.END);button.setAllCaps(false);button.setPadding(1,0,1,0);button.setGravity(Gravity.CENTER);button.setMinWidth(0);button.setMinHeight(0);button.setBackground(outlined(panel2,outline,11));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,34,1);p.leftMargin=3;p.rightMargin=3;row.addView(button,p);}
     void deleteFolder(String path){confirmChange("تأیید نهایی حذف پوشه","پوشه «"+path+"» به‌همراه تمام QRها، بارکدها و زیرپوشه‌های داخل آن حذف شود؟ این کار قابل بازگشت نیست.",()->{Cursor records=db.folderRecords(path);while(records.moveToNext()){long id=records.getLong(0);deleteQrImage(id);db.delete(id);}records.close();db.deleteFolderTree(path);if(currentFolder.equals(path)||currentFolder.startsWith(path+"/"))currentFolder=parentFolder(path);refresh();toast("پوشه و محتوای آن حذف شد");});}
     void scanBankTemplate(long templateId,String templateName){
         pendingRecordId=-2;pendingRecordName=templateName;pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=templateId;startScan();
@@ -1078,41 +1071,45 @@ public class MainActivity extends FragmentActivity {
         Cursor c=db.getReadableDatabase().rawQuery("SELECT name,value,folder,description,format FROM qr WHERE folder=? OR folder LIKE ? ORDER BY folder,name",new String[]{folder,folder+"/%"});
         while(c.moveToNext())rows.add(new FolderExportRow(c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4)));
         c.close();
-        Cursor t=db.getReadableDatabase().rawQuery("SELECT name,folder FROM bank_templates_v2 WHERE folder=? OR folder LIKE ? ORDER BY folder,name",new String[]{folder,folder+"/%"});
-        while(t.moveToNext())rows.add(new FolderExportRow(t.getString(0),"",t.getString(1),"عنوان آماده؛ هنوز کدی برای این عنوان ثبت نشده است","قالب آماده"));
-        t.close();
-        if(rows.isEmpty()){toast("این پوشه و زیرپوشه‌هایش موردی برای خروجی ندارند");return;}
-        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,6,12,6);
-        TextView info=label("موارد موردنظر را انتخاب کن. اطلاعات پوشه‌های زیرمجموعه هم در فهرست آمده است.",12,muted);box.addView(info);
+        if(rows.isEmpty()){toast("این پوشه و زیرپوشه‌هایش QR ذخیره‌شده‌ای برای اشتراک‌گذاری ندارند");return;}
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,6,12,6);box.setBackgroundColor(panel);
+        TextView info=label("کدهایی را که می‌خواهی ارسال کنی انتخاب کن. قالب‌های آماده در این فهرست نمایش داده نمی‌شوند.",12,muted);box.addView(info);
         LinearLayout tools=new LinearLayout(this);tools.setOrientation(0);
-        Button all=small("انتخاب همه");Button none=small("لغو انتخاب");tools.addView(all,new LinearLayout.LayoutParams(0,-2,1));tools.addView(none,new LinearLayout.LayoutParams(0,-2,1));box.addView(tools);
+        Button all=small("انتخاب همه");Button none=small("لغو انتخاب");tools.addView(all,new LinearLayout.LayoutParams(0,48,1));tools.addView(none,new LinearLayout.LayoutParams(0,48,1));box.addView(tools);
         ArrayList<CheckBox> checks=new ArrayList<>();
-        for(FolderExportRow row:rows){CheckBox cb=new CheckBox(this);cb.setText(row.folder+"  •  "+row.name+"  ("+row.format+")");cb.setTextColor(ink);cb.setTextSize(12);cb.setButtonTintList(android.content.res.ColorStateList.valueOf(cyan));cb.setChecked(true);checks.add(cb);box.addView(cb);}
+        for(FolderExportRow row:rows){
+            LinearLayout item=new LinearLayout(this);item.setGravity(Gravity.CENTER_VERTICAL);item.setOrientation(0);item.setPadding(8,5,8,5);item.setBackground(rounded(panel2,10));
+            LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=5;box.addView(item,ip);
+            CheckBox cb=new CheckBox(this);cb.setText(row.folder+"  •  "+row.name+"  ("+row.format+")");cb.setTextColor(ink);cb.setTextSize(13);cb.setMinHeight(48);cb.setPadding(8,4,8,4);cb.setEnabled(true);cb.setClickable(true);cb.setFocusable(true);cb.setButtonTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{cyan,muted}));cb.setChecked(true);
+            checks.add(cb);item.addView(cb,new LinearLayout.LayoutParams(-1,-2));
+            item.setOnClickListener(v->cb.setChecked(!cb.isChecked()));
+        }
         all.setOnClickListener(v->{for(CheckBox cb:checks)cb.setChecked(true);});
         none.setOnClickListener(v->{for(CheckBox cb:checks)cb.setChecked(false);});
-        ScrollView scroll=new ScrollView(this);scroll.addView(box);scroll.setFillViewport(false);
-        new AlertDialog.Builder(this).setTitle("انتخاب محتوای پوشه · "+folder).setView(scroll).setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setBackgroundColor(panel);scroll.addView(box);
+        new AlertDialog.Builder(this).setTitle("انتخاب موارد برای اشتراک · "+folder).setView(scroll).setNegativeButton("انصراف",null).setPositiveButton("ادامه",(d,w)->{
             ArrayList<FolderExportRow> chosen=new ArrayList<>();for(int i=0;i<rows.size();i++)if(checks.get(i).isChecked())chosen.add(rows.get(i));
-            if(chosen.isEmpty()){toast("حداقل یک مورد را انتخاب کن");return;}chooseFolderExportFormat(folder,chosen);
+            if(chosen.isEmpty()){toast("حداقل یک کد را انتخاب کن");return;}chooseFolderExportFormat(folder,chosen);
         }).show();
     }
     void chooseFolderExportFormat(String folder,ArrayList<FolderExportRow> rows){
-        String[] formats={"PDF","Excel (.xlsx)"};
+        String[] formats={"PDF","Excel (.xlsx)","اشتراک‌گذاری مستقیم متن (TXT)"};
         new AlertDialog.Builder(this).setTitle("قالب خروجی").setItems(formats,(d,which)->{
-            boolean pdf=which==0;String ext=pdf?".pdf":".xlsx";String mime=pdf?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            boolean pdf=which==0;boolean xlsx=which==1;String ext=pdf?".pdf":(xlsx?".xlsx":".txt");String mime=pdf?"application/pdf":(xlsx?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"text/plain");
             try{
                 File dir=new File(getCacheDir(),"share");if(!dir.exists()&&!dir.mkdirs())throw new Exception("ساخت پوشه موقت ناموفق بود");
                 String safe=folder.replaceAll("[^\\p{L}\\p{N}._-]","_");if(safe.isEmpty())safe="Folder";
-                File target=new File(dir,"QC-"+safe+(pdf?"-Export.pdf":"-Export.xlsx"));
-                if(pdf)writeFolderPdf(target,folder,rows);else writeFolderXlsx(target,folder,rows);
-                new AlertDialog.Builder(this).setTitle("فایل آماده شد").setMessage("خروجی "+(pdf?"PDF":"Excel")+" ساخته شد. می‌خواهی آن را ذخیره کنی یا ارسال؟")
+                File target=new File(dir,"QC-"+safe+(pdf?"-Export.pdf":(xlsx?"-Export.xlsx":"-Export.txt")));
+                if(pdf)writeFolderPdf(target,folder,rows);else if(xlsx)writeFolderXlsx(target,folder,rows);else writeFolderText(target,folder,rows);
+                String outputLabel=pdf?"PDF":(xlsx?"Excel":"متن ساده");
+                new AlertDialog.Builder(this).setTitle("فایل آماده شد").setMessage("خروجی "+outputLabel+" ساخته شد. می‌خواهی آن را ذخیره کنی یا ارسال؟")
                     .setPositiveButton("ذخیره در گوشی",(x,y)->{pendingFolderExportFile=target.getAbsolutePath();Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT);save.addCategory(Intent.CATEGORY_OPENABLE);save.setType(mime);save.putExtra(Intent.EXTRA_TITLE,target.getName());startActivityForResult(save,19);})
                     .setNegativeButton("ارسال",(x,y)->shareFile(target,mime,"محتوای پوشه "+folder))
                     .setNeutralButton("بستن",null).show();
             }catch(Exception e){toast("ساخت فایل خروجی ناموفق بود: "+e.getMessage());}
         }).show();
     }
-    void writeFolderPdf(File target,String folder,ArrayList<FolderExportRow> rows)throws Exception{
+    void writeFolderText(File target,String folder,ArrayList<FolderExportRow> rows)throws Exception{StringBuilder out=new StringBuilder("QC من - پوشه: ").append(folder).append("\\n\\n");for(FolderExportRow row:rows){out.append("نام: ").append(row.name).append("\\n");out.append("محتوا: ").append(row.value).append("\\n");out.append("نوع: ").append(row.format).append("\\n");if(row.description!=null&&!row.description.trim().isEmpty())out.append("توضیحات: ").append(row.description).append("\\n");out.append("پوشه: ").append(row.folder).append("\\n\\n");}try(FileOutputStream stream=new FileOutputStream(target)){stream.write(out.toString().getBytes(StandardCharsets.UTF_8));}}\n    void writeFolderPdf(File target,String folder,ArrayList<FolderExportRow> rows)throws Exception{
         PdfDocument pdf=new PdfDocument();int pageNo=1;PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(595,842,pageNo).create());Canvas canvas=page.getCanvas();int y=42;
         TextPaint titlePaint=new TextPaint(Paint.ANTI_ALIAS_FLAG);titlePaint.setColor(Color.BLACK);titlePaint.setTextSize(18);titlePaint.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
         TextPaint bodyPaint=new TextPaint(Paint.ANTI_ALIAS_FLAG);bodyPaint.setColor(Color.BLACK);bodyPaint.setTextSize(11);
