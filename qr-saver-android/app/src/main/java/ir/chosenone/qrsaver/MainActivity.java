@@ -664,7 +664,7 @@ public class MainActivity extends FragmentActivity {
             TextView sub=label("کدهای پیدا‌شده — موارد دلخواه را برای ذخیره انتخاب کن:",14,accentSoft);sub.setPadding(0,8,0,10);content.addView(sub);
             for(int i=0;i<r.pending.size();i++){
                 ScanItem item=r.pending.get(i);
-                LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(12,10,12,10);card.setBackground(rounded(cardBg,12));
+                LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(12,10,12,10);card.setBackground(rounded(panel2,12));
                 android.widget.CheckBox check=new android.widget.CheckBox(this);check.setText((i+1)+". "+item.name+"  ·  "+formatTitle(item.format));check.setTextColor(ink);check.setTextSize(14);check.setButtonTintList(android.content.res.ColorStateList.valueOf(accent));check.setChecked(true);choices.add(check);card.addView(check);
                 TextView value=label(item.value,13,ink);value.setPadding(8,4,8,4);card.addView(value);
                 content.addView(card);View gap=new View(this);content.addView(gap,new LinearLayout.LayoutParams(1,dp(8)));
