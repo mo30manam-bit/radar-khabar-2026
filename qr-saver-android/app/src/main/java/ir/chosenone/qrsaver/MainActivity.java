@@ -50,7 +50,7 @@ import com.google.zxing.integration.android.IntentResult;
 // QC Man 2.22 - selectable folder exports to PDF and XLSX.
 // QC Man 2.13 - compact archive action rows.
 public class MainActivity extends FragmentActivity {
-    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; String pendingFolderExportFile="";
+    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; String pendingFolderExportFile=""; String bankTemplateQuery="";
     int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2, hero1=0xff123b50, hero2=0xff15304b, hero3=0xff20294a, outline=0xff35516d, heroMuted=0xffc4d9e8, accentSoft=0xff8fe9e0; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
     static final int CAMERA_REQ=77;
 
@@ -707,6 +707,38 @@ public class MainActivity extends FragmentActivity {
             if(!"بانک".equals(currentFolder)){Button duplicateBank=small("⧉ تکثیر قالب");duplicateBank.setOnClickListener(v->duplicateBankFolder(currentFolder));bankHead.addView(duplicateBank);}
             if("بانک".equals(currentFolder)){Button addBankFolder=small("＋ بانک جدید");addBankFolder.setOnClickListener(v->createNamedBankFolder());bankHead.addView(addBankFolder);}
             list.addView(bankHead);
+            EditText templateSearch=new EditText(this);
+            templateSearch.setSingleLine(true);
+            templateSearch.setTextSize(14);
+            templateSearch.setTextColor(ink);
+            templateSearch.setHintTextColor(muted);
+            templateSearch.setHint("⌕  جست‌وجو در قطعات این فهرست");
+            templateSearch.setText(bankTemplateQuery);
+            templateSearch.setPadding(14,10,14,10);
+            templateSearch.setBackground(rounded(panel2,14));
+            LinearLayout.LayoutParams templateSearchParams=new LinearLayout.LayoutParams(-1,dp(48));
+            templateSearchParams.topMargin=8;templateSearchParams.bottomMargin=8;
+            list.addView(templateSearch,templateSearchParams);
+            LinearLayout templateItems=new LinearLayout(this);templateItems.setOrientation(1);list.addView(templateItems);
+            TextView noTemplateMatch=label("موردی با این عبارت پیدا نشد.",12,muted);
+            noTemplateMatch.setPadding(8,8,8,12);noTemplateMatch.setVisibility(View.GONE);templateItems.addView(noTemplateMatch);
+            templateSearch.addTextChangedListener(new TextWatcher(){
+                public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+                public void onTextChanged(CharSequence s,int start,int before,int count){
+                    bankTemplateQuery=s==null?"":s.toString();
+                    String q=normalizePersianSort(bankTemplateQuery).toLowerCase(java.util.Locale.ROOT);
+                    int visible=0;
+                    for(int i=1;i<templateItems.getChildCount();i++){
+                        View row=templateItems.getChildAt(i);
+                        String name=normalizePersianSort(String.valueOf(row.getTag())).toLowerCase(java.util.Locale.ROOT);
+                        boolean match=q.isEmpty()||name.contains(q);
+                        row.setVisibility(match?View.VISIBLE:View.GONE);
+                        if(match)visible++;
+                    }
+                    noTemplateMatch.setVisibility(visible==0?View.VISIBLE:View.GONE);
+                }
+                public void afterTextChanged(Editable e){}
+            });
             Cursor bt=db.bankTemplates(currentFolder);
             ArrayList<android.util.Pair<Long,String>> sortedTemplates=new ArrayList<>();
             while(bt.moveToNext())sortedTemplates.add(new android.util.Pair<>(bt.getLong(0),bt.getString(1)));
@@ -716,8 +748,8 @@ public class MainActivity extends FragmentActivity {
             Collections.sort(sortedTemplates,(a,b)->faCollator.compare(normalizePersianSort(a.second),normalizePersianSort(b.second)));
             for(android.util.Pair<Long,String> template:sortedTemplates){
                 long templateId=template.first;String templateName=template.second;
-                LinearLayout item=new LinearLayout(this);item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(10,7,10,7);item.setBackground(rounded(panel2,12));
-                LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(-1,-2);itemParams.bottomMargin=5;list.addView(item,itemParams);
+                LinearLayout item=new LinearLayout(this);item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(10,7,10,7);item.setBackground(rounded(panel2,12));item.setTag(templateName);
+                LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(-1,-2);itemParams.bottomMargin=5;templateItems.addView(item,itemParams);
                 TextView itemName=label("▢  "+templateName,13,ink);item.addView(itemName,new LinearLayout.LayoutParams(0,-2,1));
                 Button scanItem=small("اسکن");scanItem.setTextColor(cyan);scanItem.setOnClickListener(v->scanBankTemplate(templateId,templateName));item.addView(scanItem);
                 Button manualItem=small("ورود دستی");manualItem.setOnClickListener(v->manualBankTemplate(templateId,templateName));item.addView(manualItem);
