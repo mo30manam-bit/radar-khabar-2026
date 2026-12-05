@@ -687,6 +687,7 @@ public class MainActivity extends FragmentActivity {
         });});
         dialog.show();
     }
+    String normalizePersianSort(String value){return value==null?"":value.replace('ي','ی').replace('ك','ک').replace('ۀ','ه').replace('ة','ه').trim();}
     void refresh(){
         if(list==null)return;if(isBankFolder(currentFolder))db.ensureBankFolderDefaults(currentFolder);list.removeAllViews();
         LinearLayout bulk=new LinearLayout(this);bulk.setGravity(Gravity.CENTER_VERTICAL);bulk.setOrientation(0);
@@ -707,8 +708,14 @@ public class MainActivity extends FragmentActivity {
             if("بانک".equals(currentFolder)){Button addBankFolder=small("＋ بانک جدید");addBankFolder.setOnClickListener(v->createNamedBankFolder());bankHead.addView(addBankFolder);}
             list.addView(bankHead);
             Cursor bt=db.bankTemplates(currentFolder);
-            while(bt.moveToNext()){
-                long templateId=bt.getLong(0);String templateName=bt.getString(1);
+            ArrayList<android.util.Pair<Long,String>> sortedTemplates=new ArrayList<>();
+            while(bt.moveToNext())sortedTemplates.add(new android.util.Pair<>(bt.getLong(0),bt.getString(1)));
+            bt.close();
+            java.text.Collator faCollator=java.text.Collator.getInstance(new java.util.Locale("fa","IR"));
+            faCollator.setStrength(java.text.Collator.PRIMARY);
+            Collections.sort(sortedTemplates,(a,b)->faCollator.compare(normalizePersianSort(a.second),normalizePersianSort(b.second)));
+            for(android.util.Pair<Long,String> template:sortedTemplates){
+                long templateId=template.first;String templateName=template.second;
                 LinearLayout item=new LinearLayout(this);item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(10,7,10,7);item.setBackground(rounded(panel2,12));
                 LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(-1,-2);itemParams.bottomMargin=5;list.addView(item,itemParams);
                 TextView itemName=label("▢  "+templateName,13,ink);item.addView(itemName,new LinearLayout.LayoutParams(0,-2,1));
@@ -717,7 +724,6 @@ public class MainActivity extends FragmentActivity {
                 Button editItem=small("ویرایش عنوان");editItem.setOnClickListener(v->editBankTemplate(templateId,templateName));item.addView(editItem);
                 Button removeItem=small("×");removeItem.setTextColor(0xffff7777);removeItem.setOnClickListener(v->confirmChange("تأیید حذف عنوان","عنوان «"+templateName+"» از فهرست آماده حذف شود؟",()->{db.deleteBankTemplate(templateId);refresh();}));item.addView(removeItem);
             }
-            bt.close();
             if(db.bankTemplateCount(currentFolder)==0){TextView emptyBank=label("همهٔ موارد آماده اسکن شده یا حذف شده‌اند. می‌توانی عنوان جدید اضافه کنی.",12,muted);emptyBank.setPadding(8,8,8,12);list.addView(emptyBank);}
         }
         Cursor c=db.search(search==null?"":search.getText().toString());
@@ -1211,7 +1217,7 @@ public class MainActivity extends FragmentActivity {
         DB(Context c){super(c,"qrsaver.db",null,8);}
         public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE qr(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,value TEXT NOT NULL,folder TEXT NOT NULL DEFAULT '',description TEXT NOT NULL DEFAULT '')");d.execSQL("CREATE TABLE folders(path TEXT PRIMARY KEY)");d.execSQL("ALTER TABLE qr ADD COLUMN marked INTEGER NOT NULL DEFAULT 0");d.execSQL("ALTER TABLE qr ADD COLUMN format TEXT NOT NULL DEFAULT 'QR_CODE'");d.execSQL("CREATE TABLE qr_history(id INTEGER PRIMARY KEY AUTOINCREMENT,qr_id INTEGER NOT NULL,action TEXT NOT NULL,old_name TEXT,old_description TEXT,old_value TEXT,old_format TEXT,new_name TEXT,new_description TEXT,new_value TEXT,new_format TEXT,created_at INTEGER NOT NULL)");d.execSQL("CREATE TABLE bank_templates(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE)");d.execSQL("CREATE TABLE bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder))");d.execSQL("CREATE TABLE bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)");}
         public void onUpgrade(SQLiteDatabase d,int oldV,int newV){if(oldV<2){d.execSQL("CREATE TABLE IF NOT EXISTS folders(path TEXT PRIMARY KEY)");Cursor c=d.rawQuery("SELECT DISTINCT folder FROM qr WHERE folder<>''",null);while(c.moveToNext()){String path=c.getString(0),cur="";for(String part:path.split("/")){if(part.isEmpty())continue;cur=cur.isEmpty()?part:cur+"/"+part;ContentValues x=new ContentValues();x.put("path",cur);d.insertWithOnConflict("folders",null,x,SQLiteDatabase.CONFLICT_IGNORE);}}c.close();}if(oldV<3)d.execSQL("ALTER TABLE qr ADD COLUMN marked INTEGER NOT NULL DEFAULT 0");if(oldV<4)d.execSQL("ALTER TABLE qr ADD COLUMN format TEXT NOT NULL DEFAULT 'QR_CODE'");if(oldV<5)d.execSQL("ALTER TABLE qr ADD COLUMN description TEXT NOT NULL DEFAULT ''");if(oldV<6)d.execSQL("CREATE TABLE IF NOT EXISTS qr_history(id INTEGER PRIMARY KEY AUTOINCREMENT,qr_id INTEGER NOT NULL,action TEXT NOT NULL,old_name TEXT,old_description TEXT,old_value TEXT,old_format TEXT,new_name TEXT,new_description TEXT,new_value TEXT,new_format TEXT,created_at INTEGER NOT NULL)");if(oldV<7)d.execSQL("CREATE TABLE IF NOT EXISTS bank_templates(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE)");if(oldV<8){d.execSQL("CREATE TABLE IF NOT EXISTS bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder))");d.execSQL("CREATE TABLE IF NOT EXISTS bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)");d.execSQL("INSERT OR IGNORE INTO bank_templates_v2(name,folder) SELECT name,'بانک' FROM bank_templates");}}
-        String[] bankDefaults(){return new String[]{"پی سی","دستگاه اصلی","پاور دیستری بیوتر","سنترال پاور","اسپشیال الکترونیک","اس اُ پی","پرینتر","کاتر پرینتر","کارتخوان","استکر","پرزنتر استکر","کلمپ","کاست ۱","کاست ۲","کاست ۳","کاست ۴","کاست ۵","وی ماژول ۱ و ۲","وی ماژول ۳ و ۴","برد زک","دیستری بورد","شاتر آی دی کی جی","شاتر دیسپنسر","مانیتور","کاستومتر پنل لایت","ادورستاتینگ لایت","ای پی پی","دوربین","آی بی سی","آر بی","وای آداپتور","بارکد خوان","شوک سنسور","پین پد ۱","پین پد ۲","وی ان بی","دی آی یو","آی دایرکت","آر اف یونیت","اس آی یو","فینگر پرینت","برد وی دی","اروکی راست","اروکی چپ","تاچ اسکرین"};}
+        String[] bankDefaults(){return new String[]{"ادورستاتینگ لایت","اروکی چپ","اروکی راست","اسپشیال الکترونیک","استکر","اس اُ پی","اس آی یو","ای پی پی","آر اف یونیت","آر بی","آی بی سی","آی دایرکت","بارکد خوان","برد زک","برد وی دی","پاور دیستری بیوتر","پرزنتر استکر","پرینتر","پین پد ۱","پین پد ۲","پی سی","تاچ اسکرین","دستگاه اصلی","دوربین","دیستری بورد","دی آی یو","سنترال پاور","شاتر آی دی کی جی","شاتر دیسپنسر","شوک سنسور","فینگر پرینت","کاتر پرینتر","کارتخوان","کاستومتر پنل لایت","کاست ۱","کاست ۲","کاست ۳","کاست ۴","کاست ۵","کلمپ","مانیتور","وای آداپتور","وی ان بی","وی ماژول ۱ و ۲","وی ماژول ۳ و ۴"};}
         void seedBankFolder(String folder){SQLiteDatabase d=getWritableDatabase();for(String n:bankDefaults()){ContentValues x=new ContentValues();x.put("name",n);x.put("folder",folder);d.insertWithOnConflict("bank_templates_v2",null,x,SQLiteDatabase.CONFLICT_IGNORE);}}
         void ensureBankDefaults(){SQLiteDatabase d=getWritableDatabase();d.execSQL("CREATE TABLE IF NOT EXISTS bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder))");d.execSQL("CREATE TABLE IF NOT EXISTS bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)");}
         void clearLegacyRootBank(){SQLiteDatabase d=getWritableDatabase();d.delete("bank_templates","1",null);d.delete("bank_template_meta","key='root_seeded' OR key='folder_seeded:بانک' OR key LIKE 'folder_seeded:بانک/%'",null);}
