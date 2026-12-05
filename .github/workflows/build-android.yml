@@ -9,9 +9,6 @@ on:
       - "shorts.css"
       - "shorts.js"
       - ".github/workflows/build-android.yml"
-  schedule:
-    # 23:59 Iran Standard Time (UTC+03:30) = 20:29 UTC
-    - cron: "29 20 * * *"
   workflow_dispatch:
 
 permissions:
@@ -77,7 +74,7 @@ jobs:
             "versionCode": $APP_VERSION_CODE,
             "versionName": "$APP_VERSION_NAME",
             "publishedAt": "$APP_PUBLISHED_AT",
-            "requiredUpdateAfterHours": 24,
+            "requiredUpdateAfterHours": 720,
             "apkUrl": "https://github.com/mo30manam-bit/radar-khabar-2026/releases/download/app-v$APP_VERSION_NAME/app-release.apk"
           }
           EOF
