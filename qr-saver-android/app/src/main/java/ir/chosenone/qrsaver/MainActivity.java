@@ -431,7 +431,8 @@ public class MainActivity extends FragmentActivity {
     }
     @Override protected void onStop(){super.onStop();scheduleAutoBackup();}
     void confirmChange(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(tr(title)).setMessage(tr(message)+"\n\n"+tr("این تغییر فقط پس از تأیید نهایی تو انجام می‌شود.")).setNegativeButton(tr("انصراف"),(d,w)->{if(pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;}replaceId=-1;}).setPositiveButton(tr("تأیید نهایی"),(d,w)->action.run()).show();}
-    @Override protected void onResume(){super.onResume();if(!appUnlocked&&isSecurityEnabled()&&lockDialog==null)showAppLock();if(bubbleToggleButton!=null)bubbleToggleButton.setText(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");}
+    @Override protected void onResume(){super.onResume();if(!appUnlocked&&isSecurityEnabled()&&lockDialog==null)showAppLock();if(bubbleToggleButton!=null)bubbleToggleButton.setText(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");resumePendingUpdate();}
+    void resumePendingUpdate(){try{android.content.SharedPreferences prefs=getSharedPreferences("qrsaver",MODE_PRIVATE);long id=prefs.getLong("update_download_id",-1);if(id<0||prefs.getBoolean("update_install_prompted",false))return;DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);Cursor c=dm.query(new DownloadManager.Query().setFilterById(id));if(c==null)return;int status=-1;int reason=0;if(c.moveToFirst()){status=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));reason=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));}c.close();if(status==DownloadManager.STATUS_SUCCESSFUL){updateDownloadId=id;installDownloadedUpdate();}else if(status==DownloadManager.STATUS_FAILED){prefs.edit().remove("update_download_id").remove("update_download_version").putBoolean("update_install_prompted",false).apply();toast("دانلود به‌روزرسانی ناموفق بود؛ دوباره تلاش کن. کد: "+reason);}}catch(Exception e){android.util.Log.e("QCBANK","Resume update check failed",e);}}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("quick_scan",false)){intent.removeExtra("quick_scan");new Handler().postDelayed(this::startScan,350);}}
     void startScan(){
         if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},CAMERA_REQ);return;}
@@ -441,6 +442,7 @@ public class MainActivity extends FragmentActivity {
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else new AlertDialog.Builder(this).setTitle("دسترسی دوربین لازم است").setMessage("برای اسکن QR، مجوز دوربین را از تنظیمات برنامه فعال کن.").setPositiveButton("متوجه شدم",null).show();}else if(requestCode==78){activateBubbleService();}}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==99){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().remove("update_download_id").remove("update_download_version").putBoolean("update_install_prompted",false).apply();updateDownloadId=-1;return;}
         if(requestCode==16){if(Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(this))startBubbleService();else toast("مجوز نمایش حباب داده نشد؛ حالت شناور فعال نشد");return;}
         if(requestCode==17&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeBackupToUri(data.getData());return;}else if(requestCode==17){if(!pendingBackupExport.isEmpty())new File(pendingBackupExport).delete();pendingBackupExport="";return;}
         if(requestCode==18&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri backupUri=data.getData();confirmChange("تأیید نهایی بازیابی","اطلاعات فعلی با محتوای نسخه پشتیبان جایگزین شود؟ قبل از جایگزینی یک نسخه از اطلاعات فعلی هم نگه می‌داریم.",()->restoreBackupFromUri(backupUri));return;}
@@ -1041,18 +1043,24 @@ public class MainActivity extends FragmentActivity {
         try{
             DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
             if(updateReceiver!=null){try{unregisterReceiver(updateReceiver);}catch(Exception ignored){}updateReceiver=null;}
-            updateReceiver=new BroadcastReceiver(){@Override public void onReceive(Context context,Intent intent){if(DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())&&intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1)==updateDownloadId){installDownloadedUpdate();}}};
+            updateReceiver=new BroadcastReceiver(){@Override public void onReceive(Context context,Intent intent){if(DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())&&intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1)==getSharedPreferences("qrsaver",MODE_PRIVATE).getLong("update_download_id",-1)){updateDownloadId=intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1);installDownloadedUpdate();}}};
             IntentFilter filter=new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);if(Build.VERSION.SDK_INT>=33)registerReceiver(updateReceiver,filter,Context.RECEIVER_EXPORTED);else registerReceiver(updateReceiver,filter);
             DownloadManager.Request request=new DownloadManager.Request(Uri.parse(url));
             request.setTitle("به‌روزرسانی QC BANK "+version);request.setDescription("فایل نصب در پوشه Downloads ذخیره می‌شود");request.setMimeType("application/vnd.android.package-archive");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"QC-Man-v"+version+".apk");
             updateDownloadId=dm.enqueue(request);
+            getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putLong("update_download_id",updateDownloadId).putBoolean("update_install_prompted",false).putString("update_download_version",version).apply();
             toast("دانلود آغاز شد؛ پس از اتمام، نصب‌کننده باز می‌شود");
         }catch(Exception e){toast("شروع دانلود ناموفق بود: "+e.getMessage());}
     }
     void installDownloadedUpdate(){
         try{
+            android.content.SharedPreferences updatePrefs=getSharedPreferences("qrsaver",MODE_PRIVATE);
+            updateDownloadId=updatePrefs.getLong("update_download_id",updateDownloadId);
+            if(updateDownloadId<0)throw new Exception("شناسه دانلود به‌روزرسانی پیدا نشد");
+            if(updatePrefs.getBoolean("update_install_prompted",false))return;
+            if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls())throw new Exception("اجازه نصب از این منبع غیرفعال است؛ از تنظیمات برنامه آن را فعال کن.");
             DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
             DownloadManager.Query q=new DownloadManager.Query().setFilterById(updateDownloadId);Cursor c=dm.query(q);boolean ok=false;String statusMessage="";
             if(c!=null&&c.moveToFirst()){int status=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));ok=status==DownloadManager.STATUS_SUCCESSFUL;if(!ok)statusMessage=c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));}if(c!=null)c.close();
@@ -1060,6 +1068,7 @@ public class MainActivity extends FragmentActivity {
             Uri uri=dm.getUriForDownloadedFile(updateDownloadId);if(uri==null)throw new Exception("فایل دانلودشده پیدا نشد؛ پوشه Downloads را بررسی کن");
             Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);install.setDataAndType(uri,"application/vnd.android.package-archive");
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);install.putExtra(Intent.EXTRA_RETURN_RESULT,true);
+            updatePrefs.edit().putBoolean("update_install_prompted",true).apply();
             startActivityForResult(install,99);
             toast("فایل در Downloads ذخیره شد؛ نصب‌کننده باز شد");
         }catch(Exception e){new AlertDialog.Builder(this).setTitle("نصب خودکار باز نشد").setMessage(e.getMessage()+"\nفایل APK در پوشه Downloads ذخیره شده است و می‌توانی آن را دستی نصب کنی.").setPositiveButton("باشه",null).show();}
