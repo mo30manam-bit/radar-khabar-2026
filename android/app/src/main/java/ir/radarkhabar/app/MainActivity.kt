@@ -313,7 +313,7 @@ class MainActivity : AppCompatActivity() {
                 val latestName = latest.getString("versionName")
                 val apkUrl = latest.getString("apkUrl")
             val publishedAt = latest.optString("publishedAt", "")
-            val graceHours = latest.optInt("requiredUpdateAfterHours", 24).coerceIn(0, 24)
+            val graceHours = latest.optInt("requiredUpdateAfterHours", 720).coerceIn(0, 720)
             val releaseMillis = try {
                 java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply {
                     timeZone = java.util.TimeZone.getTimeZone("UTC")
@@ -334,7 +334,7 @@ class MainActivity : AppCompatActivity() {
                     if (latestCode > currentCode && (mandatory || !suppressOptionalPrompt)) {
                         val builder = AlertDialog.Builder(this)
                             .setTitle(if (mandatory) "به‌روزرسانی اجباری رادار خبر" else "نسخهٔ جدید رادار خبر")
-                            .setMessage(if (mandatory) "مهلت ۲۴ ساعتهٔ این نسخه تمام شده است. برای ادامهٔ استفاده باید نسخهٔ $latestName را دریافت و نصب کنی." else "نسخهٔ $latestName آمادهٔ دریافت است. تا پایان مهلت ۲۴ ساعته می‌توانی بعداً به‌روزرسانی کنی.")
+                            .setMessage(if (mandatory) "مهلت یک‌ماههٔ این نسخه تمام شده است. برای ادامهٔ استفاده باید نسخهٔ $latestName را دریافت و نصب کنی." else "نسخهٔ $latestName آمادهٔ دریافت است. تا پایان مهلت یک‌ماهه می‌توانی بعداً به‌روزرسانی کنی.")
                             .setPositiveButton("دانلود آپدیت") { _, _ -> downloadUpdate(apkUrl, latestName) }
                         if (!mandatory) builder.setNegativeButton("بعداً", null)
                         val updateDialog = builder.create()
