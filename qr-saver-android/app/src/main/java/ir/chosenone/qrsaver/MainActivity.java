@@ -50,7 +50,7 @@ import com.google.zxing.integration.android.IntentResult;
 // QC Man 2.22 - selectable folder exports to PDF and XLSX.
 // QC Man 2.13 - compact archive action rows.
 public class MainActivity extends FragmentActivity {
-    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; String pendingFolderExportFile=""; String bankTemplateQuery="";
+    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; boolean pendingFolderScan=false; String pendingFolderScanTarget=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; String pendingFolderExportFile=""; String bankTemplateQuery="";
     int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2, hero1=0xff123b50, hero2=0xff15304b, hero3=0xff20294a, outline=0xff35516d, heroMuted=0xffc4d9e8, accentSoft=0xff8fe9e0; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
     static final int CAMERA_REQ=77;
 
@@ -434,12 +434,17 @@ public class MainActivity extends FragmentActivity {
     @Override protected void onResume(){super.onResume();if(!appUnlocked&&isSecurityEnabled()&&lockDialog==null)showAppLock();if(bubbleToggleButton!=null)bubbleToggleButton.setText(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");resumePendingUpdate();}
     void resumePendingUpdate(){try{android.content.SharedPreferences prefs=getSharedPreferences("qrsaver",MODE_PRIVATE);long id=prefs.getLong("update_download_id",-1);if(id<0||prefs.getBoolean("update_install_prompted",false))return;DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);Cursor c=dm.query(new DownloadManager.Query().setFilterById(id));if(c==null)return;int status=-1;int reason=0;if(c.moveToFirst()){status=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));reason=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));}c.close();if(status==DownloadManager.STATUS_SUCCESSFUL){updateDownloadId=id;installDownloadedUpdate();}else if(status==DownloadManager.STATUS_FAILED){prefs.edit().remove("update_download_id").remove("update_download_version").putBoolean("update_install_prompted",false).apply();toast("دانلود به‌روزرسانی ناموفق بود؛ دوباره تلاش کن. کد: "+reason);}}catch(Exception e){android.util.Log.e("QCBANK","Resume update check failed",e);}}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("quick_scan",false)){intent.removeExtra("quick_scan");new Handler().postDelayed(this::startScan,350);}}
+    void startFolderScan(){
+        if(currentFolder==null||currentFolder.trim().isEmpty()){toast("ابتدا یک پوشه را باز کن");return;}
+        pendingFolderScan=true;pendingFolderScanTarget=currentFolder;
+        startScan();
+    }
     void startScan(){
         if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(android.Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.CAMERA},CAMERA_REQ);return;}
         try { IntentIntegrator i=new IntentIntegrator(this);i.setCaptureActivity(QRScanActivity.class);i.setDesiredBarcodeFormats(IntentIntegrator.ALL_CODE_TYPES);i.setPrompt("QR یا بارکد را مقابل دوربین بگیرید");i.setBeepEnabled(false);i.setOrientationLocked(false);i.initiateScan(); }
         catch(Exception e){toast("اسکنر اجرا نشد: "+e.getMessage());}
     }
-    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else new AlertDialog.Builder(this).setTitle("دسترسی دوربین لازم است").setMessage("برای اسکن QR، مجوز دوربین را از تنظیمات برنامه فعال کن.").setPositiveButton("متوجه شدم",null).show();}else if(requestCode==78){activateBubbleService();}}
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else {pendingFolderScan=false;pendingFolderScanTarget="";new AlertDialog.Builder(this).setTitle("دسترسی دوربین لازم است").setMessage("برای اسکن QR، مجوز دوربین را از تنظیمات برنامه فعال کن.").setPositiveButton("متوجه شدم",null).show();}}else if(requestCode==78){activateBubbleService();}}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode==99){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().remove("update_download_id").remove("update_download_version").putBoolean("update_install_prompted",false).apply();updateDownloadId=-1;return;}
@@ -449,6 +454,7 @@ public class MainActivity extends FragmentActivity {
         if(requestCode==19&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeFolderExport(data.getData());return;}else if(requestCode==19){if(!pendingFolderExportFile.isEmpty())new File(pendingFolderExportFile).delete();pendingFolderExportFile="";return;}
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) { String f=result.getFormatName(); acceptValue(result.getContents(),f==null?"QR_CODE":f); return; }
+        if(result!=null && result.getContents()==null && pendingFolderScan){pendingFolderScan=false;pendingFolderScanTarget="";toast("اسکن لغو شد؛ چیزی ذخیره نشد");}
         if(result!=null && result.getContents()==null && pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;toast("عملیات اسکن لغو شد؛ اطلاعات ذخیره نشد");}
         if(requestCode==15 && resultCode!=RESULT_OK){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;} if(resultCode==RESULT_OK && data!=null && data.getData()!=null) { if(requestCode==10) importImage(data.getData(),""); else if(requestCode==11) importTree(data.getData()); else if(requestCode==12) writeTemplate(data.getData()); else if(requestCode==13) readTemplate(data.getData()); else if(requestCode==14) exportQrImage(data.getData()); else if(requestCode==15) importImageForPending(data.getData()); }
     }
@@ -456,6 +462,26 @@ public class MainActivity extends FragmentActivity {
     String formatTitle(String f){if(f==null)return "QR";switch(f){case "QR_CODE":return "QR";case "CODE_128":return "Code 128";case "CODE_39":return "Code 39";case "EAN_13":return "EAN-13";case "EAN_8":return "EAN-8";case "UPC_A":return "UPC-A";case "UPC_E":return "UPC-E";case "ITF":return "ITF";case "CODABAR":return "Codabar";case "PDF_417":return "PDF417";case "DATA_MATRIX":return "Data Matrix";case "AZTEC":return "Aztec";default:return f;}}
     void acceptValue(String value,String format){
         if(format==null||format.trim().isEmpty())format="QR_CODE";
+        if(pendingFolderScan){
+            final String targetFolder=pendingFolderScanTarget;
+            pendingFolderScan=false;pendingFolderScanTarget="";
+            final String scannedFormat=format;
+            EditText name=new EditText(this);name.setSingleLine(true);name.setHint("عنوان کد را وارد کن");
+            LinearLayout frame=new LinearLayout(this);frame.setOrientation(1);frame.setPadding(18,14,18,14);frame.setBackground(rounded(hero1,18));
+            frame.addView(label("✓ کد شناسایی شد · "+formatTitle(scannedFormat),14,accentSoft));
+            name.setTextSize(14);frame.addView(name);
+            TextView valueView=label(value,14,ink);valueView.setPadding(0,10,0,10);frame.addView(valueView);
+            new AlertDialog.Builder(this).setTitle("افزودن کد به "+targetFolder).setView(frame).setNegativeButton("انصراف",null).setPositiveButton("ذخیره",(d,w)->{
+                String entered=name.getText().toString().trim();
+                if(entered.isEmpty()){toast("عنوان را وارد کن");return;}
+                final String finalName=entered;
+                confirmChange("تأیید افزودن کد","کد «"+finalName+"» در پوشهٔ «"+targetFolder+"» ذخیره شود؟",()->{
+                    long id=db.add(finalName,value,"",targetFolder,scannedFormat);
+                    saveCodeImage(id,value,scannedFormat);currentFolder=targetFolder;refresh();toast("کد در همین پوشه ذخیره شد");
+                });
+            }).show();
+            return;
+        }
         final String f=format;
         if(pendingRecordId!=-1){
             final long targetId=pendingRecordId;
@@ -700,6 +726,7 @@ public class MainActivity extends FragmentActivity {
         Button markSelected=small("نشان‌دار کردن انتخاب‌شده‌ها");markSelected.setOnClickListener(v->{if(selectedIds.isEmpty()){toast("موردی انتخاب نشده");return;}confirmChange("تأیید نشان‌دار کردن",selectedIds.size()+" مورد نشان‌دار شوند؟",()->{for(Long id:new HashSet<>(selectedIds))db.setMarked(id,true);refresh();toast("موارد انتخاب‌شده نشان‌دار شدند");});});compactAction(marksRow,markSelected);
         Button unmarkSelected=small("لغو نشان انتخاب‌شده‌ها");unmarkSelected.setOnClickListener(v->{if(selectedIds.isEmpty()){toast("موردی انتخاب نشده");return;}confirmChange("تأیید برداشتن نشان","نشان "+selectedIds.size()+" مورد برداشته شود؟",()->{for(Long id:new HashSet<>(selectedIds))db.setMarked(id,false);refresh();toast("نشان موارد انتخاب‌شده برداشته شد");});});compactAction(marksRow,unmarkSelected);LinearLayout.LayoutParams markRowParams=new LinearLayout.LayoutParams(-1,-2);markRowParams.bottomMargin=7;list.addView(marksRow,markRowParams);
         if(!currentFolder.isEmpty()){LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER_VERTICAL);TextView where=label("📂  "+currentFolder+"   ‹ بستن پوشه",13,cyan);where.setPadding(10,9,10,9);where.setBackground(rounded(panel2,12));where.setOnClickListener(v->{currentFolder=parentFolder(currentFolder);refresh();});nav.addView(where,new LinearLayout.LayoutParams(-1,-2));list.addView(nav);}
+        if(!currentFolder.isEmpty()){LinearLayout scanRow=new LinearLayout(this);scanRow.setGravity(Gravity.CENTER);scanRow.setOrientation(0);scanRow.setPadding(14,12,14,12);scanRow.setBackground(rounded(hero1,16));LinearLayout.LayoutParams scanRowParams=new LinearLayout.LayoutParams(-1,-2);scanRowParams.bottomMargin=8;list.addView(scanRow,scanRowParams);TextView scanIcon=label("▣",22,cyan);scanIcon.setGravity(Gravity.CENTER);scanRow.addView(scanIcon,new LinearLayout.LayoutParams(dp(42),dp(42)));LinearLayout scanText=new LinearLayout(this);scanText.setOrientation(1);TextView scanTitle=label("اسکن QR و بارکد",15,ink);scanTitle.setTypeface(uiBold);TextView scanHint=label("افزودن مستقیم به پوشهٔ «"+currentFolder+"»",11,muted);scanText.addView(scanTitle);scanText.addView(scanHint);scanRow.addView(scanText,new LinearLayout.LayoutParams(0,-2,1));scanRow.setOnClickListener(v->startFolderScan());}
         LinearLayout folderBar=new LinearLayout(this);folderBar.setGravity(Gravity.CENTER_VERTICAL);folderBar.setOrientation(0);Button makeFolder=small("＋ ساخت پوشه");makeFolder.setOnClickListener(v->createRootFolder());compactAction(folderBar,makeFolder);Button subFolder=small("＋ زیرپوشه جدید");subFolder.setOnClickListener(v->createSubFolder());compactAction(folderBar,subFolder);LinearLayout.LayoutParams folderBarParams=new LinearLayout.LayoutParams(-1,-2);folderBarParams.bottomMargin=6;list.addView(folderBar,folderBarParams);
         Cursor fc=db.folders();while(fc.moveToNext()){String fp=fc.getString(0);if(!parentFolder(fp).equals(currentFolder))continue;String shortName=fp.substring(fp.lastIndexOf('/')+1);LinearLayout fr=new LinearLayout(this);fr.setPadding(12,7,12,7);fr.setGravity(Gravity.CENTER_VERTICAL);fr.setBackground(rounded(panel2,14));LinearLayout.LayoutParams fpp=new LinearLayout.LayoutParams(-1,-2);fpp.bottomMargin=6;list.addView(fr,fpp);fr.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);Button fd=small("حذف");fd.setTextColor(0xffff7777);fd.setGravity(Gravity.CENTER);fd.setOnClickListener(v->deleteFolder(fp));fr.addView(fd,new LinearLayout.LayoutParams(0,-2,1));Button sf=small("اشتراک");sf.setGravity(Gravity.CENTER);sf.setOnClickListener(v->showFolderExportSelection(fp));fr.addView(sf,new LinearLayout.LayoutParams(0,-2,1));Button rn=small("تغییر نام");rn.setGravity(Gravity.CENTER);rn.setOnClickListener(v->renameFolder(fp));fr.addView(rn,new LinearLayout.LayoutParams(0,-2,1));TextView ft=label("📁  "+shortName,14,cyan);ft.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);ft.setTextDirection(View.TEXT_DIRECTION_RTL);fr.addView(ft,new LinearLayout.LayoutParams(0,-2,1));fr.setOnClickListener(v->{currentFolder=fp;refresh();});}fc.close();
         if(isBankFolder(currentFolder)){
