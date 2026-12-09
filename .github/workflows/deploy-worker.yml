@@ -33,7 +33,7 @@ jobs:
           test -n "$RADAR_NOTIFICATIONS_KV_ID" || { echo "::error::Add RADAR_NOTIFICATIONS_KV_ID in GitHub Actions secrets to preserve existing KV data."; exit 1; }
           sed -i "s/REPLACE_WITH_RADAR_NOTIFICATIONS_KV_ID/$RADAR_NOTIFICATIONS_KV_ID/" wrangler.toml
       - name: Deploy Worker
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
