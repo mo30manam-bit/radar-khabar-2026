@@ -378,7 +378,7 @@ public class MainActivity extends FragmentActivity {
             return false;
         }finally{if(archive!=null&&archive.exists())archive.delete();backupRunning=false;}
     }
-    void updateBackupStatus(String text){if(backupStatusView!=null)backupStatusView.setText(text);}
+    void updateBackupStatus(String text){runOnUiThread(()->{if(backupStatusView!=null)backupStatusView.setText(text);});}
     void manualBackupNow(){
         confirmChange("ساخت نسخه پشتیبان","یک نسخه کامل از دیتابیس، تمام پوشه‌ها، توضیحات، سوابق و تصاویر QR و بارکد ساخته شود؟",()->{
             createAutomaticBackup(true);
