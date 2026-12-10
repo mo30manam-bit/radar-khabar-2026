@@ -4,6 +4,8 @@ using System.Net.Sockets;
 using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Controls;
+using Forms = System.Windows.Forms;
+using Drawing = System.Drawing;
 
 namespace QcBank.Desktop;
 
@@ -15,10 +17,20 @@ public partial class MainWindow : Window
     private long _selectedId = -1;
     private string _folder = "";
     private readonly System.Windows.Threading.DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromHours(6) };
+    private Forms.NotifyIcon? _trayIcon;
+    private bool _allowExit;
 
     public MainWindow()
     {
         InitializeComponent();
+        InitializeTrayIcon();
+        Closing += (_, e) =>
+        {
+            if (_allowExit) return;
+            e.Cancel = true;
+            Hide();
+            _trayIcon?.ShowBalloonTip(1800, "QC BANK", "برنامه در کنار ساعت ویندوز فعال است.", Forms.ToolTipIcon.Info);
+        };
         _features.EnsureHistory();
         EnsureAutomaticBackup();
         _backupTimer.Tick += (_, _) => EnsureAutomaticBackup();
@@ -26,6 +38,48 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await AutoCheckUpdatesAsync();
         LoadFolders();
         LoadRecords();
+    }
+
+    private void InitializeTrayIcon()
+    {
+        try
+        {
+            Drawing.Icon icon;
+            var resource = Application.GetResourceStream(new Uri("app.ico", UriKind.Relative));
+            if (resource is not null)
+            {
+                using (resource.Stream) icon = new Drawing.Icon(resource.Stream);
+            }
+            else icon = Drawing.SystemIcons.Application;
+
+            _trayIcon = new Forms.NotifyIcon
+            {
+                Icon = icon,
+                Text = "QC BANK",
+                Visible = true
+            };
+            var menu = new Forms.ContextMenuStrip();
+            menu.Items.Add("باز کردن QC BANK", null, (_, _) => RestoreFromTray());
+            menu.Items.Add("خروج کامل", null, (_, _) =>
+            {
+                _allowExit = true;
+                if (_trayIcon is not null) _trayIcon.Visible = false;
+                Close();
+            });
+            _trayIcon.ContextMenuStrip = menu;
+            _trayIcon.DoubleClick += (_, _) => RestoreFromTray();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "آیکون System Tray فعال نشد: " + ex.Message;
+        }
+    }
+
+    private void RestoreFromTray()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
     }
 
     private void LoadFolders()
@@ -327,5 +381,16 @@ public partial class MainWindow : Window
         _sync?.Dispose(); _sync = null; StatusText.Text = "سرویس همگام‌سازی متوقف شد؛ کد اتصال باطل شد.";
     }
 
-    protected override void OnClosed(EventArgs e) { _backupTimer.Stop(); _sync?.Dispose(); base.OnClosed(e); }
+    protected override void OnClosed(EventArgs e)
+    {
+        _backupTimer.Stop();
+        _sync?.Dispose();
+        if (_trayIcon is not null)
+        {
+            _trayIcon.Visible = false;
+            _trayIcon.Dispose();
+            _trayIcon = null;
+        }
+        base.OnClosed(e);
+    }
 }
