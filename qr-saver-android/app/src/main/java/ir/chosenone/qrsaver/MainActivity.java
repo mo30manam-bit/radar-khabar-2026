@@ -326,10 +326,11 @@ public class MainActivity extends FragmentActivity {
         File parent=dst.getParentFile();if(parent!=null&&!parent.exists())parent.mkdirs();
         try(InputStream in=new FileInputStream(src);OutputStream out=new FileOutputStream(dst)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
     }
+    static final long BACKUP_RETENTION_MS=30L*24L*60L*60L*1000L;
     void rotateInternalBackups(){
         File[] files=backupDirectory().listFiles((d,n)->n.endsWith(".qcbak"));
-        if(files==null)return;Arrays.sort(files,(a,b)->Long.compare(b.lastModified(),a.lastModified()));
-        for(int i=7;i<files.length;i++)files[i].delete();
+        if(files==null)return;long cutoff=System.currentTimeMillis()-BACKUP_RETENTION_MS;
+        for(File file:files)if(file.isFile()&&file.lastModified()<cutoff)file.delete();
     }
     void copyBackupToDownloads(File backup){
         if(Build.VERSION.SDK_INT<29)return;
@@ -350,8 +351,9 @@ public class MainActivity extends FragmentActivity {
         if(Build.VERSION.SDK_INT<29)return;
         Cursor c=null;try{
             String[] projection={android.provider.MediaStore.MediaColumns._ID,android.provider.MediaStore.MediaColumns.DATE_MODIFIED};
-            c=getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,projection,android.provider.MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{Environment.DIRECTORY_DOWNLOADS+"/QC-Man-Backups/"},android.provider.MediaStore.MediaColumns.DATE_MODIFIED+" DESC");
-            if(c==null)return;int n=0;while(c.moveToNext()){n++;if(n>7){Uri old=android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI,c.getLong(0));getContentResolver().delete(old,null,null);}}
+            c=getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,projection,android.provider.MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{Environment.DIRECTORY_DOWNLOADS+"/QC-Man-Backups/"},null);
+            if(c==null)return;long cutoff=System.currentTimeMillis()/1000L-(30L*24L*60L*60L);
+            while(c.moveToNext()){long modified=c.getLong(1);if(modified>0&&modified<cutoff){Uri old=android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI,c.getLong(0));getContentResolver().delete(old,null,null);}}
         }catch(Exception e){android.util.Log.w("QCManBackup","Backup rotation failed",e);}finally{if(c!=null)c.close();}
     }
     boolean createAutomaticBackup(boolean force){
