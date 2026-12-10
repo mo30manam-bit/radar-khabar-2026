@@ -406,7 +406,7 @@ public class MainActivity extends FragmentActivity {
         catch(Exception e){toast("ساخت فایل انتقال ناموفق بود: "+e.getMessage());}
     }
     void chooseBackupMerge(){
-        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");startActivityForResult(i,20);
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/zip","application/octet-stream"});startActivityForResult(i,20);
     }
     void mergeBackupFromUri(Uri uri){
         ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال ادغام نسخه پشتیبان…");progress.setCancelable(false);progress.show();
