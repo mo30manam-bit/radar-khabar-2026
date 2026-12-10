@@ -1,5 +1,5 @@
 #define MyAppName "QC BANK"
-#define MyAppVersion "1.0.1"
+#define MyAppVersion "1.0.2"
 #define MyAppPublisher "QC BANK"
 [Setup]
 AppId={{4F35F5D8-1E4E-4F29-9C4B-9D8F3A25B712}
@@ -17,7 +17,8 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 [Files]
-Source: "bin\Release\net8.0-windows\win-x64\publish\QC-BANK.exe"; DestDir: "{app}"; Flags: ignoreversion
+; Install the complete self-contained folder publish, including WPF native DLLs.
+Source: "bin\Release\net8.0-windows\win-x64\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
 Name: "{group}\QC BANK"; Filename: "{app}\QC-BANK.exe"
 Name: "{autodesktop}\QC BANK"; Filename: "{app}\QC-BANK.exe"; Tasks: desktopicon
