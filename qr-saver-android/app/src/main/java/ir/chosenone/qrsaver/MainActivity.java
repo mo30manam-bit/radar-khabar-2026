@@ -421,15 +421,30 @@ public class MainActivity extends FragmentActivity {
     void showDesktopSyncDialog(){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,8,12,4);
         TextView info=label("روش هات‌اسپات: هات‌اسپات گوشی را روشن کن و لپ‌تاپ را به آن وصل کن. سپس در QC BANK ویندوز «شروع سینک Wi-Fi» را بزن و آدرس IPv4 نمایش‌داده‌شده روی لپ‌تاپ را اینجا وارد کن. اگر اتصال برقرار نشد، فایروال ویندوز و محدودیت ارتباط دستگاه‌ها در هات‌اسپات را بررسی کن.",12,ink);info.setPadding(4,4,4,10);box.addView(info);
-        EditText address=new EditText(this);address.setSingleLine(true);address.setHint("آدرس لپ‌تاپ، مثل http://192.168.1.5:48761");box.addView(address);
-        EditText token=new EditText(this);token.setSingleLine(true);token.setHint("کد اتصال نمایش‌داده‌شده در لپ‌تاپ");box.addView(token);
+        EditText address=new EditText(this);address.setSingleLine(true);address.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);address.setHint("فقط IP رایانه، مثل 192.168.1.5");box.addView(address);
+        EditText token=new EditText(this);token.setSingleLine(true);token.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);token.setHint("کد چهاررقمی نمایش‌داده‌شده در رایانه");box.addView(token);
         new AlertDialog.Builder(this).setTitle("همگام‌سازی با QC BANK Desktop").setView(box).setNegativeButton("انصراف",null).setPositiveButton("اتصال و همگام‌سازی",(d,w)->{
-            String base=address.getText().toString().trim().replaceAll("/+$","");String key=token.getText().toString().trim();
-            if(!base.startsWith("http://")||key.isEmpty()){toast("آدرس و کد اتصال را درست وارد کن");return;}
-            syncWithDesktop(base,key);
+            String ip=normalizePairingDigits(address.getText().toString().trim());
+            String key=normalizePairingDigits(token.getText().toString().trim());
+            if(!isValidDesktopIp(ip)){toast("IP باید فقط به شکل IPv4 باشد؛ مثل 192.168.1.5");return;}
+            if(!key.matches("[0-9]{4}")){toast("کد اتصال باید دقیقاً ۴ رقم باشد");return;}
+            syncWithDesktop("http://"+ip+":48761",key);
         }).show();
     }
+    String normalizePairingDigits(String value){
+        StringBuilder out=new StringBuilder(value.length());
+        for(int i=0;i<value.length();i++){char ch=value.charAt(i);if(ch>='\\u06F0'&&ch<='\\u06F9')out.append((char)('0'+ch-'\\u06F0'));else if(ch>='\\u0660'&&ch<='\\u0669')out.append((char)('0'+ch-'\\u0660'));else out.append(ch);}
+        return out.toString();
+    }
+    boolean isValidDesktopIp(String ip){
+        if(!ip.matches("[0-9]{1,3}(\\\\.[0-9]{1,3}){3}"))return false;
+        String[] parts=ip.split("\\\\.");
+        for(String part:parts){int value;try{value=Integer.parseInt(part);}catch(Exception e){return false;}if(value>255)return false;}
+        return true;
+    }
     void syncWithDesktop(String base,String token){
+        token=normalizePairingDigits(token);
+        if(!token.matches("[0-9]{4}")){toast("کد اتصال باید دقیقاً ۴ رقم باشد");return;}
         ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال همگام‌سازی؛ برنامه را نبند…");progress.setCancelable(false);progress.show();
         new AsyncTask<Void,Void,String>(){
             int added=0;String failure="";
@@ -441,9 +456,14 @@ public class MainActivity extends FragmentActivity {
                     probe.setRequestMethod("GET");probe.setConnectTimeout(7000);probe.setReadTimeout(7000);
                     probe.setRequestProperty("Authorization","Bearer "+token);
                     int healthCode=probe.getResponseCode();String healthBody="";
-                    if(healthCode==200){try(InputStream healthIn=probe.getInputStream()){ByteArrayOutputStream healthOut=new ByteArrayOutputStream();byte[] hb=new byte[256];int hn;while((hn=healthIn.read(hb))>0)healthOut.write(hb,0,hn);healthBody=new String(healthOut.toByteArray(),StandardCharsets.UTF_8).trim();}}
+                    InputStream healthStream=healthCode>=200&&healthCode<400?probe.getInputStream():probe.getErrorStream();
+                    if(healthStream!=null){try(InputStream healthIn=healthStream){ByteArrayOutputStream healthOut=new ByteArrayOutputStream();byte[] hb=new byte[512];int hn;while((hn=healthIn.read(hb))>0)healthOut.write(hb,0,hn);healthBody=new String(healthOut.toByteArray(),StandardCharsets.UTF_8).trim();}}
                     probe.disconnect();
-                    if(healthCode!=200||!"QC-BANK-SYNC/1".equals(healthBody))throw new IOException("پیش‌بررسی اتصال ناموفق بود؛ HTTP "+healthCode+". آدرس، کد اتصال و دسترسی فایروال را بررسی کن.");
+                    if(healthCode!=200||!"QC-BANK-SYNC/1".equals(healthBody)){
+                        if(healthCode==401&&healthBody.contains("PAIRING_CODE_EXPIRED"))throw new IOException("کد اتصال منقضی شده است. در رایانه سینک را متوقف و دوباره شروع کن تا کد جدید بگیری.");
+                        if(healthCode==401&&healthBody.contains("PAIRING_CODE_INVALID"))throw new IOException("کد اتصال اشتباه است. کد چهاررقمی رایانه را دوباره وارد کن.");
+                        throw new IOException("پیش‌بررسی اتصال ناموفق بود؛ HTTP "+healthCode+" "+healthBody+". IP و دسترسی فایروال را بررسی کن.");
+                    }
                     phoneBackup=createBackupArchive();
                     java.net.URL postUrl=new java.net.URL(base+"/sync");
                     con=(java.net.HttpURLConnection)postUrl.openConnection();con.setRequestMethod("POST");con.setConnectTimeout(15000);con.setReadTimeout(60000);con.setDoOutput(true);con.setRequestProperty("Authorization","Bearer "+token);con.setRequestProperty("Content-Type","application/zip");con.setFixedLengthStreamingMode(phoneBackup.length());
