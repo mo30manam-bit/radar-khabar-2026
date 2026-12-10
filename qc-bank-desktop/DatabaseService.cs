@@ -96,7 +96,7 @@ public sealed class DatabaseService
     {
         using var c = Open();
         using var tx = c.BeginTransaction();
-        if (!string.IsNullOrWhiteSpace(item.Folder)) AddFolderPath(c, item.Folder);
+        if (!string.IsNullOrWhiteSpace(item.Folder)) AddFolderPath(c, item.Folder, tx);
         using var cmd = c.CreateCommand();
         cmd.Transaction = tx;
         if (item.Id <= 0)
@@ -134,13 +134,14 @@ public sealed class DatabaseService
         AddFolderPath(c, path.Trim().Trim('/'));
     }
 
-    private static void AddFolderPath(SqliteConnection c, string path)
+    private static void AddFolderPath(SqliteConnection c, string path, SqliteTransaction? tx = null)
     {
         var current = "";
         foreach (var part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
         {
             current = current.Length == 0 ? part : current + "/" + part;
             using var cmd = c.CreateCommand();
+            cmd.Transaction = tx;
             cmd.CommandText = "INSERT OR IGNORE INTO folders(path) VALUES($p)";
             cmd.Parameters.AddWithValue("$p", current);
             cmd.ExecuteNonQuery();
@@ -178,52 +179,61 @@ public sealed class DatabaseService
             ZipFile.ExtractToDirectory(archivePath, temp);
             var incomingDb = Path.Combine(temp, "database", "qrsaver.db");
             if (!File.Exists(incomingDb)) throw new InvalidDataException("فایل پشتیبان QC BANK معتبر نیست.");
-            var incoming = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = incomingDb, Mode = SqliteOpenMode.ReadOnly }.ToString());
+            using var incoming = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = incomingDb, Mode = SqliteOpenMode.ReadOnly }.ToString());
             incoming.Open();
             using var target = Open();
             using var tx = target.BeginTransaction();
             var added = 0;
+            var idMap = new Dictionary<long, long>();
             using (var folders = incoming.CreateCommand())
             {
                 folders.CommandText = "SELECT path FROM folders";
                 using var rd = folders.ExecuteReader();
-                while (rd.Read()) AddFolderPath(target, rd.GetString(0));
+                while (rd.Read()) AddFolderPath(target, rd.GetString(0), tx);
             }
             using (var records = incoming.CreateCommand())
             {
-                records.CommandText = "SELECT name,value,folder,description,format,marked FROM qr";
+                records.CommandText = "SELECT id,name,value,folder,description,format,marked FROM qr";
                 using var rd = records.ExecuteReader();
                 while (rd.Read())
                 {
-                    var name = rd.GetString(0); var value = rd.GetString(1); var folder = rd.GetString(2);
-                    var desc = rd.IsDBNull(3) ? "" : rd.GetString(3);
-                    var format = rd.FieldCount > 4 && !rd.IsDBNull(4) ? rd.GetString(4) : "QR_CODE";
-                    var marked = rd.FieldCount > 5 && !rd.IsDBNull(5) ? rd.GetInt32(5) : 0;
+                    var oldId = rd.GetInt64(0);
+                    var name = rd.GetString(1); var value = rd.GetString(2); var folder = rd.GetString(3);
+                    var desc = rd.IsDBNull(4) ? "" : rd.GetString(4);
+                    var format = rd.IsDBNull(5) ? "QR_CODE" : rd.GetString(5);
+                    var marked = rd.IsDBNull(6) ? 0 : rd.GetInt32(6);
                     using var exists = target.CreateCommand();
-                    exists.CommandText = "SELECT 1 FROM qr WHERE name=$n AND value=$v AND folder=$f AND description=$d AND format=$fmt LIMIT 1";
+                    exists.Transaction = tx;
+                    exists.CommandText = "SELECT id FROM qr WHERE name=$n AND value=$v AND folder=$f AND description=$d AND format=$fmt LIMIT 1";
                     exists.Parameters.AddWithValue("$n", name); exists.Parameters.AddWithValue("$v", value);
                     exists.Parameters.AddWithValue("$f", folder); exists.Parameters.AddWithValue("$d", desc);
                     exists.Parameters.AddWithValue("$fmt", format);
-                    if (exists.ExecuteScalar() is not null) continue;
-                    using var insert = target.CreateCommand();
-                    insert.CommandText = "INSERT INTO qr(name,value,folder,description,format,marked) VALUES($n,$v,$f,$d,$fmt,$m)";
-                    insert.Parameters.AddWithValue("$n", name); insert.Parameters.AddWithValue("$v", value);
-                    insert.Parameters.AddWithValue("$f", folder); insert.Parameters.AddWithValue("$d", desc);
-                    insert.Parameters.AddWithValue("$fmt", format); insert.Parameters.AddWithValue("$m", marked);
-                    insert.ExecuteNonQuery(); added++;
+                    var found = exists.ExecuteScalar();
+                    long targetId;
+                    if (found is not null && found != DBNull.Value) targetId = Convert.ToInt64(found);
+                    else
+                    {
+                        using var insert = target.CreateCommand();
+                        insert.Transaction = tx;
+                        insert.CommandText = "INSERT INTO qr(name,value,folder,description,format,marked) VALUES($n,$v,$f,$d,$fmt,$m); SELECT last_insert_rowid();";
+                        insert.Parameters.AddWithValue("$n", name); insert.Parameters.AddWithValue("$v", value);
+                        insert.Parameters.AddWithValue("$f", folder); insert.Parameters.AddWithValue("$d", desc);
+                        insert.Parameters.AddWithValue("$fmt", format); insert.Parameters.AddWithValue("$m", marked);
+                        targetId = Convert.ToInt64(insert.ExecuteScalar()); added++;
+                    }
+                    idMap[oldId] = targetId;
                 }
             }
             tx.Commit();
-            incoming.Dispose();
             var incomingImages = Path.Combine(temp, "images");
             if (Directory.Exists(incomingImages))
-                foreach (var file in Directory.EnumerateFiles(incomingImages, "qr_*.png"))
+                foreach (var pair in idMap)
                 {
-                    var dest = Path.Combine(ImagesPath, Path.GetFileName(file));
-                    if (!File.Exists(dest)) File.Copy(file, dest);
+                    var source = Path.Combine(incomingImages, $"qr_{pair.Key}.png");
+                    var dest = Path.Combine(ImagesPath, $"qr_{pair.Value}.png");
+                    if (File.Exists(source) && !File.Exists(dest)) File.Copy(source, dest);
                 }
             return added;
         }
         finally { try { Directory.Delete(temp, true); } catch { } }
-    }
-}
+    }}
