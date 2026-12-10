@@ -402,7 +402,7 @@ public class MainActivity extends FragmentActivity {
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");startActivityForResult(i,18);
     }
     void shareBackupForTransfer(){
-        try{File archive=createBackupArchive();shareFile(archive,"application/zip","QC BANK Backup");}
+        try{File archive=createBackupArchive();File shareDir=new File(getCacheDir(),"share");if(!shareDir.exists()&&!shareDir.mkdirs())throw new IOException("ساخت پوشه اشتراک‌گذاری ناموفق بود");File shared=new File(shareDir,"QC-BANK-Transfer-"+System.currentTimeMillis()+".qcbak");copyFile(archive,shared);archive.delete();shareFile(shared,"application/zip","QC BANK Backup");}
         catch(Exception e){toast("ساخت فایل انتقال ناموفق بود: "+e.getMessage());}
     }
     void chooseBackupMerge(){
