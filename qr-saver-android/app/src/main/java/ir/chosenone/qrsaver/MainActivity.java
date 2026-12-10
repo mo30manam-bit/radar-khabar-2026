@@ -433,7 +433,7 @@ public class MainActivity extends FragmentActivity {
     }
     String normalizePairingDigits(String value){
         StringBuilder out=new StringBuilder(value.length());
-        for(int i=0;i<value.length();i++){char ch=value.charAt(i);if(ch>='\\u06F0'&&ch<='\\u06F9')out.append((char)('0'+ch-'\\u06F0'));else if(ch>='\\u0660'&&ch<='\\u0669')out.append((char)('0'+ch-'\\u0660'));else out.append(ch);}
+        for(int i=0;i<value.length();i++){char ch=value.charAt(i);if(ch>=0x06F0&&ch<=0x06F9)out.append((char)('0'+ch-0x06F0));else if(ch>=0x0660&&ch<=0x0669)out.append((char)('0'+ch-0x0660));else out.append(ch);}
         return out.toString();
     }
     boolean isValidDesktopIp(String ip){
