@@ -15,9 +15,9 @@ Work stays on `feature/qc-bank-desktop-sync`; do not merge or publish a release 
 
 ## Feature parity backlog
 ### 1. Folder and record management
-- [ ] Rename and delete folders; create root and nested folders with hierarchy UI
+- [x] Rename folders with descendant path migration; delete only empty folders safely; create nested paths (hierarchical tree rendering remains pending)
 - [ ] Move records between folders and bulk select/delete/mark
-- [ ] Record history/version list and restore previous values
+- [x] Record edit history and view previous values (restore previous versions remains pending)
 - [ ] Duplicate folder/template trees
 
 ### 2. Scan and code images
@@ -37,7 +37,7 @@ Work stays on `feature/qc-bank-desktop-sync`; do not merge or publish a release 
 ### 5. Backup and transfer
 - [x] Export full backup and additive merge
 - [ ] Full restore with a safety backup first
-- [ ] Automatic backups and 30-day retention
+- [x] Daily automatic backups with 30-day retention
 - [ ] Include/restore image assets and validate backup manifest/hash
 - [ ] Wi-Fi sync conflict handling and transfer report
 
@@ -45,7 +45,7 @@ Work stays on `feature/qc-bank-desktop-sync`; do not merge or publish a release 
 - [ ] Password lock and Windows Hello where available
 - [ ] Light/dark appearance and language settings
 - [ ] System-tray/background behavior and restore window action
-- [ ] About/profile and safe in-app update flow
+- [x] Safe in-app update flow with SHA256 verification, backup-before-install, and startup update check (release publishing still pending)
 
 ## Release/update blocker found (2026-12-10)
 The desktop updater only accepts GitHub Releases whose tag begins with
