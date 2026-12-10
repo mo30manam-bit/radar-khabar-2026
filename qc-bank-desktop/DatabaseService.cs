@@ -167,7 +167,9 @@ public sealed class DatabaseService
         }
         var manifest = zip.CreateEntry("manifest.txt");
         using var writer = new StreamWriter(manifest.Open());
-        writer.Write($"format=QC-MAN-BACKUP-V1\ncreated={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}\n");
+        using var source = File.OpenRead(_dbPath);
+        var hash = Convert.ToHexString(SHA256.HashData(source)).ToLowerInvariant();
+        writer.Write($"format=QC-MAN-BACKUP-V1\ncreated={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}\ndatabase_sha256={hash}\n");
         return archive;
     }
 
