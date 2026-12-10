@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - feature/qc-bank-desktop-sync
+    tags:
+      - 'qc-bank-desktop-v*'
     paths:
       - 'qc-bank-desktop/**'
       - '.github/workflows/qc-bank-desktop.yml'
@@ -45,7 +47,7 @@ jobs:
             dist/QC-BANK-Desktop-Setup.exe.sha256
           retention-days: 30
       - name: Publish versioned GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/qc-bank-desktop-v')
         env:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
