@@ -443,8 +443,8 @@ public class MainActivity extends FragmentActivity {
         return true;
     }
     void syncWithDesktop(String base,String token){
-        token=normalizePairingDigits(token);
-        if(!token.matches("[0-9]{4}")){toast("کد اتصال باید دقیقاً ۴ رقم باشد");return;}
+        final String pairingToken=normalizePairingDigits(token);
+        if(!pairingToken.matches("[0-9]{4}")){toast("کد اتصال باید دقیقاً ۴ رقم باشد");return;}
         ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال همگام‌سازی؛ برنامه را نبند…");progress.setCancelable(false);progress.show();
         new AsyncTask<Void,Void,String>(){
             int added=0;String failure="";
@@ -454,7 +454,7 @@ public class MainActivity extends FragmentActivity {
                     java.net.URL healthUrl=new java.net.URL(base+"/health");
                     java.net.HttpURLConnection probe=(java.net.HttpURLConnection)healthUrl.openConnection();
                     probe.setRequestMethod("GET");probe.setConnectTimeout(7000);probe.setReadTimeout(7000);
-                    probe.setRequestProperty("Authorization","Bearer "+token);
+                    probe.setRequestProperty("Authorization","Bearer "+pairingToken);
                     int healthCode=probe.getResponseCode();String healthBody="";
                     InputStream healthStream=healthCode>=200&&healthCode<400?probe.getInputStream():probe.getErrorStream();
                     if(healthStream!=null){try(InputStream healthIn=healthStream){ByteArrayOutputStream healthOut=new ByteArrayOutputStream();byte[] hb=new byte[512];int hn;while((hn=healthIn.read(hb))>0)healthOut.write(hb,0,hn);healthBody=new String(healthOut.toByteArray(),StandardCharsets.UTF_8).trim();}}
@@ -466,12 +466,12 @@ public class MainActivity extends FragmentActivity {
                     }
                     phoneBackup=createBackupArchive();
                     java.net.URL postUrl=new java.net.URL(base+"/sync");
-                    con=(java.net.HttpURLConnection)postUrl.openConnection();con.setRequestMethod("POST");con.setConnectTimeout(15000);con.setReadTimeout(60000);con.setDoOutput(true);con.setRequestProperty("Authorization","Bearer "+token);con.setRequestProperty("Content-Type","application/zip");con.setFixedLengthStreamingMode(phoneBackup.length());
+                    con=(java.net.HttpURLConnection)postUrl.openConnection();con.setRequestMethod("POST");con.setConnectTimeout(15000);con.setReadTimeout(60000);con.setDoOutput(true);con.setRequestProperty("Authorization","Bearer "+pairingToken);con.setRequestProperty("Content-Type","application/zip");con.setFixedLengthStreamingMode(phoneBackup.length());
                     try(OutputStream out=con.getOutputStream();InputStream in=new FileInputStream(phoneBackup)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
                     int code=con.getResponseCode();if(code!=200){String message="";try(InputStream in=con.getErrorStream()){if(in!=null){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[4096];int n;while((n=in.read(z))>0)b.write(z,0,n);message=new String(b.toByteArray(),StandardCharsets.UTF_8);}}throw new IOException("ارسال اطلاعات ناموفق بود؛ HTTP "+code+" "+message);}
                     con.disconnect();con=null;
                     java.net.URL getUrl=new java.net.URL(base+"/backup");
-                    con=(java.net.HttpURLConnection)getUrl.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(15000);con.setReadTimeout(60000);con.setRequestProperty("Authorization","Bearer "+token);
+                    con=(java.net.HttpURLConnection)getUrl.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(15000);con.setReadTimeout(60000);con.setRequestProperty("Authorization","Bearer "+pairingToken);
                     if(con.getResponseCode()!=200)throw new IOException("دریافت اطلاعات لپ‌تاپ ناموفق بود؛ HTTP "+con.getResponseCode());
                     desktopBackup=new File(getCacheDir(),"QC-Desktop-Sync-"+System.currentTimeMillis()+".qcbak");
                     try(InputStream in=con.getInputStream();FileOutputStream out=new FileOutputStream(desktopBackup)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
