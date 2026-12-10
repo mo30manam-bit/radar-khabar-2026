@@ -37,13 +37,21 @@ public sealed class JournalService
         return result;
     }
 
-    public void Save(DateTime date, string title, string body, long? recordId)
+    public void Save(DateTime date, string title, string body, long? recordId, long? entryId = null)
     {
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(body))
             throw new InvalidOperationException("عنوان و متن گزارش الزامی است.");
         using var c = Open();
         using var cmd = c.CreateCommand();
-        cmd.CommandText = "INSERT INTO journal_entries(entry_date,title,body,record_id) VALUES($d,$t,$b,$r)";
+        if (entryId.HasValue)
+        {
+            cmd.CommandText = "UPDATE journal_entries SET entry_date=$d,title=$t,body=$b,record_id=$r WHERE id=$id";
+            cmd.Parameters.AddWithValue("$id", entryId.Value);
+        }
+        else
+        {
+            cmd.CommandText = "INSERT INTO journal_entries(entry_date,title,body,record_id) VALUES($d,$t,$b,$r)";
+        }
         cmd.Parameters.AddWithValue("$d", date.ToString("yyyy-MM-dd"));
         cmd.Parameters.AddWithValue("$t", title.Trim());
         cmd.Parameters.AddWithValue("$b", body.Trim());
@@ -69,6 +77,7 @@ public sealed class JournalWindow : System.Windows.Window
     private readonly System.Windows.Controls.TextBox _body = new() { Margin = new System.Windows.Thickness(4), MinHeight = 100, AcceptsReturn = true, TextWrapping = System.Windows.TextWrapping.Wrap, VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto };
     private readonly System.Windows.Controls.ListBox _entries = new() { Margin = new System.Windows.Thickness(4), MinHeight = 220, DisplayMemberPath = "Title" };
     private readonly long? _recordId;
+    private long? _selectedEntryId;
 
     public JournalWindow(long? recordId = null)
     {
@@ -87,7 +96,13 @@ public sealed class JournalWindow : System.Windows.Window
         var buttons = new System.Windows.Controls.WrapPanel();
         var save = new System.Windows.Controls.Button { Content = "ثبت گزارش", Padding = new System.Windows.Thickness(14,7,14,7), Margin = new System.Windows.Thickness(4) };
         save.Click += (_, _) => {
-            try { _service.Save(_date.SelectedDate ?? DateTime.Today, _title.Text, _body.Text, _recordId); _title.Clear(); _body.Clear(); Refresh(); }
+            try
+            {
+                _service.Save(_date.SelectedDate ?? DateTime.Today, _title.Text, _body.Text, _recordId, _selectedEntryId);
+                _selectedEntryId = null;
+                _title.Clear(); _body.Clear(); _date.SelectedDate = DateTime.Today;
+                Refresh();
+            }
             catch (Exception ex) { System.Windows.MessageBox.Show(ex.Message, "دفترچه گزارش"); }
         };
         var delete = new System.Windows.Controls.Button { Content = "حذف گزارش انتخاب‌شده", Padding = new System.Windows.Thickness(14,7,14,7), Margin = new System.Windows.Thickness(4) };
@@ -100,7 +115,13 @@ public sealed class JournalWindow : System.Windows.Window
         panel.Children.Add(buttons);
         panel.Children.Add(new System.Windows.Controls.TextBlock { Text = "گزارش‌های ثبت‌شده", FontWeight = System.Windows.FontWeights.Bold, Margin = new System.Windows.Thickness(4,12,4,4) });
         _entries.SelectionChanged += (_, _) => {
-            if (_entries.SelectedItem is JournalEntry entry) { _date.SelectedDate = entry.Date; _title.Text = entry.Title; _body.Text = entry.Body; }
+            if (_entries.SelectedItem is JournalEntry entry)
+            {
+                _selectedEntryId = entry.Id;
+                _date.SelectedDate = entry.Date;
+                _title.Text = entry.Title;
+                _body.Text = entry.Body;
+            }
         };
         panel.Children.Add(_entries);
         Content = new System.Windows.Controls.ScrollViewer { Content = panel, VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto };
