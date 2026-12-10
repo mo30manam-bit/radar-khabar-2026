@@ -8,6 +8,8 @@ using Forms = System.Windows.Forms;
 using Drawing = System.Drawing;
 using Application = System.Windows.Application;
 using MessageBox = System.Windows.MessageBox;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 
 namespace QcBank.Desktop;
 
