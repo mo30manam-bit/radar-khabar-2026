@@ -442,6 +442,7 @@ public class MainActivity extends FragmentActivity {
         for(String part:parts){int value;try{value=Integer.parseInt(part);}catch(Exception e){return false;}if(value>255)return false;}
         return true;
     }
+    // Desktop pairing accepts only a dotted IPv4 and a short-lived four-digit local code.
     void syncWithDesktop(String base,String token){
         final String pairingToken=normalizePairingDigits(token);
         if(!pairingToken.matches("[0-9]{4}")){toast("کد اتصال باید دقیقاً ۴ رقم باشد");return;}
