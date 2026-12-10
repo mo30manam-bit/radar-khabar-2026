@@ -8,9 +8,13 @@
     <AssemblyName>QC-BANK</AssemblyName>
     <RootNamespace>QcBank.Desktop</RootNamespace>
     <Version>1.0.1</Version>
+    <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
     <PackageReference Include="ZXing.Net" Version="0.16.10" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="app.ico" />
   </ItemGroup>
 </Project>
