@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using System.Net;
 using System.Net.Sockets;
+using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -109,6 +110,52 @@ public partial class MainWindow : Window
         catch (Exception ex) { MessageBox.Show("بازیابی انجام نشد: " + ex.Message); }
     }
 
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            StatusText.Text = "در حال بررسی نسخه جدید از GitHub…";
+            var update = await UpdateService.CheckAndDownloadAsync();
+            if (update is null)
+            {
+                StatusText.Text = "نسخه فعلی به‌روز است.";
+                MessageBox.Show("نسخه فعلی QC BANK جدیدترین نسخه منتشرشده است.", "به‌روزرسانی");
+                return;
+            }
+
+            var notes = string.IsNullOrWhiteSpace(update.Notes) ? "تغییرات این نسخه در صفحه انتشار GitHub ثبت نشده است." : update.Notes.Trim();
+            var answer = MessageBox.Show(
+                $"نسخه جدید {update.Version} پیدا شد.\n\n{notes}\n\nفایل نصب دانلود و SHA256 آن بررسی شد. پیش از نصب از اطلاعات نسخه پشتیبان گرفته می‌شود.\n\nاکنون نصب به‌روزرسانی اجرا شود؟",
+                "به‌روزرسانی QC BANK",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+            if (answer != MessageBoxResult.Yes)
+            {
+                StatusText.Text = "به‌روزرسانی دانلود شد؛ نصب به انتخاب شما موکول شد.";
+                return;
+            }
+
+            var backup = _db.ExportBackup();
+            try
+            {
+                var backupFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK", "Backups");
+                Directory.CreateDirectory(backupFolder);
+                var backupPath = Path.Combine(backupFolder, $"Before-Update-{DateTime.Now:yyyyMMdd-HHmmss}.qcbak");
+                File.Copy(backup, backupPath, true);
+            }
+            finally { try { File.Delete(backup); } catch { } }
+
+            UpdateService.LaunchInstaller(update.InstallerPath);
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "بررسی یا دریافت به‌روزرسانی ناموفق بود.";
+            MessageBox.Show("به‌روزرسانی انجام نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.\n\n" + ex.Message,
+                "خطای به‌روزرسانی", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void StartSync_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -116,11 +163,24 @@ public partial class MainWindow : Window
             _sync ??= new SyncServer(_db);
             _sync.Status += message => Dispatcher.Invoke(() => StatusText.Text = message);
             _sync.Start();
-            var ips = Dns.GetHostAddresses(Dns.GetHostName()).Where(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a))
-                .Select(a => a.ToString()).Distinct().ToArray();
-            var addresses = string.Join("\n", ips.Select(ip => $"http://{ip}:{_sync.Port}/"));
-            MessageBox.Show($"گوشی و لپ‌تاپ را به یک Wi-Fi یا هات‌اسپات وصل کن.\n\nآدرس‌ها:\n{addresses}\n\nکد اتصال:\n{_sync.Token}\n\nاین کد را فقط به دستگاه خودت بده.", "اتصال QC BANK");
+            var candidates = NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses
+                    .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a.Address) && !a.Address.ToString().StartsWith("169.254."))
+                    .Select(a => (Name: n.Name, Ip: a.Address.ToString())))
+                .Distinct()
+                .OrderBy(x => x.Ip.StartsWith("192.168.137.") || x.Ip.StartsWith("192.168.43.") || x.Ip.StartsWith("172.20.10.") ? 0 : 1)
+                .ToArray();
+            var addresses = string.Join("\n", candidates.Select(x => $"{x.Name}: http://{x.Ip}:{_sync.Port}/"));
+            MessageBox.Show($"روش هات‌اسپات گوشی: ابتدا هات‌اسپات گوشی را روشن کن و لپ‌تاپ را به آن وصل کن؛ سپس همین سرویس را اجرا کن.\n\nیکی از آدرس‌های IPv4 مربوط به اتصال فعال لپ‌تاپ را در اپ گوشی وارد کن (آدرس‌های هات‌اسپات معمولاً در ابتدای فهرست‌اند):\n{addresses}\n\nکد اتصال:\n{_sync.Token}\n\nاگر اتصال برقرار نشد، در Windows Firewall اجازه دسترسی QC BANK به شبکه Private را بده. بعضی هات‌اسپات‌ها ارتباط بین دستگاه‌ها را محدود می‌کنند.\n\nکد اتصال را فقط به دستگاه خودت بده.", "اتصال QC BANK");
             StatusText.Text = $"سرویس Wi-Fi فعال است؛ پورت {_sync.Port}.";
+        }
+        catch (SocketException ex)
+        {
+            var hint = ex.SocketErrorCode == SocketError.AccessDenied
+                ? "\\n\\nدسترسی شبکه توسط Windows Firewall یا تنظیمات امنیتی مسدود شده است. برای QC BANK در پروفایل Private اجازه ارتباط ورودی TCP روی پورت 48761 بده."
+                : "";
+            MessageBox.Show("شروع سرویس ناموفق بود: " + ex.Message + hint, "اتصال QC BANK");
         }
         catch (Exception ex) { MessageBox.Show("شروع سرویس ناموفق بود: " + ex.Message); }
     }
