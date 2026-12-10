@@ -10,8 +10,10 @@ public sealed class SyncServer : IDisposable
     private readonly DatabaseService _db;
     private TcpListener? _listener;
     private CancellationTokenSource? _stop;
-    public string Token { get; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+    public string Token { get; private set; } = "";
     public int Port { get; } = 48761;
+    private DateTimeOffset _tokenExpiresAt;
+    private static readonly TimeSpan PairingCodeLifetime = TimeSpan.FromMinutes(10);
     public event Action<string>? Status;
 
     public SyncServer(DatabaseService db) => _db = db;
@@ -19,11 +21,13 @@ public sealed class SyncServer : IDisposable
     public void Start()
     {
         if (_listener is not null) return;
+        Token = RandomNumberGenerator.GetInt32(0, 10000).ToString("D4");
+        _tokenExpiresAt = DateTimeOffset.UtcNow.Add(PairingCodeLifetime);
         _listener = new TcpListener(IPAddress.Any, Port);
         _listener.Start();
         _stop = new CancellationTokenSource();
         _ = Task.Run(() => ListenAsync(_stop.Token));
-        Status?.Invoke($"سرویس Wi-Fi فعال شد؛ پورت {Port}");
+        Status?.Invoke("سرویس همگام‌سازی فعال شد؛ کد اتصال تا ۱۰ دقیقه معتبر است.");
     }
 
     private async Task ListenAsync(CancellationToken token)
@@ -73,9 +77,22 @@ public sealed class SyncServer : IDisposable
                     if (ix > 0) headers[line[..ix].Trim()] = line[(ix+1)..].Trim();
                 }
                 var authorization = headers.TryGetValue("Authorization", out var a) ? a : "";
-                var expected = Encoding.UTF8.GetBytes("Bearer " + Token);
-                var supplied = Encoding.UTF8.GetBytes(authorization);
-                if (!CryptographicOperations.FixedTimeEquals(expected, supplied)) { await Respond(stream, 401, "Unauthorized"); return; }
+                var suppliedCode = authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                    ? NormalizeDigits(authorization[7..].Trim())
+                    : "";
+                if (DateTimeOffset.UtcNow >= _tokenExpiresAt || string.IsNullOrEmpty(Token))
+                {
+                    await Respond(stream, 401, "PAIRING_CODE_EXPIRED: کد اتصال منقضی شده است؛ در رایانه همگام‌سازی را متوقف و دوباره شروع کن.");
+                    return;
+                }
+                var expected = Encoding.UTF8.GetBytes(Token);
+                var supplied = Encoding.UTF8.GetBytes(suppliedCode);
+                if (suppliedCode.Length != 4 || !suppliedCode.All(char.IsAsciiDigit) ||
+                    !CryptographicOperations.FixedTimeEquals(expected, supplied))
+                {
+                    await Respond(stream, 401, "PAIRING_CODE_INVALID: کد اتصال نادرست است؛ کد چهاررقمی نمایش‌داده‌شده در رایانه را وارد کن.");
+                    return;
+                }
 
                 if (method == "GET" && path == "/health")
                 {
@@ -128,6 +145,18 @@ public sealed class SyncServer : IDisposable
         }
     }
 
+    private static string NormalizeDigits(string value)
+    {
+        var result = new StringBuilder(value.Length);
+        foreach (var ch in value)
+        {
+            if (ch is >= '\\u06F0' and <= '\\u06F9') result.Append((char)('0' + ch - '\\u06F0'));
+            else if (ch is >= '\\u0660' and <= '\\u0669') result.Append((char)('0' + ch - '\\u0660'));
+            else result.Append(ch);
+        }
+        return result.ToString();
+    }
+
     private static async Task Respond(NetworkStream stream, int status, string body)
     {
         var bytes = Encoding.UTF8.GetBytes(body);
@@ -150,5 +179,7 @@ public sealed class SyncServer : IDisposable
     {
         try { _stop?.Cancel(); _listener?.Stop(); } catch { }
         _listener = null;
+        Token = "";
+        _tokenExpiresAt = DateTimeOffset.MinValue;
     }
 }
