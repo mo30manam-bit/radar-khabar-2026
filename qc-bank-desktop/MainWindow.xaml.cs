@@ -10,6 +10,7 @@ namespace QcBank.Desktop;
 public partial class MainWindow : Window
 {
     private readonly DatabaseService _db = new();
+    private readonly DesktopFeatureService _features = new();
     private SyncServer? _sync;
     private long _selectedId = -1;
     private string _folder = "";
@@ -17,6 +18,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _features.EnsureHistory();
         LoadFolders();
         LoadRecords();
     }
@@ -79,6 +81,41 @@ public partial class MainWindow : Window
         if (_selectedId <= 0) return;
         if (MessageBox.Show("این رکورد حذف شود؟", "تأیید حذف", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         _db.Delete(_selectedId); Clear_Click(sender, e); LoadRecords(); StatusText.Text = "رکورد حذف شد.";
+    }
+
+
+    private void RenameFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (FoldersList.SelectedItem is not FolderEntry entry || string.IsNullOrWhiteSpace(entry.Path))
+        { MessageBox.Show("ابتدا یک پوشه غیرریشه انتخاب کن."); return; }
+        var dialog = new TextPromptWindow("تغییر نام پوشه", "نام یا مسیر جدید پوشه");
+        if (dialog.ShowDialog() != true || string.IsNullOrWhiteSpace(dialog.Value)) return;
+        try
+        {
+            _features.RenameFolder(entry.Path, dialog.Value);
+            _folder = dialog.Value.Trim().Trim('/');
+            LoadFolders(); LoadRecords();
+            StatusText.Text = "نام پوشه و زیرپوشه‌ها تغییر کرد.";
+        }
+        catch (Exception ex) { MessageBox.Show("تغییر نام انجام نشد: " + ex.Message); }
+    }
+
+    private void DeleteFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (FoldersList.SelectedItem is not FolderEntry entry || string.IsNullOrWhiteSpace(entry.Path))
+        { MessageBox.Show("ابتدا یک پوشه غیرریشه انتخاب کن."); return; }
+        if (MessageBox.Show("فقط پوشه خالی حذف می‌شود. ادامه می‌دهی؟", "حذف پوشه", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!_features.DeleteEmptyFolder(entry.Path))
+        { MessageBox.Show("پوشه خالی نیست یا زیرپوشه دارد. برای جلوگیری از حذف اطلاعات، حذف انجام نشد."); return; }
+        _folder = ""; LoadFolders(); LoadRecords(); StatusText.Text = "پوشه خالی حذف شد.";
+    }
+
+    private void History_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedId <= 0) { MessageBox.Show("ابتدا یک رکورد را انتخاب کن."); return; }
+        var history = _features.GetHistory(_selectedId);
+        MessageBox.Show(history.Count == 0 ? "برای این رکورد هنوز سابقه ویرایش ثبت نشده است." : string.Join("\n\n──────────────\n\n", history),
+            "سوابق تغییرات رکورد", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void NewFolder_Click(object sender, RoutedEventArgs e)
