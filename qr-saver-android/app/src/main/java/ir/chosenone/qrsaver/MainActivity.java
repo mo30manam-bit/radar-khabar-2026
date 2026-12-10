@@ -222,6 +222,9 @@ public class MainActivity extends FragmentActivity {
         Button restoreBackup=small("بازیابی نسخه پشتیبان");restoreBackup.setTextColor(cyan);restoreBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupHalf2=new LinearLayout.LayoutParams(0,48,1);backupHalf2.leftMargin=4;backupRow.addView(restoreBackup,backupHalf2);restoreBackup.setOnClickListener(v->chooseBackupRestore());
         Button exportBackup=small("ذخیره بک‌آپ در حافظه گوشی");exportBackup.setTextColor(cyan);exportBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupExportParams=new LinearLayout.LayoutParams(-1,44);backupExportParams.topMargin=6;tools.addView(exportBackup,backupExportParams);exportBackup.setOnClickListener(v->chooseBackupExport());
         Button desktopSync=small("همگام‌سازی با نسخه کامپیوتر");desktopSync.setTextColor(cyan);desktopSync.setGravity(Gravity.CENTER);LinearLayout.LayoutParams desktopSyncParams=new LinearLayout.LayoutParams(-1,48);desktopSyncParams.topMargin=7;tools.addView(desktopSync,desktopSyncParams);desktopSync.setOnClickListener(v->showDesktopSyncDialog());
+        LinearLayout transferRow=new LinearLayout(this);transferRow.setOrientation(0);LinearLayout.LayoutParams transferRowParams=new LinearLayout.LayoutParams(-1,46);transferRowParams.topMargin=5;tools.addView(transferRow,transferRowParams);
+        Button shareBt=small("ارسال فایل با بلوتوث");shareBt.setGravity(Gravity.CENTER);transferRow.addView(shareBt,new LinearLayout.LayoutParams(0,46,1));shareBt.setOnClickListener(v->shareBackupForTransfer());
+        Button importBt=small("ادغام فایل دریافتی");importBt.setGravity(Gravity.CENTER);LinearLayout.LayoutParams importBtParams=new LinearLayout.LayoutParams(0,46,1);importBtParams.leftMargin=6;transferRow.addView(importBt,importBtParams);importBt.setOnClickListener(v->chooseBackupMerge());
         backupStatusView=label("پشتیبان خودکار: در حال آماده‌سازی…",11,muted);backupStatusView.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams backupStatusParams=new LinearLayout.LayoutParams(-1,-2);backupStatusParams.topMargin=5;tools.addView(backupStatusView,backupStatusParams);
 
         LinearLayout listHead=new LinearLayout(this);listHead.setGravity(Gravity.CENTER_VERTICAL);
@@ -398,6 +401,21 @@ public class MainActivity extends FragmentActivity {
     void chooseBackupRestore(){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");startActivityForResult(i,18);
     }
+    void shareBackupForTransfer(){
+        try{File archive=createBackupArchive();shareFile(archive,"application/zip","QC BANK Backup");}
+        catch(Exception e){toast("ساخت فایل انتقال ناموفق بود: "+e.getMessage());}
+    }
+    void chooseBackupMerge(){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");startActivityForResult(i,20);
+    }
+    void mergeBackupFromUri(Uri uri){
+        ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال ادغام نسخه پشتیبان…");progress.setCancelable(false);progress.show();
+        new AsyncTask<Void,Void,Integer>(){
+            String error="";
+            protected Integer doInBackground(Void...v){File file=new File(getCacheDir(),"QC-BANK-Bluetooth-"+System.currentTimeMillis()+".qcbak");try(InputStream in=getContentResolver().openInputStream(uri);FileOutputStream out=new FileOutputStream(file)){if(in==null)throw new IOException("فایل انتخاب‌شده قابل خواندن نیست");byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();return mergeBackupArchive(file);}catch(Exception e){error=e.getMessage()==null?"خطای فایل":e.getMessage();return null;}finally{file.delete();}}
+            protected void onPostExecute(Integer count){if(progress.isShowing())progress.dismiss();if(count!=null){refresh();createAutomaticBackup(true);toast("ادغام انجام شد؛ "+count+" رکورد جدید اضافه شد");}else toast("ادغام ناموفق بود: "+error);}
+        }.execute();
+    }
     void showDesktopSyncDialog(){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,8,12,4);
         TextView info=label("ابتدا در QC BANK ویندوز گزینه «شروع سینک Wi-Fi» را بزن. گوشی و لپ‌تاپ باید به یک شبکه متصل باشند.",12,ink);info.setPadding(4,4,4,10);box.addView(info);
@@ -529,6 +547,7 @@ public class MainActivity extends FragmentActivity {
         if(requestCode==16){if(Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(this))startBubbleService();else toast("مجوز نمایش حباب داده نشد؛ حالت شناور فعال نشد");return;}
         if(requestCode==17&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeBackupToUri(data.getData());return;}else if(requestCode==17){if(!pendingBackupExport.isEmpty())new File(pendingBackupExport).delete();pendingBackupExport="";return;}
         if(requestCode==18&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri backupUri=data.getData();confirmChange("تأیید نهایی بازیابی","اطلاعات فعلی با محتوای نسخه پشتیبان جایگزین شود؟ قبل از جایگزینی یک نسخه از اطلاعات فعلی هم نگه می‌داریم.",()->restoreBackupFromUri(backupUri));return;}
+        if(requestCode==20&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri backupUri=data.getData();confirmChange("تأیید ادغام فایل","اطلاعات فایل پشتیبان به آرشیو فعلی اضافه شود؟ رکوردهای موجود حذف یا جایگزین نمی‌شوند.",()->mergeBackupFromUri(backupUri));return;}
         if(requestCode==19&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeFolderExport(data.getData());return;}else if(requestCode==19){if(!pendingFolderExportFile.isEmpty())new File(pendingFolderExportFile).delete();pendingFolderExportFile="";return;}
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) { String f=result.getFormatName(); acceptValue(result.getContents(),f==null?"QR_CODE":f); return; }
