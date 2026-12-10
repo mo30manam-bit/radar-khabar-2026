@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using MessageBox = System.Windows.MessageBox;
 using System.Windows.Threading;
 
 namespace QcBank.Desktop;
