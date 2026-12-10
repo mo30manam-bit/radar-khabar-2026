@@ -437,8 +437,8 @@ public class MainActivity extends FragmentActivity {
         return out.toString();
     }
     boolean isValidDesktopIp(String ip){
-        if(!ip.matches("[0-9]{1,3}(\\\\.[0-9]{1,3}){3}"))return false;
-        String[] parts=ip.split("\\\\.");
+        if(!ip.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}"))return false;
+        String[] parts=ip.split("\\.");
         for(String part:parts){int value;try{value=Integer.parseInt(part);}catch(Exception e){return false;}if(value>255)return false;}
         return true;
     }
