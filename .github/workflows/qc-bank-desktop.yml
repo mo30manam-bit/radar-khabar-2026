@@ -1,0 +1,33 @@
+name: Build QC BANK Desktop
+on:
+  push:
+    branches:
+      - feature/qc-bank-desktop-sync
+    paths:
+      - 'qc-bank-desktop/**'
+      - '.github/workflows/qc-bank-desktop.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish Windows x64
+        run: dotnet publish qc-bank-desktop/QcBank.Desktop.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item qc-bank-desktop/bin/Release/net8.0-windows/win-x64/publish/QC-BANK.exe dist/
+          Compress-Archive -Path dist/QC-BANK.exe -DestinationPath QC-BANK-Desktop-Windows-x64.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-desktop-windows-x64
+          path: QC-BANK-Desktop-Windows-x64.zip
+          retention-days: 30
