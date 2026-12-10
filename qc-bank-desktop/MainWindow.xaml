@@ -14,6 +14,7 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
           <Button Content="پشتیبان‌گیری" Click="Export_Click"/>
           <Button Content="ادغام فایل پشتیبان" Click="Import_Click"/>
+          <Button Content="بررسی به‌روزرسانی" Click="CheckUpdates_Click" Background="#3A9D88"/>
           <Button Content="شروع سینک Wi-Fi" Click="StartSync_Click"/>
           <Button Content="توقف سینک" Click="StopSync_Click" Background="#F0B45D"/>
         </StackPanel>
