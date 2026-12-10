@@ -14,11 +14,16 @@ public partial class MainWindow : Window
     private SyncServer? _sync;
     private long _selectedId = -1;
     private string _folder = "";
+    private readonly System.Windows.Threading.DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromHours(6) };
 
     public MainWindow()
     {
         InitializeComponent();
         _features.EnsureHistory();
+        EnsureAutomaticBackup();
+        _backupTimer.Tick += (_, _) => EnsureAutomaticBackup();
+        _backupTimer.Start();
+        Loaded += async (_, _) => await AutoCheckUpdatesAsync();
         LoadFolders();
         LoadRecords();
     }
@@ -147,6 +152,49 @@ public partial class MainWindow : Window
         catch (Exception ex) { MessageBox.Show("بازیابی انجام نشد: " + ex.Message); }
     }
 
+    private void EnsureAutomaticBackup()
+    {
+        try
+        {
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK", "Backups");
+            Directory.CreateDirectory(folder);
+            _db.PruneBackups();
+            var today = DateTime.Now.ToString("yyyyMMdd");
+            if (Directory.EnumerateFiles(folder, "Auto-" + today + "-*.qcbak").Any()) return;
+            var temp = _db.ExportBackup();
+            try { File.Copy(temp, Path.Combine(folder, "Auto-" + today + "-" + DateTime.Now.ToString("HHmmss") + ".qcbak"), true); }
+            finally { try { File.Delete(temp); } catch { } }
+            _db.PruneBackups();
+            StatusText.Text = "پشتیبان‌گیری خودکار روزانه انجام شد؛ نگهداری نسخه‌ها: ۳۰ روز.";
+        }
+        catch (Exception ex) { StatusText.Text = "پشتیبان‌گیری خودکار ناموفق بود: " + ex.Message; }
+    }
+
+    private async Task AutoCheckUpdatesAsync()
+    {
+        try
+        {
+            await Task.Delay(2500);
+            var update = await UpdateService.CheckAndDownloadAsync();
+            if (update is null) return;
+            var answer = MessageBox.Show("نسخه جدید QC BANK (" + update.Version + ") آماده است.\n\nآیا اکنون نصب شود؟\nقبل از نصب، از اطلاعات پشتیبان گرفته می‌شود.", "به‌روزرسانی خودکار QC BANK", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (answer != MessageBoxResult.Yes) { StatusText.Text = "نسخه جدید دریافت شد؛ نصب به زمان دیگری موکول شد."; return; }
+            var backup = _db.ExportBackup();
+            try
+            {
+                var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK", "Backups");
+                Directory.CreateDirectory(folder);
+                File.Copy(backup, Path.Combine(folder, "Before-Update-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".qcbak"), true);
+                _db.PruneBackups();
+            }
+            finally { try { File.Delete(backup); } catch { } }
+            UpdateService.LaunchInstaller(update.InstallerPath);
+            Application.Current.Shutdown();
+        }
+        catch (InvalidDataException) { }
+        catch (Exception ex) { StatusText.Text = "بررسی خودکار به‌روزرسانی انجام نشد: " + ex.Message; }
+    }
+
     private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -247,5 +295,5 @@ public partial class MainWindow : Window
         _sync?.Dispose(); _sync = null; StatusText.Text = "سرویس همگام‌سازی متوقف شد؛ کد اتصال باطل شد.";
     }
 
-    protected override void OnClosed(EventArgs e) { _sync?.Dispose(); base.OnClosed(e); }
+    protected override void OnClosed(EventArgs e) { _backupTimer.Stop(); _sync?.Dispose(); base.OnClosed(e); }
 }
