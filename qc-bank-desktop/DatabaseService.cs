@@ -185,6 +185,130 @@ public sealed class DatabaseService
         }
     }
 
+    public void RestoreBackup(string archivePath)
+    {
+        if (!File.Exists(archivePath)) throw new FileNotFoundException("فایل پشتیبان پیدا نشد.", archivePath);
+
+        var staging = Path.Combine(Path.GetTempPath(), "qc-bank-restore-" + Guid.NewGuid().ToString("N"));
+        var stagedImages = Path.Combine(staging, "images-staged");
+        var stagedDatabase = Path.Combine(_root, "qrsaver.restore.tmp");
+        var oldDatabase = Path.Combine(_root, "qrsaver.restore.old");
+        var oldImages = Path.Combine(_root, "qr-images.restore-old");
+        var oldImagesMoved = false;
+        var newImagesInstalled = false;
+        var oldDatabaseMoved = false;
+        var newDatabaseInstalled = false;
+
+        try
+        {
+            Directory.CreateDirectory(staging);
+            ZipFile.ExtractToDirectory(archivePath, staging);
+            var incomingDatabase = Path.Combine(staging, "database", "qrsaver.db");
+            var manifestPath = Path.Combine(staging, "manifest.txt");
+            if (!File.Exists(incomingDatabase) || !File.Exists(manifestPath))
+                throw new InvalidDataException("فایل پشتیبان کامل نیست یا manifest ندارد.");
+
+            var expectedHash = File.ReadAllLines(manifestPath)
+                .FirstOrDefault(line => line.StartsWith("database_sha256=", StringComparison.Ordinal))
+                ?.Substring("database_sha256=".Length).Trim();
+            if (string.IsNullOrWhiteSpace(expectedHash) || expectedHash.Length != 64 || !expectedHash.All(Uri.IsHexDigit))
+                throw new InvalidDataException("هش دیتابیس در manifest معتبر نیست.");
+
+            using (var source = File.OpenRead(incomingDatabase))
+            {
+                var actualHash = Convert.ToHexString(SHA256.HashData(source)).ToLowerInvariant();
+                if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(expectedHash), Convert.FromHexString(actualHash)))
+                    throw new InvalidDataException("هش دیتابیس با manifest مطابقت ندارد؛ بازیابی متوقف شد.");
+            }
+
+            using (var incoming = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = incomingDatabase,
+                Mode = SqliteOpenMode.ReadOnly
+            }.ToString()))
+            {
+                incoming.Open();
+                using var check = incoming.CreateCommand();
+                check.CommandText = "PRAGMA quick_check";
+                if (!string.Equals(Convert.ToString(check.ExecuteScalar()), "ok", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("ساختار دیتابیس پشتیبان سالم نیست.");
+                using var table = incoming.CreateCommand();
+                table.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='qr'";
+                if (Convert.ToInt64(table.ExecuteScalar()) != 1)
+                    throw new InvalidDataException("این فایل، دیتابیس معتبر QC BANK نیست.");
+            }
+
+            Directory.CreateDirectory(stagedImages);
+            var incomingImages = Path.Combine(staging, "images");
+            if (Directory.Exists(incomingImages))
+            {
+                foreach (var image in Directory.EnumerateFiles(incomingImages, "qr_*.png"))
+                {
+                    var name = Path.GetFileName(image);
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"^qr_[0-9]+\.png$", System.Text.RegularExpressions.RegexOptions.CultureInvariant))
+                        continue;
+                    File.Copy(image, Path.Combine(stagedImages, name), true);
+                }
+            }
+
+            // Keep a verified pre-restore archive before replacing any user data.
+            var safetyArchive = ExportBackup();
+            try
+            {
+                var backupFolder = Path.Combine(_root, "Backups");
+                Directory.CreateDirectory(backupFolder);
+                File.Copy(safetyArchive, Path.Combine(backupFolder, $"Before-Restore-{DateTime.UtcNow:yyyyMMdd-HHmmss}.qcbak"), true);
+                PruneBackups();
+            }
+            finally { try { File.Delete(safetyArchive); } catch { } }
+
+            using (var current = Open())
+            using (var checkpoint = current.CreateCommand())
+            {
+                checkpoint.CommandText = "PRAGMA wal_checkpoint(TRUNCATE)";
+                checkpoint.ExecuteNonQuery();
+            }
+            foreach (var suffix in new[] { "-wal", "-shm" })
+            {
+                var sidecar = _dbPath + suffix;
+                if (File.Exists(sidecar)) File.Delete(sidecar);
+            }
+
+            File.Copy(incomingDatabase, stagedDatabase, true);
+            if (File.Exists(oldDatabase)) File.Delete(oldDatabase);
+            if (Directory.Exists(oldImages)) Directory.Delete(oldImages, true);
+
+            if (Directory.Exists(ImagesPath))
+            {
+                Directory.Move(ImagesPath, oldImages);
+                oldImagesMoved = true;
+            }
+            Directory.Move(stagedImages, ImagesPath);
+            newImagesInstalled = true;
+
+            File.Move(_dbPath, oldDatabase, true);
+            oldDatabaseMoved = true;
+            File.Move(stagedDatabase, _dbPath, true);
+            newDatabaseInstalled = true;
+
+            try { if (Directory.Exists(oldImages)) Directory.Delete(oldImages, true); } catch { }
+            try { if (File.Exists(oldDatabase)) File.Delete(oldDatabase); } catch { }
+        }
+        catch
+        {
+            if (newDatabaseInstalled && File.Exists(_dbPath)) File.Delete(_dbPath);
+            if (oldDatabaseMoved && File.Exists(oldDatabase)) File.Move(oldDatabase, _dbPath, true);
+            if (newImagesInstalled && Directory.Exists(ImagesPath)) Directory.Delete(ImagesPath, true);
+            if (oldImagesMoved && Directory.Exists(oldImages)) Directory.Move(oldImages, ImagesPath);
+            throw;
+        }
+        finally
+        {
+            try { if (File.Exists(stagedDatabase)) File.Delete(stagedDatabase); } catch { }
+            try { if (Directory.Exists(staging)) Directory.Delete(staging, true); } catch { }
+        }
+    }
+
     public int MergeBackup(string archivePath)
     {
         var temp = Path.Combine(Path.GetTempPath(), "qc-bank-import-" + Guid.NewGuid().ToString("N"));
