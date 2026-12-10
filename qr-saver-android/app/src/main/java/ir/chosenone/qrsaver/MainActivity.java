@@ -1277,6 +1277,11 @@ public class MainActivity extends FragmentActivity {
                         return;
                     }
                     try{
+                        if(!createAutomaticBackup(true)){
+                            updatePrefs.edit().putBoolean("update_install_prompted",false).apply();
+                            new AlertDialog.Builder(MainActivity.this).setTitle("به‌روزرسانی متوقف شد").setMessage("ساخت نسخه پشتیبان پیش از نصب ناموفق بود؛ برای محافظت از اطلاعات، نصب شروع نشد. فضای خالی حافظه را بررسی کن.").setPositiveButton("باشه",null).show();
+                            return;
+                        }
                         Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);install.setDataAndType(uri,"application/vnd.android.package-archive");
                         install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);install.putExtra(Intent.EXTRA_RETURN_RESULT,true);
                         updatePrefs.edit().putBoolean("update_install_prompted",true).apply();
