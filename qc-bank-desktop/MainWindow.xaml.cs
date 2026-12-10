@@ -142,6 +142,7 @@ public partial class MainWindow : Window
                 Directory.CreateDirectory(backupFolder);
                 var backupPath = Path.Combine(backupFolder, $"Before-Update-{DateTime.Now:yyyyMMdd-HHmmss}.qcbak");
                 File.Copy(backup, backupPath, true);
+                _db.PruneBackups();
             }
             finally { try { File.Delete(backup); } catch { } }
 
