@@ -36,9 +36,9 @@ Work stays on `feature/qc-bank-desktop-sync`; do not merge or publish a release 
 
 ### 5. Backup and transfer
 - [x] Export full backup and additive merge
-- [ ] Full restore with a safety backup first
+- [x] Full restore with pre-restore safety backup, database hash/SQLite integrity validation, and rollback on failure
 - [x] Daily automatic backups with 30-day retention
-- [ ] Include/restore image assets and validate backup manifest/hash
+- [x] Include/restore image assets and validate backup manifest/hash during full restore
 - [ ] Wi-Fi sync conflict handling and transfer report
 
 ### 6. Security, settings, and desktop utilities
