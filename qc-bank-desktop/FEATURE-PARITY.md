@@ -28,7 +28,7 @@ Work stays on `feature/qc-bank-desktop-sync`; do not merge or publish a release 
 
 ### 3. Templates and journal
 - [ ] Bank template CRUD, manual entry, scan individual template items
-- [ ] Journal entries linked to a code/folder and date
+- [x] Dated journal entries with optional link to the selected record (folder-specific filtering remains pending)
 
 ### 4. Calendar
 - [ ] Persian calendar view and event CRUD
