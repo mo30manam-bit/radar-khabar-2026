@@ -173,6 +173,18 @@ public sealed class DatabaseService
         return archive;
     }
 
+    public void PruneBackups()
+    {
+        var backupFolder = Path.Combine(_root, "Backups");
+        if (!Directory.Exists(backupFolder)) return;
+        var cutoff = DateTime.UtcNow.AddDays(-30);
+        foreach (var file in Directory.EnumerateFiles(backupFolder, "*.qcbak"))
+        {
+            try { if (File.GetLastWriteTimeUtc(file) < cutoff) File.Delete(file); }
+            catch { }
+        }
+    }
+
     public int MergeBackup(string archivePath)
     {
         var temp = Path.Combine(Path.GetTempPath(), "qc-bank-import-" + Guid.NewGuid().ToString("N"));
@@ -190,6 +202,7 @@ public sealed class DatabaseService
                 var backupFolder = Path.Combine(_root, "Backups");
                 Directory.CreateDirectory(backupFolder);
                 File.Copy(safetyArchive, Path.Combine(backupFolder, $"Before-Sync-{DateTime.UtcNow:yyyyMMdd-HHmmss}.qcbak"), true);
+                PruneBackups();
             }
             finally { try { File.Delete(safetyArchive); } catch { } }
             using var target = Open();
