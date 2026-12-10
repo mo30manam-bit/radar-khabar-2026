@@ -481,7 +481,7 @@ public class MainActivity extends FragmentActivity {
                     failure=e.getMessage()==null?"خطای ارتباط":e.getMessage();
                     String lower=failure.toLowerCase(java.util.Locale.ROOT);
                     if(lower.contains("timeout")||lower.contains("timed out")||lower.contains("refused")||lower.contains("unreachable")||lower.contains("failed to connect")||lower.contains("no route")){
-                        failure="ارتباط با لپ‌تاپ برقرار نشد. بررسی کن گوشی و لپ‌تاپ به هات‌اسپات گوشی وصل باشند، آدرس IPv4 لپ‌تاپ درست باشد و Windows Firewall اجازه اتصال TCP روی پورت 48761 را بدهد. بعضی هات‌اسپات‌ها ارتباط بین دستگاه‌ها را مسدود می‌کنند.\n\n"+failure;
+                        failure="ارتباط با لپ‌تاپ برقرار نشد. بررسی کن گوشی و لپ‌تاپ به هات‌اسپات گوشی وصل باشند، آدرس IPv4 لپ‌تاپ درست باشد و Windows Firewall اجازه دسترسی QC BANK در شبکه Private را بدهد. بعضی هات‌اسپات‌ها ارتباط بین دستگاه‌ها را مسدود می‌کنند.\n\n"+failure;
                     }
                     return null;
                 }
