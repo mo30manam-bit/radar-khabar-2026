@@ -184,6 +184,14 @@ public sealed class DatabaseService
             if (!File.Exists(incomingDb)) throw new InvalidDataException("فایل پشتیبان QC BANK معتبر نیست.");
             using var incoming = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = incomingDb, Mode = SqliteOpenMode.ReadOnly }.ToString());
             incoming.Open();
+            var safetyArchive = ExportBackup();
+            try
+            {
+                var backupFolder = Path.Combine(_root, "Backups");
+                Directory.CreateDirectory(backupFolder);
+                File.Copy(safetyArchive, Path.Combine(backupFolder, $"Before-Sync-{DateTime.UtcNow:yyyyMMdd-HHmmss}.qcbak"), true);
+            }
+            finally { try { File.Delete(safetyArchive); } catch { } }
             using var target = Open();
             using var tx = target.BeginTransaction();
             var added = 0;
