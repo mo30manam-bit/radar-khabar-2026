@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using System.IO.Compression;
+using System.Security.Cryptography;
 
 namespace QcBank.Desktop;
 
