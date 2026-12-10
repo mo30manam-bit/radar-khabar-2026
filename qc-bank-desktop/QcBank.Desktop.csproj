@@ -7,8 +7,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>QC-BANK</AssemblyName>
     <RootNamespace>QcBank.Desktop</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- Folder deployment: keep WPF native dependencies as separate files. -->
+    <PublishSingleFile>false</PublishSingleFile>
+    <SelfContained>true</SelfContained>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
