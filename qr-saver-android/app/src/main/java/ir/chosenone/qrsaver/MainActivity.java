@@ -221,6 +221,7 @@ public class MainActivity extends FragmentActivity {
         Button backupNow=small("پشتیبان‌گیری الآن");backupNow.setTextColor(cyan);backupNow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupHalf1=new LinearLayout.LayoutParams(0,48,1);backupHalf1.rightMargin=4;backupRow.addView(backupNow,backupHalf1);backupNow.setOnClickListener(v->manualBackupNow());
         Button restoreBackup=small("بازیابی نسخه پشتیبان");restoreBackup.setTextColor(cyan);restoreBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupHalf2=new LinearLayout.LayoutParams(0,48,1);backupHalf2.leftMargin=4;backupRow.addView(restoreBackup,backupHalf2);restoreBackup.setOnClickListener(v->chooseBackupRestore());
         Button exportBackup=small("ذخیره بک‌آپ در حافظه گوشی");exportBackup.setTextColor(cyan);exportBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupExportParams=new LinearLayout.LayoutParams(-1,44);backupExportParams.topMargin=6;tools.addView(exportBackup,backupExportParams);exportBackup.setOnClickListener(v->chooseBackupExport());
+        Button desktopSync=small("همگام‌سازی با نسخه کامپیوتر");desktopSync.setTextColor(cyan);desktopSync.setGravity(Gravity.CENTER);LinearLayout.LayoutParams desktopSyncParams=new LinearLayout.LayoutParams(-1,48);desktopSyncParams.topMargin=7;tools.addView(desktopSync,desktopSyncParams);desktopSync.setOnClickListener(v->showDesktopSyncDialog());
         backupStatusView=label("پشتیبان خودکار: در حال آماده‌سازی…",11,muted);backupStatusView.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams backupStatusParams=new LinearLayout.LayoutParams(-1,-2);backupStatusParams.topMargin=5;tools.addView(backupStatusView,backupStatusParams);
 
         LinearLayout listHead=new LinearLayout(this);listHead.setGravity(Gravity.CENTER_VERTICAL);
@@ -396,6 +397,83 @@ public class MainActivity extends FragmentActivity {
     }
     void chooseBackupRestore(){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");startActivityForResult(i,18);
+    }
+    void showDesktopSyncDialog(){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,8,12,4);
+        TextView info=label("ابتدا در QC BANK ویندوز گزینه «شروع سینک Wi-Fi» را بزن. گوشی و لپ‌تاپ باید به یک شبکه متصل باشند.",12,ink);info.setPadding(4,4,4,10);box.addView(info);
+        EditText address=new EditText(this);address.setSingleLine(true);address.setHint("آدرس لپ‌تاپ، مثل http://192.168.1.5:48761");box.addView(address);
+        EditText token=new EditText(this);token.setSingleLine(true);token.setHint("کد اتصال نمایش‌داده‌شده در لپ‌تاپ");box.addView(token);
+        new AlertDialog.Builder(this).setTitle("همگام‌سازی با QC BANK Desktop").setView(box).setNegativeButton("انصراف",null).setPositiveButton("اتصال و همگام‌سازی",(d,w)->{
+            String base=address.getText().toString().trim().replaceAll("/+$","");String key=token.getText().toString().trim();
+            if(!base.startsWith("http://")||key.isEmpty()){toast("آدرس و کد اتصال را درست وارد کن");return;}
+            syncWithDesktop(base,key);
+        }).show();
+    }
+    void syncWithDesktop(String base,String token){
+        ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال همگام‌سازی؛ برنامه را نبند…");progress.setCancelable(false);progress.show();
+        new AsyncTask<Void,Void,String>(){
+            int added=0;String failure="";
+            protected String doInBackground(Void...v){
+                File phoneBackup=null,desktopBackup=null;java.net.HttpURLConnection con=null;
+                try{
+                    phoneBackup=createBackupArchive();
+                    java.net.URL postUrl=new java.net.URL(base+"/sync");
+                    con=(java.net.HttpURLConnection)postUrl.openConnection();con.setRequestMethod("POST");con.setConnectTimeout(15000);con.setReadTimeout(60000);con.setDoOutput(true);con.setRequestProperty("Authorization","Bearer "+token);con.setRequestProperty("Content-Type","application/zip");con.setFixedLengthStreamingMode(phoneBackup.length());
+                    try(OutputStream out=con.getOutputStream();InputStream in=new FileInputStream(phoneBackup)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
+                    int code=con.getResponseCode();if(code!=200){String message="";try(InputStream in=con.getErrorStream()){if(in!=null){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[4096];int n;while((n=in.read(z))>0)b.write(z,0,n);message=new String(b.toByteArray(),StandardCharsets.UTF_8);}}throw new IOException("ارسال اطلاعات ناموفق بود؛ HTTP "+code+" "+message);}
+                    con.disconnect();con=null;
+                    java.net.URL getUrl=new java.net.URL(base+"/backup");
+                    con=(java.net.HttpURLConnection)getUrl.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(15000);con.setReadTimeout(60000);con.setRequestProperty("Authorization","Bearer "+token);
+                    if(con.getResponseCode()!=200)throw new IOException("دریافت اطلاعات لپ‌تاپ ناموفق بود؛ HTTP "+con.getResponseCode());
+                    desktopBackup=new File(getCacheDir(),"QC-Desktop-Sync-"+System.currentTimeMillis()+".qcbak");
+                    try(InputStream in=con.getInputStream();FileOutputStream out=new FileOutputStream(desktopBackup)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
+                    added=mergeBackupArchive(desktopBackup);
+                    return "OK";
+                }catch(Exception e){failure=e.getMessage()==null?"خطای ارتباط":e.getMessage();return null;}
+                finally{if(con!=null)con.disconnect();if(phoneBackup!=null)phoneBackup.delete();if(desktopBackup!=null)desktopBackup.delete();}
+            }
+            protected void onPostExecute(String result){
+                if(progress.isShowing())progress.dismiss();
+                if(result!=null){refresh();createAutomaticBackup(true);new AlertDialog.Builder(MainActivity.this).setTitle("همگام‌سازی انجام شد").setMessage("اتصال برقرار شد و "+added+" رکورد جدید از لپ‌تاپ به گوشی اضافه شد. اطلاعات قبلی حذف نشدند.").setPositiveButton("باشه",null).show();}
+                else new AlertDialog.Builder(MainActivity.this).setTitle("همگام‌سازی ناموفق بود").setMessage(failure+"\n\nآدرس، کد اتصال، شبکه Wi-Fi و اجازه دسترسی در فایروال ویندوز را بررسی کن.").setPositiveButton("باشه",null).show();
+            }
+        }.execute();
+    }
+    int mergeBackupArchive(File archive)throws Exception{
+        File staging=new File(getCacheDir(),"desktop-sync-merge");if(staging.exists())deleteTree(staging);staging.mkdirs();
+        File extractedDb=new File(staging,"qrsaver.db"),images=new File(staging,"images");images.mkdirs();
+        String expectedHash=null;boolean foundDb=false;
+        try(ZipInputStream zip=new ZipInputStream(new BufferedInputStream(new FileInputStream(archive)))){
+            ZipEntry entry;byte[] b=new byte[16384];
+            while((entry=zip.getNextEntry())!=null){String name=entry.getName();
+                if(name.equals("manifest.txt")){ByteArrayOutputStream text=new ByteArrayOutputStream();int n;while((n=zip.read(b))>0)text.write(b,0,n);for(String line:new String(text.toByteArray(),StandardCharsets.UTF_8).split("\\n"))if(line.startsWith("database_sha256="))expectedHash=line.substring("database_sha256=".length()).trim();}
+                else if(name.equals("database/qrsaver.db")){try(FileOutputStream out=new FileOutputStream(extractedDb)){int n;while((n=zip.read(b))>0)out.write(b,0,n);}foundDb=true;}
+                else if(name.startsWith("images/")&&name.matches("images/qr_[0-9]+\\.png")){File target=new File(images,name.substring(7));try(FileOutputStream out=new FileOutputStream(target)){int n;while((n=zip.read(b))>0)out.write(b,0,n);}}
+                zip.closeEntry();
+            }
+        }
+        if(!foundDb||expectedHash==null||!sha256(extractedDb).equals(expectedHash))throw new IOException("فایل پشتیبان لپ‌تاپ معتبر نیست یا هش آن تطبیق ندارد");
+        if(!createAutomaticBackup(true))throw new IOException("تهیه نسخه امن پیش از همگام‌سازی ناموفق بود");
+        SQLiteDatabase incoming=SQLiteDatabase.openDatabase(extractedDb.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY);
+        SQLiteDatabase target=db.getWritableDatabase();int added=0;HashMap<Long,Long> idMap=new HashMap<>();
+        target.beginTransaction();
+        try{
+            Cursor folders=incoming.rawQuery("SELECT path FROM folders",null);while(folders.moveToNext())db.addFolderPath(folders.getString(0));folders.close();
+            Cursor records=incoming.rawQuery("SELECT id,name,value,folder,description,format,marked FROM qr",null);
+            while(records.moveToNext()){
+                long oldId=records.getLong(0);String name=records.getString(1),value=records.getString(2),folder=records.getString(3),description=records.isNull(4)?"":records.getString(4),format=records.isNull(5)?"QR_CODE":records.getString(5);int marked=records.isNull(6)?0:records.getInt(6);
+                Cursor exists=target.rawQuery("SELECT id FROM qr WHERE name=? AND value=? AND folder=? AND description=? AND format=? LIMIT 1",new String[]{name,value,folder,description,format});
+                long newId;if(exists.moveToFirst())newId=exists.getLong(0);else{ContentValues item=new ContentValues();item.put("name",name);item.put("value",value);item.put("folder",folder);item.put("description",description);item.put("format",format);item.put("marked",marked);newId=target.insert("qr",null,item);added++;}exists.close();idMap.put(oldId,newId);
+            }records.close();
+            Cursor templates=incoming.rawQuery("SELECT name,folder FROM bank_templates_v2",null);while(templates.moveToNext()){ContentValues item=new ContentValues();item.put("name",templates.getString(0));item.put("folder",templates.getString(1));target.insertWithOnConflict("bank_templates_v2",null,item,SQLiteDatabase.CONFLICT_IGNORE);}templates.close();
+            Cursor meta=incoming.rawQuery("SELECT key,value FROM bank_template_meta",null);while(meta.moveToNext()){ContentValues item=new ContentValues();item.put("key",meta.getString(0));item.put("value",meta.getString(1));target.insertWithOnConflict("bank_template_meta",null,item,SQLiteDatabase.CONFLICT_IGNORE);}meta.close();
+            Cursor history=incoming.rawQuery("SELECT qr_id,action,old_name,old_description,old_value,old_format,new_name,new_description,new_value,new_format,created_at FROM qr_history",null);
+            while(history.moveToNext()){long oldQr=history.getLong(0);Long mapped=idMap.get(oldQr);if(mapped==null)continue;long created=history.getLong(10);Cursor duplicate=target.rawQuery("SELECT 1 FROM qr_history WHERE qr_id=? AND action=? AND created_at=? LIMIT 1",new String[]{String.valueOf(mapped),history.getString(1),String.valueOf(created)});boolean found=duplicate.moveToFirst();duplicate.close();if(found)continue;ContentValues h=new ContentValues();h.put("qr_id",mapped);h.put("action",history.getString(1));h.put("old_name",history.isNull(2)?null:history.getString(2));h.put("old_description",history.isNull(3)?null:history.getString(3));h.put("old_value",history.isNull(4)?null:history.getString(4));h.put("old_format",history.isNull(5)?null:history.getString(5));h.put("new_name",history.isNull(6)?null:history.getString(6));h.put("new_description",history.isNull(7)?null:history.getString(7));h.put("new_value",history.isNull(8)?null:history.getString(8));h.put("new_format",history.isNull(9)?null:history.getString(9));h.put("created_at",created);target.insert("qr_history",null,h);}history.close();
+            target.setTransactionSuccessful();
+        }finally{target.endTransaction();incoming.close();}
+        File liveImages=new File(getFilesDir(),"qr-images");if(!liveImages.exists())liveImages.mkdirs();
+        for(Map.Entry<Long,Long> pair:idMap.entrySet()){File src=new File(images,"qr_"+pair.getKey()+".png"),dst=new File(liveImages,"qr_"+pair.getValue()+".png");if(src.exists()&&!dst.exists())copyFile(src,dst);}
+        deleteTree(staging);ensureAllQrImages();return added;
     }
     void restoreBackupFromUri(Uri uri){
         File staging=new File(getCacheDir(),"restore-qc-backup");if(staging.exists())deleteTree(staging);staging.mkdirs();
