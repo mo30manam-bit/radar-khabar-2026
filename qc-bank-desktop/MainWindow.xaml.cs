@@ -158,6 +158,32 @@ public partial class MainWindow : Window
         catch (Exception ex) { MessageBox.Show("بازیابی انجام نشد: " + ex.Message); }
     }
 
+    private void Restore_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = "QC BANK Backup (*.qcbak)|*.qcbak|ZIP (*.zip)|*.zip" };
+        if (dialog.ShowDialog() != true) return;
+        var answer = MessageBox.Show(
+            "بازیابی کامل، اطلاعات فعلی را با محتوای فایل پشتیبان جایگزین می‌کند. قبل از آن یک بکاپ ایمنی از اطلاعات فعلی ساخته می‌شود. ادامه می‌دهی؟",
+            "بازیابی کامل QC BANK", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes) return;
+        try
+        {
+            _db.RestoreBackup(dialog.FileName);
+            _features.EnsureHistory();
+            _folder = "";
+            Clear_Click(sender, e);
+            LoadFolders();
+            LoadRecords();
+            StatusText.Text = "بازیابی کامل انجام شد؛ نسخه قبلی در پوشه Backups نگهداری شده است.";
+            MessageBox.Show(StatusText.Text, "QC BANK", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("بازیابی انجام نشد و تلاش شد اطلاعات قبلی حفظ شوند.\n" + ex.Message,
+                "خطای بازیابی", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void EnsureAutomaticBackup()
     {
         try
