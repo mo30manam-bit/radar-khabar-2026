@@ -195,7 +195,7 @@ public partial class MainWindow : Window
         catch (SocketException ex)
         {
             var hint = ex.SocketErrorCode == SocketError.AccessDenied
-                ? "\n\nدسترسی شبکه توسط Windows Firewall یا تنظیمات امنیتی مسدود شده است. برای QC BANK در پروفایل Private اجازه ارتباط ورودی TCP روی پورت 48761 بده."
+                ? "\n\nدسترسی شبکه توسط Windows Firewall یا تنظیمات امنیتی مسدود شده است. برای QC BANK در پروفایل Private اجازه ارتباط ورودی بده."
                 : "";
             MessageBox.Show("شروع سرویس ناموفق بود: " + ex.Message + hint, "اتصال QC BANK");
         }
