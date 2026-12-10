@@ -1,0 +1,229 @@
+using Microsoft.Data.Sqlite;
+using System.IO.Compression;
+
+namespace QcBank.Desktop;
+
+public sealed class DatabaseService
+{
+    private readonly string _root;
+    private readonly string _dbPath;
+    public string ImagesPath { get; }
+
+    public DatabaseService()
+    {
+        _root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK");
+        Directory.CreateDirectory(_root);
+        ImagesPath = Path.Combine(_root, "qr-images");
+        Directory.CreateDirectory(ImagesPath);
+        _dbPath = Path.Combine(_root, "qrsaver.db");
+        Initialize();
+    }
+
+    private SqliteConnection Open()
+    {
+        var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = _dbPath, ForeignKeys = true }.ToString());
+        c.Open();
+        return c;
+    }
+
+    private void Initialize()
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = """
+        CREATE TABLE IF NOT EXISTS qr(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          value TEXT NOT NULL,
+          folder TEXT NOT NULL DEFAULT '',
+          description TEXT NOT NULL DEFAULT '',
+          marked INTEGER NOT NULL DEFAULT 0,
+          format TEXT NOT NULL DEFAULT 'QR_CODE'
+        );
+        CREATE TABLE IF NOT EXISTS folders(path TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS qr_history(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, qr_id INTEGER NOT NULL, action TEXT NOT NULL,
+          old_name TEXT, old_description TEXT, old_value TEXT, old_format TEXT,
+          new_name TEXT, new_description TEXT, new_value TEXT, new_format TEXT, created_at INTEGER NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS bank_templates(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE);
+        CREATE TABLE IF NOT EXISTS bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder));
+        CREATE TABLE IF NOT EXISTS bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+        """;
+        cmd.ExecuteNonQuery();
+    }
+
+    public List<FolderEntry> GetFolders()
+    {
+        var result = new List<FolderEntry> { new() { Path = "" } };
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT path FROM folders ORDER BY path";
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) result.Add(new FolderEntry { Path = r.GetString(0) });
+        return result;
+    }
+
+    public List<QrRecord> GetRecords(string folder, string search = "")
+    {
+        var rows = new List<QrRecord>();
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = """
+        SELECT id,name,value,folder,description,format,marked FROM qr
+        WHERE (@all=1 OR folder=@folder OR folder LIKE @prefix)
+          AND (@q='' OR name LIKE @like OR value LIKE @like OR description LIKE @like OR folder LIKE @like)
+        ORDER BY id DESC
+        """;
+        cmd.Parameters.AddWithValue("@all", string.IsNullOrEmpty(folder) ? 1 : 0);
+        cmd.Parameters.AddWithValue("@folder", folder);
+        cmd.Parameters.AddWithValue("@prefix", folder + "/%");
+        cmd.Parameters.AddWithValue("@q", search);
+        cmd.Parameters.AddWithValue("@like", "%" + search + "%");
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            rows.Add(new QrRecord {
+                Id = r.GetInt64(0), Name = r.GetString(1), Value = r.GetString(2),
+                Folder = r.GetString(3), Description = r.GetString(4),
+                Format = r.GetString(5), Marked = r.GetInt32(6) != 0
+            });
+        }
+        return rows;
+    }
+
+    public void Save(QrRecord item)
+    {
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        if (!string.IsNullOrWhiteSpace(item.Folder)) AddFolderPath(c, item.Folder);
+        using var cmd = c.CreateCommand();
+        cmd.Transaction = tx;
+        if (item.Id <= 0)
+        {
+            cmd.CommandText = "INSERT INTO qr(name,value,folder,description,format,marked) VALUES($n,$v,$f,$d,$fmt,$m)";
+        }
+        else
+        {
+            cmd.CommandText = "UPDATE qr SET name=$n,value=$v,folder=$f,description=$d,format=$fmt,marked=$m WHERE id=$id";
+            cmd.Parameters.AddWithValue("$id", item.Id);
+        }
+        cmd.Parameters.AddWithValue("$n", item.Name);
+        cmd.Parameters.AddWithValue("$v", item.Value);
+        cmd.Parameters.AddWithValue("$f", item.Folder);
+        cmd.Parameters.AddWithValue("$d", item.Description);
+        cmd.Parameters.AddWithValue("$fmt", item.Format);
+        cmd.Parameters.AddWithValue("$m", item.Marked ? 1 : 0);
+        cmd.ExecuteNonQuery();
+        tx.Commit();
+    }
+
+    public void Delete(long id)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "DELETE FROM qr WHERE id=$id";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void AddFolder(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+        using var c = Open();
+        AddFolderPath(c, path.Trim().Trim('/'));
+    }
+
+    private static void AddFolderPath(SqliteConnection c, string path)
+    {
+        var current = "";
+        foreach (var part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            current = current.Length == 0 ? part : current + "/" + part;
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "INSERT OR IGNORE INTO folders(path) VALUES($p)";
+            cmd.Parameters.AddWithValue("$p", current);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    public string ExportBackup()
+    {
+        var archive = Path.Combine(Path.GetTempPath(), $"QC-BANK-{DateTime.UtcNow:yyyyMMdd-HHmmss}.qcbak");
+        using (var c = Open())
+        {
+            using var checkpoint = c.CreateCommand();
+            checkpoint.CommandText = "PRAGMA wal_checkpoint(FULL)";
+            checkpoint.ExecuteNonQuery();
+        }
+        using var zip = ZipFile.Open(archive, ZipArchiveMode.Create);
+        zip.CreateEntryFromFile(_dbPath, "database/qrsaver.db");
+        if (Directory.Exists(ImagesPath))
+        {
+            foreach (var file in Directory.EnumerateFiles(ImagesPath, "qr_*.png"))
+                zip.CreateEntryFromFile(file, "images/" + Path.GetFileName(file));
+        }
+        var manifest = zip.CreateEntry("manifest.txt");
+        using var writer = new StreamWriter(manifest.Open());
+        writer.Write($"format=QC-MAN-BACKUP-V1\ncreated={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}\n");
+        return archive;
+    }
+
+    public int MergeBackup(string archivePath)
+    {
+        var temp = Path.Combine(Path.GetTempPath(), "qc-bank-import-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temp);
+        try
+        {
+            ZipFile.ExtractToDirectory(archivePath, temp);
+            var incomingDb = Path.Combine(temp, "database", "qrsaver.db");
+            if (!File.Exists(incomingDb)) throw new InvalidDataException("فایل پشتیبان QC BANK معتبر نیست.");
+            var incoming = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = incomingDb, Mode = SqliteOpenMode.ReadOnly }.ToString());
+            incoming.Open();
+            using var target = Open();
+            using var tx = target.BeginTransaction();
+            var added = 0;
+            using (var folders = incoming.CreateCommand())
+            {
+                folders.CommandText = "SELECT path FROM folders";
+                using var rd = folders.ExecuteReader();
+                while (rd.Read()) AddFolderPath(target, rd.GetString(0));
+            }
+            using (var records = incoming.CreateCommand())
+            {
+                records.CommandText = "SELECT name,value,folder,description,format,marked FROM qr";
+                using var rd = records.ExecuteReader();
+                while (rd.Read())
+                {
+                    var name = rd.GetString(0); var value = rd.GetString(1); var folder = rd.GetString(2);
+                    var desc = rd.IsDBNull(3) ? "" : rd.GetString(3);
+                    var format = rd.FieldCount > 4 && !rd.IsDBNull(4) ? rd.GetString(4) : "QR_CODE";
+                    var marked = rd.FieldCount > 5 && !rd.IsDBNull(5) ? rd.GetInt32(5) : 0;
+                    using var exists = target.CreateCommand();
+                    exists.CommandText = "SELECT 1 FROM qr WHERE name=$n AND value=$v AND folder=$f AND description=$d AND format=$fmt LIMIT 1";
+                    exists.Parameters.AddWithValue("$n", name); exists.Parameters.AddWithValue("$v", value);
+                    exists.Parameters.AddWithValue("$f", folder); exists.Parameters.AddWithValue("$d", desc);
+                    exists.Parameters.AddWithValue("$fmt", format);
+                    if (exists.ExecuteScalar() is not null) continue;
+                    using var insert = target.CreateCommand();
+                    insert.CommandText = "INSERT INTO qr(name,value,folder,description,format,marked) VALUES($n,$v,$f,$d,$fmt,$m)";
+                    insert.Parameters.AddWithValue("$n", name); insert.Parameters.AddWithValue("$v", value);
+                    insert.Parameters.AddWithValue("$f", folder); insert.Parameters.AddWithValue("$d", desc);
+                    insert.Parameters.AddWithValue("$fmt", format); insert.Parameters.AddWithValue("$m", marked);
+                    insert.ExecuteNonQuery(); added++;
+                }
+            }
+            tx.Commit();
+            incoming.Dispose();
+            var incomingImages = Path.Combine(temp, "images");
+            if (Directory.Exists(incomingImages))
+                foreach (var file in Directory.EnumerateFiles(incomingImages, "qr_*.png"))
+                {
+                    var dest = Path.Combine(ImagesPath, Path.GetFileName(file));
+                    if (!File.Exists(dest)) File.Copy(file, dest);
+                }
+            return added;
+        }
+        finally { try { Directory.Delete(temp, true); } catch { } }
+    }
+}
