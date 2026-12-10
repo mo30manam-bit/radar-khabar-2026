@@ -1,5 +1,5 @@
 #define MyAppName "QC BANK"
-#define MyAppVersion "1.0.2"
+#define MyAppVersion "1.0.3"
 #define MyAppPublisher "QC BANK"
 [Setup]
 AppId={{4F35F5D8-1E4E-4F29-9C4B-9D8F3A25B712}
@@ -13,6 +13,9 @@ OutputBaseFilename=QC-BANK-Desktop-Setup
 ArchitecturesInstallIn64BitMode=x64
 PrivilegesRequired=lowest
 Uninstallable=yes
+CloseApplications=yes
+RestartApplications=no
+SetupLogging=yes
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
