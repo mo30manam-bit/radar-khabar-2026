@@ -150,8 +150,8 @@ public sealed class SyncServer : IDisposable
         var result = new StringBuilder(value.Length);
         foreach (var ch in value)
         {
-            if (ch is >= '\\u06F0' and <= '\\u06F9') result.Append((char)('0' + ch - '\\u06F0'));
-            else if (ch is >= '\\u0660' and <= '\\u0669') result.Append((char)('0' + ch - '\\u0660'));
+            if (ch >= 0x06F0 && ch <= 0x06F9) result.Append((char)('0' + ch - 0x06F0));
+            else if (ch >= 0x0660 && ch <= 0x0669) result.Append((char)('0' + ch - 0x0660));
             else result.Append(ch);
         }
         return result.ToString();
