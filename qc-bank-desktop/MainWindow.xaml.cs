@@ -165,16 +165,32 @@ public partial class MainWindow : Window
             _sync.Status += message => Dispatcher.Invoke(() => StatusText.Text = message);
             _sync.Start();
             var candidates = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
+                .Where(n => n.OperationalStatus == OperationalStatus.Up &&
+                            n.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
+                            n.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
                 .SelectMany(n => n.GetIPProperties().UnicastAddresses
-                    .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a.Address) && !a.Address.ToString().StartsWith("169.254."))
-                    .Select(a => (Name: n.Name, Ip: a.Address.ToString())))
+                    .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork &&
+                                !IPAddress.IsLoopback(a.Address) &&
+                                !a.Address.ToString().StartsWith("169.254."))
+                    .Select(a => (Type: n.NetworkInterfaceType, Ip: a.Address.ToString())))
                 .Distinct()
-                .OrderBy(x => x.Ip.StartsWith("192.168.137.") || x.Ip.StartsWith("192.168.43.") || x.Ip.StartsWith("172.20.10.") ? 0 : 1)
+                .OrderBy(x => x.Ip.StartsWith("192.168.137.") ||
+                              x.Ip.StartsWith("192.168.43.") ||
+                              x.Ip.StartsWith("172.20.10.") ? 0 :
+                              x.Type == NetworkInterfaceType.Wireless80211 ? 1 : 2)
                 .ToArray();
-            var addresses = string.Join("\n", candidates.Select(x => $"{x.Name}: http://{x.Ip}:{_sync.Port}/"));
-            MessageBox.Show($"روش هات‌اسپات گوشی: ابتدا هات‌اسپات گوشی را روشن کن و لپ‌تاپ را به آن وصل کن؛ سپس همین سرویس را اجرا کن.\n\nیکی از آدرس‌های IPv4 مربوط به اتصال فعال لپ‌تاپ را در اپ گوشی وارد کن (آدرس‌های هات‌اسپات معمولاً در ابتدای فهرست‌اند):\n{addresses}\n\nکد اتصال:\n{_sync.Token}\n\nاگر اتصال برقرار نشد، در Windows Firewall اجازه دسترسی QC BANK به شبکه Private را بده. بعضی هات‌اسپات‌ها ارتباط بین دستگاه‌ها را محدود می‌کنند.\n\nکد اتصال را فقط به دستگاه خودت بده.", "اتصال QC BANK");
-            StatusText.Text = $"سرویس Wi-Fi فعال است؛ پورت {_sync.Port}.";
+            var selectedIp = candidates.FirstOrDefault().Ip;
+            if (string.IsNullOrWhiteSpace(selectedIp))
+                throw new InvalidOperationException("هیچ آدرس IPv4 فعالی پیدا نشد. اتصال Wi-Fi یا هات‌اسپات لپ‌تاپ را بررسی کن.");
+
+            MessageBox.Show(
+                $"ابتدا گوشی و رایانه را به یک شبکه Wi-Fi یا هات‌اسپات وصل کن.\n\n" +
+                $"IP رایانه (فقط همین عدد را در گوشی وارد کن):\n{selectedIp}\n\n" +
+                $"کد اتصال چهاررقمی:\n{_sync.Token}\n\n" +
+                "کد تا ۱۰ دقیقه معتبر است و با توقف سرویس باطل می‌شود. در صورت پایان اعتبار، سینک را متوقف و دوباره شروع کن تا کد جدید ساخته شود.\n\n" +
+                "اگر اتصال برقرار نشد، برای QC BANK در Windows Firewall فقط روی شبکه Private اجازه دسترسی بده. برخی هات‌اسپات‌ها ارتباط بین دستگاه‌ها را محدود می‌کنند.",
+                "اتصال QC BANK");
+            StatusText.Text = $"سرویس همگام‌سازی فعال است؛ IP: {selectedIp}";
         }
         catch (SocketException ex)
         {
@@ -188,7 +204,7 @@ public partial class MainWindow : Window
 
     private void StopSync_Click(object sender, RoutedEventArgs e)
     {
-        _sync?.Dispose(); _sync = null; StatusText.Text = "سرویس همگام‌سازی متوقف شد.";
+        _sync?.Dispose(); _sync = null; StatusText.Text = "سرویس همگام‌سازی متوقف شد؛ کد اتصال باطل شد.";
     }
 
     protected override void OnClosed(EventArgs e) { _sync?.Dispose(); base.OnClosed(e); }
