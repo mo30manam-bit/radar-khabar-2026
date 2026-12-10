@@ -50,7 +50,7 @@ import com.google.zxing.integration.android.IntentResult;
 // QC Man 2.22 - selectable folder exports to PDF and XLSX.
 // QC Man 2.13 - compact archive action rows.
 public class MainActivity extends FragmentActivity {
-    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; boolean pendingFolderScan=false; String pendingFolderScanTarget=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; String pendingFolderExportFile=""; String bankTemplateQuery="";
+    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; boolean pendingFolderScan=false; String pendingFolderScanTarget=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; boolean updateVerificationRunning=false; String pendingFolderExportFile=""; String bankTemplateQuery="";
     int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2, hero1=0xff123b50, hero2=0xff15304b, hero3=0xff20294a, outline=0xff35516d, heroMuted=0xffc4d9e8, accentSoft=0xff8fe9e0; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
     static final int CAMERA_REQ=77;
 
@@ -566,7 +566,7 @@ public class MainActivity extends FragmentActivity {
     @Override protected void onStop(){super.onStop();scheduleAutoBackup();}
     void confirmChange(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(tr(title)).setMessage(tr(message)+"\n\n"+tr("این تغییر فقط پس از تأیید نهایی تو انجام می‌شود.")).setNegativeButton(tr("انصراف"),(d,w)->{if(pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;}replaceId=-1;}).setPositiveButton(tr("تأیید نهایی"),(d,w)->action.run()).show();}
     @Override protected void onResume(){super.onResume();if(!appUnlocked&&isSecurityEnabled()&&lockDialog==null)showAppLock();if(bubbleToggleButton!=null)bubbleToggleButton.setText(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");resumePendingUpdate();}
-    void resumePendingUpdate(){try{android.content.SharedPreferences prefs=getSharedPreferences("qrsaver",MODE_PRIVATE);long id=prefs.getLong("update_download_id",-1);if(id<0||prefs.getBoolean("update_install_prompted",false))return;DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);Cursor c=dm.query(new DownloadManager.Query().setFilterById(id));if(c==null)return;int status=-1;int reason=0;if(c.moveToFirst()){status=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));reason=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));}c.close();if(status==DownloadManager.STATUS_SUCCESSFUL){updateDownloadId=id;installDownloadedUpdate();}else if(status==DownloadManager.STATUS_FAILED){prefs.edit().remove("update_download_id").remove("update_download_version").putBoolean("update_install_prompted",false).apply();toast("دانلود به‌روزرسانی ناموفق بود؛ دوباره تلاش کن. کد: "+reason);}}catch(Exception e){android.util.Log.e("QCBANK","Resume update check failed",e);}}
+    void resumePendingUpdate(){try{android.content.SharedPreferences prefs=getSharedPreferences("qrsaver",MODE_PRIVATE);long id=prefs.getLong("update_download_id",-1);if(id<0||prefs.getBoolean("update_install_prompted",false))return;DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);Cursor c=dm.query(new DownloadManager.Query().setFilterById(id));if(c==null)return;int status=-1;int reason=0;if(c.moveToFirst()){status=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));reason=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));}c.close();if(status==DownloadManager.STATUS_SUCCESSFUL){updateDownloadId=id;installDownloadedUpdate();}else if(status==DownloadManager.STATUS_FAILED){prefs.edit().remove("update_download_id").remove("update_download_version").remove("update_checksum_url").putBoolean("update_install_prompted",false).apply();toast("دانلود به‌روزرسانی ناموفق بود؛ دوباره تلاش کن. کد: "+reason);}}catch(Exception e){android.util.Log.e("QCBANK","Resume update check failed",e);}}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("quick_scan",false)){intent.removeExtra("quick_scan");new Handler().postDelayed(this::startScan,350);}}
     void startFolderScan(){
         if(currentFolder==null||currentFolder.trim().isEmpty()){toast("ابتدا یک پوشه را باز کن");return;}
@@ -1175,7 +1175,7 @@ public class MainActivity extends FragmentActivity {
                 java.net.HttpURLConnection con=null;
                 try{
                     java.net.URL url=new java.net.URL("https://api.github.com/repos/mo30manam-bit/radar-khabar-2026/releases?per_page=100");
-                    con=(java.net.HttpURLConnection)url.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(15000);con.setReadTimeout(20000);con.setRequestProperty("Accept","application/vnd.github+json");con.setRequestProperty("User-Agent","QC-Man-Android");
+                    con=(java.net.HttpURLConnection)url.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(15000);con.setReadTimeout(20000);con.setRequestProperty("Accept","application/vnd.github+json");con.setRequestProperty("User-Agent","QC-BANK-Android-Updater");
                     int code=con.getResponseCode();if(code!=200)throw new Exception("HTTP "+code);
                     ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=con.getInputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);}
                     return new org.json.JSONObject().put("releases",new org.json.JSONArray(new String(out.toByteArray(),StandardCharsets.UTF_8)));
@@ -1183,23 +1183,35 @@ public class MainActivity extends FragmentActivity {
             }
             protected void onPostExecute(org.json.JSONObject release){
                 if(progress.isShowing())progress.dismiss();
-                if(release==null){new AlertDialog.Builder(MainActivity.this).setTitle("بررسی به‌روزرسانی ناموفق بود").setMessage("اتصال به سرور نسخه‌ها برقرار نشد. اینترنت را بررسی کن و دوباره تلاش کن.\n"+error).setPositiveButton("تلاش دوباره",(d,w)->checkForUpdates()).setNegativeButton("بستن",null).show();return;}
+                if(release==null){new AlertDialog.Builder(MainActivity.this).setTitle("بررسی به‌روزرسانی ناموفق بود").setMessage("اتصال به سرور نسخه‌ها برقرار نشد. اینترنت را بررسی کن و دوباره تلاش کن.\\n"+error).setPositiveButton("تلاش دوباره",(d,w)->checkForUpdates()).setNegativeButton("بستن",null).show();return;}
                 try{
+                    final String prefix="qc-bank-android-v";
                     org.json.JSONArray releases=release.getJSONArray("releases");org.json.JSONObject selected=null;String latest="";
-                    for(int r=0;r<releases.length();r++){org.json.JSONObject candidate=releases.getJSONObject(r);String candidateTag=candidate.optString("tag_name","");if(!candidateTag.startsWith("qc-man-v"))continue;String candidateVersion=candidateTag.substring(8);if(selected==null||compareVersions(candidateVersion,latest)>0){selected=candidate;latest=candidateVersion;}}
-                    if(selected==null)throw new Exception("هیچ نسخه‌ای از QC BANK در انتشارها پیدا نشد");
-                    String apkUrl="";org.json.JSONArray assets=selected.getJSONArray("assets");
-                    for(int i=0;i<assets.length();i++){org.json.JSONObject a=assets.getJSONObject(i);if("QC-Man.apk".equals(a.optString("name"))){apkUrl=a.optString("browser_download_url");break;}}
-                    if(apkUrl.isEmpty()||!apkUrl.startsWith("https://github.com/"))throw new Exception("فایل نصب در انتشار پیدا نشد");
-                    if(compareVersions(latest,BuildConfig.VERSION_NAME)<=0){new AlertDialog.Builder(MainActivity.this).setTitle("برنامه به‌روز است").setMessage("نسخه نصب‌شده: "+BuildConfig.VERSION_NAME+"\nآخرین نسخه: "+latest).setPositiveButton("باشه",null).show();return;}
-                    final String download=apkUrl,version=latest;
-                    new AlertDialog.Builder(MainActivity.this).setTitle("نسخه جدید QC BANK").setMessage("نسخه فعلی: "+BuildConfig.VERSION_NAME+"\nنسخه جدید: "+version+"\n\nاطلاعات و آرشیو QRها هنگام به‌روزرسانی حفظ می‌شوند.").setNegativeButton("بعداً",null).setPositiveButton("دانلود و نصب",(d,w)->downloadUpdate(download,version)).show();
+                    for(int r=0;r<releases.length();r++){
+                        org.json.JSONObject candidate=releases.getJSONObject(r);
+                        if(candidate.optBoolean("draft",false)||candidate.optBoolean("prerelease",false))continue;
+                        String candidateTag=candidate.optString("tag_name","");
+                        if(!candidateTag.startsWith(prefix))continue;
+                        String candidateVersion=candidateTag.substring(prefix.length());
+                        if(selected==null||compareVersions(candidateVersion,latest)>0){selected=candidate;latest=candidateVersion;}
+                    }
+                    if(selected==null)throw new Exception("هنوز انتشار رسمی QC BANK Android پیدا نشد.");
+                    String apkUrl="",checksumUrl="";org.json.JSONArray assets=selected.getJSONArray("assets");
+                    for(int i=0;i<assets.length();i++){
+                        org.json.JSONObject a=assets.getJSONObject(i);String name=a.optString("name");
+                        if("QC-BANK.apk".equals(name))apkUrl=a.optString("browser_download_url");
+                        if("QC-BANK.apk.sha256".equals(name))checksumUrl=a.optString("browser_download_url");
+                    }
+                    if(!apkUrl.startsWith("https://github.com/")||!checksumUrl.startsWith("https://github.com/"))throw new Exception("فایل نصب یا فایل SHA256 در انتشار پیدا نشد.");
+                    if(compareVersions(latest,BuildConfig.VERSION_NAME)<=0){new AlertDialog.Builder(MainActivity.this).setTitle("برنامه به‌روز است").setMessage("نسخه نصب‌شده: "+BuildConfig.VERSION_NAME+"\\nآخرین نسخه: "+latest).setPositiveButton("باشه",null).show();return;}
+                    final String download=apkUrl,version=latest,checksum=checksumUrl;
+                    new AlertDialog.Builder(MainActivity.this).setTitle("نسخه جدید QC BANK").setMessage("نسخه فعلی: "+BuildConfig.VERSION_NAME+"\\nنسخه جدید: "+version+"\\n\\nفایل دانلودشده پیش از نصب از نظر SHA256 بررسی می‌شود. اطلاعات و آرشیو کدها حفظ می‌شوند.").setNegativeButton("بعداً",null).setPositiveButton("دانلود و نصب",(d,w)->downloadUpdate(download,version,checksum)).show();
                 }catch(Exception e){new AlertDialog.Builder(MainActivity.this).setTitle("اطلاعات انتشار نامعتبر است").setMessage(e.getMessage()).setPositiveButton("باشه",null).show();}
             }
         }.execute();
     }
     int compareVersions(String a,String b){try{String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int p=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9].*$","")):0,q=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9].*$","")):0;if(p!=q)return p>q?1:-1;}return 0;}catch(Exception e){return a.compareTo(b);}}
-    void downloadUpdate(String url,String version){
+    void downloadUpdate(String url,String version,String checksumUrl){
         if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
             new AlertDialog.Builder(this).setTitle("اجازه نصب به‌روزرسانی").setMessage("برای نصب نسخه جدید، اجازه نصب برنامه از این منبع را فعال کن. بعد از برگشت، دوباره روی «به‌روزرسانی» بزن.").setNegativeButton("انصراف",null).setPositiveButton("رفتن به تنظیمات",(d,w)->{try{startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}catch(Exception e){toast("تنظیمات نصب در دسترس نیست");}}).show();return;
         }
@@ -1209,15 +1221,16 @@ public class MainActivity extends FragmentActivity {
             updateReceiver=new BroadcastReceiver(){@Override public void onReceive(Context context,Intent intent){if(DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())&&intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1)==getSharedPreferences("qrsaver",MODE_PRIVATE).getLong("update_download_id",-1)){updateDownloadId=intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1);installDownloadedUpdate();}}};
             IntentFilter filter=new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);if(Build.VERSION.SDK_INT>=33)registerReceiver(updateReceiver,filter,Context.RECEIVER_EXPORTED);else registerReceiver(updateReceiver,filter);
             DownloadManager.Request request=new DownloadManager.Request(Uri.parse(url));
-            request.setTitle("به‌روزرسانی QC BANK "+version);request.setDescription("فایل نصب در پوشه Downloads ذخیره می‌شود");request.setMimeType("application/vnd.android.package-archive");
+            request.setTitle("به‌روزرسانی QC BANK "+version);request.setDescription("دریافت و بررسی فایل نصب");request.setMimeType("application/vnd.android.package-archive");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"QC-Man-v"+version+".apk");
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"QC-BANK-v"+version+".apk");
             updateDownloadId=dm.enqueue(request);
-            getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putLong("update_download_id",updateDownloadId).putBoolean("update_install_prompted",false).putString("update_download_version",version).apply();
-            toast("دانلود آغاز شد؛ پس از اتمام، نصب‌کننده باز می‌شود");
+            getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putLong("update_download_id",updateDownloadId).putBoolean("update_install_prompted",false).putString("update_download_version",version).putString("update_checksum_url",checksumUrl).apply();
+            toast("دانلود آغاز شد؛ پس از اتمام، صحت فایل بررسی می‌شود");
         }catch(Exception e){toast("شروع دانلود ناموفق بود: "+e.getMessage());}
     }
     void installDownloadedUpdate(){
+        if(updateVerificationRunning)return;
         try{
             android.content.SharedPreferences updatePrefs=getSharedPreferences("qrsaver",MODE_PRIVATE);
             updateDownloadId=updatePrefs.getLong("update_download_id",updateDownloadId);
@@ -1228,13 +1241,51 @@ public class MainActivity extends FragmentActivity {
             DownloadManager.Query q=new DownloadManager.Query().setFilterById(updateDownloadId);Cursor c=dm.query(q);boolean ok=false;String statusMessage="";
             if(c!=null&&c.moveToFirst()){int status=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));ok=status==DownloadManager.STATUS_SUCCESSFUL;if(!ok)statusMessage=c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));}if(c!=null)c.close();
             if(!ok)throw new Exception("دانلود کامل نشد. کد وضعیت: "+statusMessage);
-            Uri uri=dm.getUriForDownloadedFile(updateDownloadId);if(uri==null)throw new Exception("فایل دانلودشده پیدا نشد؛ پوشه Downloads را بررسی کن");
-            Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);install.setDataAndType(uri,"application/vnd.android.package-archive");
-            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);install.putExtra(Intent.EXTRA_RETURN_RESULT,true);
-            updatePrefs.edit().putBoolean("update_install_prompted",true).apply();
-            startActivityForResult(install,99);
-            toast("فایل در Downloads ذخیره شد؛ نصب‌کننده باز شد");
-        }catch(Exception e){new AlertDialog.Builder(this).setTitle("نصب خودکار باز نشد").setMessage(e.getMessage()+"\nفایل APK در پوشه Downloads ذخیره شده است و می‌توانی آن را دستی نصب کنی.").setPositiveButton("باشه",null).show();}
+            final Uri uri=dm.getUriForDownloadedFile(updateDownloadId);if(uri==null)throw new Exception("فایل دانلودشده پیدا نشد؛ پوشه Downloads را بررسی کن");
+            final String checksumUrl=updatePrefs.getString("update_checksum_url","");
+            if(!checksumUrl.startsWith("https://github.com/"))throw new Exception("آدرس فایل بررسی SHA256 معتبر نیست.");
+            updateVerificationRunning=true;
+            new AsyncTask<Void,Void,String>(){
+                protected String doInBackground(Void...v){
+                    java.net.HttpURLConnection con=null;
+                    try{
+                        con=(java.net.HttpURLConnection)new java.net.URL(checksumUrl).openConnection();
+                        con.setConnectTimeout(15000);con.setReadTimeout(20000);con.setRequestProperty("User-Agent","QC-BANK-Android-Updater");
+                        if(con.getResponseCode()!=200)throw new Exception("دریافت SHA256 ناموفق بود.");
+                        ByteArrayOutputStream textOut=new ByteArrayOutputStream();
+                        try(InputStream in=con.getInputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))>0)textOut.write(b,0,n);}
+                        String checksumText=new String(textOut.toByteArray(),StandardCharsets.UTF_8).trim();
+                        String expected=checksumText.split("\\s+")[0].toLowerCase(Locale.US);
+                        if(expected.length()!=64||!expected.matches("[0-9a-f]{64}"))throw new Exception("مقدار SHA256 انتشار معتبر نیست.");
+                        MessageDigest digest=MessageDigest.getInstance("SHA-256");
+                        try(InputStream in=getContentResolver().openInputStream(uri)){
+                            if(in==null)throw new Exception("فایل APK برای بررسی باز نشد.");
+                            byte[] b=new byte[16384];int n;while((n=in.read(b))>0)digest.update(b,0,n);
+                        }
+                        StringBuilder actual=new StringBuilder();for(byte x:digest.digest())actual.append(String.format(Locale.US,"%02x",x&255));
+                        if(!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),actual.toString().getBytes(StandardCharsets.US_ASCII)))throw new Exception("هش فایل نصب مطابقت ندارد؛ فایل دانلودشده قابل اعتماد نیست.");
+                        return "";
+                    }catch(Exception e){return e.getMessage()==null?"بررسی فایل ناموفق بود.":e.getMessage();}
+                    finally{if(con!=null)con.disconnect();}
+                }
+                protected void onPostExecute(String error){
+                    updateVerificationRunning=false;
+                    if(!error.isEmpty()){
+                        try{dm.remove(updateDownloadId);}catch(Exception ignored){}
+                        updatePrefs.edit().remove("update_download_id").remove("update_download_version").remove("update_checksum_url").putBoolean("update_install_prompted",false).apply();
+                        new AlertDialog.Builder(MainActivity.this).setTitle("بررسی امنیتی به‌روزرسانی ناموفق بود").setMessage(error+"\\nفایل نصب حذف شد و اجرا نمی‌شود.").setPositiveButton("باشه",null).show();
+                        return;
+                    }
+                    try{
+                        Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);install.setDataAndType(uri,"application/vnd.android.package-archive");
+                        install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);install.putExtra(Intent.EXTRA_RETURN_RESULT,true);
+                        updatePrefs.edit().putBoolean("update_install_prompted",true).apply();
+                        startActivityForResult(install,99);
+                        toast("صحت فایل تأیید شد؛ نصب‌کننده اندروید باز شد");
+                    }catch(Exception e){updatePrefs.edit().putBoolean("update_install_prompted",false).apply();new AlertDialog.Builder(MainActivity.this).setTitle("نصب به‌روزرسانی باز نشد").setMessage(e.getMessage()).setPositiveButton("باشه",null).show();}
+                }
+            }.execute();
+        }catch(Exception e){new AlertDialog.Builder(this).setTitle("نصب خودکار باز نشد").setMessage(e.getMessage()+"\\nفایل دانلودشده در پوشه Downloads باقی می‌ماند.").setPositiveButton("باشه",null).show();}
     }
     @Override protected void onDestroy(){if(updateReceiver!=null){try{unregisterReceiver(updateReceiver);}catch(Exception ignored){}}super.onDestroy();}
     void showCodeImage(long id,String value,String format){
