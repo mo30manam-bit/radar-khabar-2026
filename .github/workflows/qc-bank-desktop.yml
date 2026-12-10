@@ -20,14 +20,19 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Publish Windows x64
         run: dotnet publish qc-bank-desktop/QcBank.Desktop.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true
-      - name: Package
+      - name: Package portable build
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item qc-bank-desktop/bin/Release/net8.0-windows/win-x64/publish/QC-BANK.exe dist/
           Compress-Archive -Path dist/QC-BANK.exe -DestinationPath QC-BANK-Desktop-Windows-x64.zip -Force
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" qc-bank-desktop\installer.iss
       - uses: actions/upload-artifact@v4
         with:
           name: qc-bank-desktop-windows-x64
-          path: QC-BANK-Desktop-Windows-x64.zip
+          path: |\n            QC-BANK-Desktop-Windows-x64.zip\n            dist/QC-BANK-Desktop-Setup.exe
           retention-days: 30
