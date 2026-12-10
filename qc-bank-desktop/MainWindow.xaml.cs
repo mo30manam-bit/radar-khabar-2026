@@ -6,6 +6,8 @@ using System.Windows;
 using System.Windows.Controls;
 using Forms = System.Windows.Forms;
 using Drawing = System.Drawing;
+using Application = System.Windows.Application;
+using MessageBox = System.Windows.MessageBox;
 
 namespace QcBank.Desktop;
 
