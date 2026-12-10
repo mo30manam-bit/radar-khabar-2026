@@ -44,7 +44,7 @@ Work stays on `feature/qc-bank-desktop-sync`; do not merge or publish a release 
 ### 6. Security, settings, and desktop utilities
 - [ ] Password lock and Windows Hello where available
 - [ ] Light/dark appearance and language settings
-- [ ] System-tray/background behavior and restore window action
+- [ ] Native Windows System Tray behavior, restore-window and exit actions are implemented; build/runtime validation pending
 - [x] Safe in-app update flow with SHA256 verification, backup-before-install, and startup update check (release publishing still pending)
 
 ## Release/update blocker found (2026-12-10)
