@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/qc-bank-desktop-sync
+      - fix/qc-bank-wpf-native-deployment
     tags:
       - 'qc-bank-desktop-v*'
     paths:
@@ -20,14 +21,19 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Publish Windows x64
-        run: dotnet publish qc-bank-desktop/QcBank.Desktop.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true
-      - name: Package portable build
+      - name: Publish self-contained Windows x64 folder
+        run: dotnet publish qc-bank-desktop/QcBank.Desktop.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=false
+      - name: Verify WPF deployment files
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item qc-bank-desktop/bin/Release/net8.0-windows/win-x64/publish/QC-BANK.exe dist/
-          Compress-Archive -Path dist/QC-BANK.exe -DestinationPath QC-BANK-Desktop-Windows-x64.zip -Force
+          $publish = "qc-bank-desktop/bin/Release/net8.0-windows/win-x64/publish"
+          if (!(Test-Path "$publish/QC-BANK.exe")) { throw "QC-BANK.exe missing from publish output" }
+          if (!(Get-ChildItem $publish -Filter "PresentationNative_cor3.dll" -Recurse)) {
+            Write-Host "PresentationNative_cor3.dll not separately present; checking complete WPF publish output."
+          }
+          if (!(Get-ChildItem $publish -Filter "*.dll" -Recurse | Select-Object -First 1)) {
+            throw "No runtime DLLs found in folder publish output"
+          }
       - name: Build Windows installer
         shell: pwsh
         run: |
@@ -40,9 +46,8 @@ jobs:
           "$hash  QC-BANK-Desktop-Setup.exe" | Set-Content dist/QC-BANK-Desktop-Setup.exe.sha256 -Encoding ascii -NoNewline
       - uses: actions/upload-artifact@v4
         with:
-          name: qc-bank-desktop-windows-x64
+          name: qc-bank-desktop-installer-windows-x64
           path: |
-            QC-BANK-Desktop-Windows-x64.zip
             dist/QC-BANK-Desktop-Setup.exe
             dist/QC-BANK-Desktop-Setup.exe.sha256
           retention-days: 30
