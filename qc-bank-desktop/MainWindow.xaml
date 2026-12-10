@@ -27,6 +27,7 @@
           <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="پوشه‌ها" FontSize="18" FontWeight="Bold" Margin="4,4,4,10"/>
             <Button Content="＋ پوشه جدید" Click="NewFolder_Click" HorizontalAlignment="Stretch"/>
+            <WrapPanel><Button Content="تغییر نام پوشه" Click="RenameFolder_Click" Width="120"/><Button Content="حذف پوشه خالی" Click="DeleteFolder_Click" Width="120" Background="#D97878"/></WrapPanel>
           </StackPanel>
           <ListBox x:Name="FoldersList" Background="Transparent" BorderThickness="0" Foreground="#F1F7FF"
                    SelectionChanged="FoldersList_SelectionChanged" DisplayMemberPath="DisplayName"/>
@@ -75,6 +76,7 @@
               <Button Content="ذخیره" Click="Save_Click" Width="100"/>
               <Button Content="رکورد جدید" Click="Clear_Click" Width="100" Background="#8FA9C2"/>
               <Button Content="حذف" Click="Delete_Click" Width="80" Background="#D97878"/>
+              <Button Content="سوابق تغییرات" Click="History_Click" Width="120" Background="#3A9D88"/>
             </WrapPanel>
             <TextBlock x:Name="EditorStatus" Foreground="#9BB0C9" TextWrapping="Wrap" Margin="5,12,5,0"/>
           </StackPanel>
