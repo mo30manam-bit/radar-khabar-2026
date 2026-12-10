@@ -6,6 +6,7 @@ on:
       - feature/qc-bank-desktop-sync
     tags:
       - 'qc-bank-android-v*'
+      - 'qc-man-v*'
   workflow_dispatch:
 concurrency:
   group: qr-saver-android-build
@@ -62,6 +63,23 @@ jobs:
           path: qr-saver-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      # One-time compatibility channel: installed 2.38 clients still look for qc-man-v*.
+      # Publish the same signed package once so those clients can migrate to the QC BANK updater.
+      - name: Publish Android migration update for existing installations
+        if: startsWith(github.ref, 'refs/tags/qc-man-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION_NAME="${GITHUB_REF_NAME#qc-man-v}"
+          test -n "$VERSION_NAME"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/QC-Man.apk"
+          cd "$RUNNER_TEMP"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" QC-Man.apk --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" QC-Man.apk --title "QC BANK Android migration $VERSION_NAME" --notes "انتشار سازگاری یک‌باره برای نصب‌های قبلی QC BANK که هنوز کانال قدیمی qc-man را بررسی می‌کنند. نسخه‌های بعدی از کانال qc-bank-android استفاده می‌کنند."
+          fi
 
       - name: Publish QC BANK Android in-app update
         if: startsWith(github.ref, 'refs/tags/qc-bank-android-v')
