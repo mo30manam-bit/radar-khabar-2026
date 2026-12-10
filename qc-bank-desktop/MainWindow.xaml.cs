@@ -152,7 +152,10 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = "بررسی یا دریافت به‌روزرسانی ناموفق بود.";
-            MessageBox.Show("به‌روزرسانی انجام نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.\n\n" + ex.Message,
+            var detail = ex is InvalidDataException
+                ? ex.Message
+                : "ارتباط با GitHub یا دریافت فایل نصب ناموفق بود. اتصال اینترنت و دسترسی GitHub را بررسی کن.\n\n" + ex.Message;
+            MessageBox.Show("به‌روزرسانی انجام نشد.\n\n" + detail,
                 "خطای به‌روزرسانی", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
