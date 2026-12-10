@@ -418,7 +418,7 @@ public class MainActivity extends FragmentActivity {
     }
     void showDesktopSyncDialog(){
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,8,12,4);
-        TextView info=label("ابتدا در QC BANK ویندوز گزینه «شروع سینک Wi-Fi» را بزن. گوشی و لپ‌تاپ باید به یک شبکه متصل باشند.",12,ink);info.setPadding(4,4,4,10);box.addView(info);
+        TextView info=label("روش هات‌اسپات: هات‌اسپات گوشی را روشن کن و لپ‌تاپ را به آن وصل کن. سپس در QC BANK ویندوز «شروع سینک Wi-Fi» را بزن و آدرس IPv4 نمایش‌داده‌شده روی لپ‌تاپ را اینجا وارد کن. اگر اتصال برقرار نشد، فایروال ویندوز و محدودیت ارتباط دستگاه‌ها در هات‌اسپات را بررسی کن.",12,ink);info.setPadding(4,4,4,10);box.addView(info);
         EditText address=new EditText(this);address.setSingleLine(true);address.setHint("آدرس لپ‌تاپ، مثل http://192.168.1.5:48761");box.addView(address);
         EditText token=new EditText(this);token.setSingleLine(true);token.setHint("کد اتصال نمایش‌داده‌شده در لپ‌تاپ");box.addView(token);
         new AlertDialog.Builder(this).setTitle("همگام‌سازی با QC BANK Desktop").setView(box).setNegativeButton("انصراف",null).setPositiveButton("اتصال و همگام‌سازی",(d,w)->{
@@ -434,6 +434,14 @@ public class MainActivity extends FragmentActivity {
             protected String doInBackground(Void...v){
                 File phoneBackup=null,desktopBackup=null;java.net.HttpURLConnection con=null;
                 try{
+                    java.net.URL healthUrl=new java.net.URL(base+"/health");
+                    java.net.HttpURLConnection probe=(java.net.HttpURLConnection)healthUrl.openConnection();
+                    probe.setRequestMethod("GET");probe.setConnectTimeout(7000);probe.setReadTimeout(7000);
+                    probe.setRequestProperty("Authorization","Bearer "+token);
+                    int healthCode=probe.getResponseCode();String healthBody="";
+                    if(healthCode==200){try(InputStream healthIn=probe.getInputStream()){ByteArrayOutputStream healthOut=new ByteArrayOutputStream();byte[] hb=new byte[256];int hn;while((hn=healthIn.read(hb))>0)healthOut.write(hb,0,hn);healthBody=new String(healthOut.toByteArray(),StandardCharsets.UTF_8).trim();}}
+                    probe.disconnect();
+                    if(healthCode!=200||!"QC-BANK-SYNC/1".equals(healthBody))throw new IOException("پیش‌بررسی اتصال ناموفق بود؛ HTTP "+healthCode+". آدرس، کد اتصال و دسترسی فایروال را بررسی کن.");
                     phoneBackup=createBackupArchive();
                     java.net.URL postUrl=new java.net.URL(base+"/sync");
                     con=(java.net.HttpURLConnection)postUrl.openConnection();con.setRequestMethod("POST");con.setConnectTimeout(15000);con.setReadTimeout(60000);con.setDoOutput(true);con.setRequestProperty("Authorization","Bearer "+token);con.setRequestProperty("Content-Type","application/zip");con.setFixedLengthStreamingMode(phoneBackup.length());
@@ -447,7 +455,14 @@ public class MainActivity extends FragmentActivity {
                     try(InputStream in=con.getInputStream();FileOutputStream out=new FileOutputStream(desktopBackup)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
                     added=mergeBackupArchive(desktopBackup);
                     return "OK";
-                }catch(Exception e){failure=e.getMessage()==null?"خطای ارتباط":e.getMessage();return null;}
+                }catch(Exception e){
+                    failure=e.getMessage()==null?"خطای ارتباط":e.getMessage();
+                    String lower=failure.toLowerCase(java.util.Locale.ROOT);
+                    if(lower.contains("timeout")||lower.contains("timed out")||lower.contains("refused")||lower.contains("unreachable")||lower.contains("failed to connect")||lower.contains("no route")){
+                        failure="ارتباط با لپ‌تاپ برقرار نشد. بررسی کن گوشی و لپ‌تاپ به هات‌اسپات گوشی وصل باشند، آدرس IPv4 لپ‌تاپ درست باشد و Windows Firewall اجازه اتصال TCP روی پورت 48761 را بدهد. بعضی هات‌اسپات‌ها ارتباط بین دستگاه‌ها را مسدود می‌کنند.\n\n"+failure;
+                    }
+                    return null;
+                }
                 finally{if(con!=null)con.disconnect();if(phoneBackup!=null)phoneBackup.delete();if(desktopBackup!=null)desktopBackup.delete();}
             }
             protected void onPostExecute(String result){
