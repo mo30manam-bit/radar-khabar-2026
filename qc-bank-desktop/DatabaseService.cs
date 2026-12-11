@@ -223,28 +223,28 @@ public sealed class DatabaseService
     private static void AddFileToArchiveWithRetry(ZipArchive zip, string sourcePath, string entryName)
     {
         Exception? lastError = null;
+        byte[]? content = null;
         for (var attempt = 1; attempt <= 4; attempt++)
         {
             try
             {
-                var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
-                using var input = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
-                using var output = entry.Open();
-                input.CopyTo(output);
-                return;
+                // Read fully before creating the ZIP entry, so retries can never leave duplicate entries.
+                content = File.ReadAllBytes(sourcePath);
+                break;
             }
             catch (IOException ex)
             {
                 lastError = ex;
                 if (attempt < 4) Thread.Sleep(150 * attempt);
             }
-            catch
-            {
-                throw;
-            }
         }
 
-        throw new IOException($"تصویر «{Path.GetFileName(sourcePath)}» در حال استفاده است یا قابل خواندن نیست؛ برای جلوگیری از ساخت بکاپ ناقص، عملیات متوقف شد.", lastError);
+        if (content is null)
+            throw new IOException($"تصویر «{Path.GetFileName(sourcePath)}» در حال استفاده است یا قابل خواندن نیست؛ برای جلوگیری از ساخت بکاپ ناقص، عملیات متوقف شد.", lastError);
+
+        var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
+        using var output = entry.Open();
+        output.Write(content, 0, content.Length);
     }
 
     public void PruneBackups()
