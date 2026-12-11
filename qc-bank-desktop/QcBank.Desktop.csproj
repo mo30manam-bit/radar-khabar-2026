@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>QC-BANK</AssemblyName>
     <RootNamespace>QcBank.Desktop</RootNamespace>
-    <Version>1.0.3</Version>
+    <Version>1.0.4</Version>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <!-- Folder deployment: keep WPF native dependencies as separate files. -->
     <PublishSingleFile>false</PublishSingleFile>
