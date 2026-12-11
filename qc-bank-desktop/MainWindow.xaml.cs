@@ -318,10 +318,10 @@ public partial class MainWindow : Window
             var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK", "Backups");
             Directory.CreateDirectory(folder);
             _db.PruneBackups();
-            var today = DateTime.Now.ToString("yyyyMMdd");
+            var today = DateTime.UtcNow.ToString("yyyyMMdd");
             if (Directory.EnumerateFiles(folder, "Auto-" + today + "-*.qcbak").Any()) return;
             var temp = _db.ExportBackup();
-            try { File.Copy(temp, Path.Combine(folder, "Auto-" + today + "-" + DateTime.Now.ToString("HHmmss") + ".qcbak"), true); }
+            try { _db.StoreBackup(temp, "Auto-" + today); }
             finally { try { File.Delete(temp); } catch { } }
             _db.PruneBackups();
             StatusText.Text = "پشتیبان‌گیری خودکار روزانه انجام شد؛ نگهداری نسخه‌ها: ۳۰ روز.";
@@ -343,7 +343,7 @@ public partial class MainWindow : Window
             {
                 var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK", "Backups");
                 Directory.CreateDirectory(folder);
-                File.Copy(backup, Path.Combine(folder, "Before-Update-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".qcbak"), true);
+                _db.StoreBackup(backup, "Before-Update");
                 _db.PruneBackups();
             }
             finally { try { File.Delete(backup); } catch { } }
@@ -385,7 +385,7 @@ public partial class MainWindow : Window
                 var backupFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK", "Backups");
                 Directory.CreateDirectory(backupFolder);
                 var backupPath = Path.Combine(backupFolder, $"Before-Update-{DateTime.Now:yyyyMMdd-HHmmss}.qcbak");
-                File.Copy(backup, backupPath, true);
+                _db.StoreBackup(backup, "Before-Update");
                 _db.PruneBackups();
             }
             finally { try { File.Delete(backup); } catch { } }
