@@ -499,6 +499,38 @@ public sealed class DatabaseService
                     idMap[oldId] = targetId;
                 }
             }
+            // Merge locally-created calendar events as well as QR records so a backup/sync
+            // transfers the calendar between devices without deleting destination events.
+            using (var hasCalendar = incoming.CreateCommand())
+            {
+                hasCalendar.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='calendar_events'";
+                if (Convert.ToInt64(hasCalendar.ExecuteScalar()) > 0)
+                {
+                    using var calendar = incoming.CreateCommand();
+                    calendar.CommandText = "SELECT event_date,title,created_at FROM calendar_events";
+                    using var calendarReader = calendar.ExecuteReader();
+                    while (calendarReader.Read())
+                    {
+                        var eventDate = calendarReader.GetString(0);
+                        var title = calendarReader.GetString(1);
+                        var createdAt = calendarReader.IsDBNull(2) ? DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss") : calendarReader.GetString(2);
+                        using var addEvent = target.CreateCommand();
+                        addEvent.Transaction = tx;
+                        addEvent.CommandText = """
+                            INSERT INTO calendar_events(event_date,title,created_at)
+                            SELECT $date,$title,$created
+                            WHERE NOT EXISTS (
+                                SELECT 1 FROM calendar_events WHERE event_date=$date AND title=$title
+                            )
+                            """;
+                        addEvent.Parameters.AddWithValue("$date", eventDate);
+                        addEvent.Parameters.AddWithValue("$title", title);
+                        addEvent.Parameters.AddWithValue("$created", createdAt);
+                        addEvent.ExecuteNonQuery();
+                    }
+                }
+            }
+
             tx.Commit();
             var incomingImages = Path.Combine(temp, "images");
             if (Directory.Exists(incomingImages))
