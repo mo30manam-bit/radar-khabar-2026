@@ -75,10 +75,10 @@ jobs:
           test -n "$VERSION_NAME"
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/QC-Man.apk"
           cd "$RUNNER_TEMP"
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" QC-Man.apk --clobber
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" QC-Man.apk --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$GITHUB_REF_NAME" QC-Man.apk --title "QC BANK Android migration $VERSION_NAME" --notes "انتشار سازگاری یک‌باره برای نصب‌های قبلی QC BANK که هنوز کانال قدیمی qc-man را بررسی می‌کنند. نسخه‌های بعدی از کانال qc-bank-android استفاده می‌کنند."
+            gh release create "$GITHUB_REF_NAME" QC-Man.apk --repo "$GITHUB_REPOSITORY" --title "QC BANK Android migration $VERSION_NAME" --notes "انتشار سازگاری یک‌باره برای نصب‌های قبلی QC BANK که هنوز کانال قدیمی qc-man را بررسی می‌کنند. نسخه‌های بعدی از کانال qc-bank-android استفاده می‌کنند."
           fi
 
       - name: Publish QC BANK Android in-app update
@@ -91,8 +91,8 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/QC-BANK.apk"
           cd "$RUNNER_TEMP"
           sha256sum QC-BANK.apk > QC-BANK.apk.sha256
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" QC-BANK.apk QC-BANK.apk.sha256 --clobber
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" QC-BANK.apk QC-BANK.apk.sha256 --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$GITHUB_REF_NAME" QC-BANK.apk QC-BANK.apk.sha256 --title "QC BANK Android $VERSION_NAME" --notes "نسخه QC BANK Android؛ فایل APK با کلید ثابت CI امضا شده و SHA256 آن همراه انتشار است."
+            gh release create "$GITHUB_REF_NAME" QC-BANK.apk QC-BANK.apk.sha256 --repo "$GITHUB_REPOSITORY" --title "QC BANK Android $VERSION_NAME" --notes "نسخه QC BANK Android؛ فایل APK با کلید ثابت CI امضا شده و SHA256 آن همراه انتشار است."
           fi
