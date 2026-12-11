@@ -47,7 +47,17 @@ Work stays on `feature/qc-bank-desktop-sync`; do not merge or publish a release 
 - [ ] Native Windows System Tray behavior, restore-window and exit actions are implemented; build/runtime validation pending
 - [x] Safe in-app update flow with SHA256 verification, backup-before-install, and startup update check (release publishing still pending)
 
-## Current parity fixes (2026-12-11)\n- [x] Android desktop-sync IP field accepts a complete dotted IPv4 address.\n- [x] Windows theme defines explicit high-contrast foreground/background styles for text inputs, combo boxes, and data-grid cells.\n- [x] Windows Persian calendar with locally persisted user events.\n- [x] Windows QR/barcode visual preview with zoom and PNG export.\n- [ ] Build, runtime, and data-preservation validation on Windows and Android devices.\n\n## Release/update blocker found (2026-12-10)
+## Current parity fixes (2026-12-11)
+- [x] Android desktop-sync IP field accepts a complete dotted IPv4 address.
+- [x] Windows theme defines explicit high-contrast foreground/background styles for text inputs, combo boxes, and data-grid cells.
+- [x] Persian calendar with user-created events on Android and Windows.
+- [x] Calendar events are included in backup archives and merged additively during cross-device sync using Persian date keys.
+- [x] Windows QR/barcode visual preview with zoom and PNG export.
+- [x] Desktop backup uses a consistent SQLite snapshot, serialized export, retryable image reads, archive verification, and atomic backup storage.
+- [x] Android backup uses a consistent SQLite snapshot and retryable image reads.
+- [ ] Build, runtime, and data-preservation validation on Windows and Android devices.
+
+## Release/update blocker found (2026-12-10)
 The desktop updater only accepts GitHub Releases whose tag begins with
 `qc-bank-desktop-v` and which contain both
 `QC-BANK-Desktop-Setup.exe` and `QC-BANK-Desktop-Setup.exe.sha256`.
