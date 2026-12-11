@@ -1,0 +1,47 @@
+name: Update Radar Social Monitor
+on:
+  push:
+    branches: [feature/social-monitoring]
+    paths:
+      - "scripts/collect_social.py"
+      - "data/social_accounts.json"
+      - ".github/workflows/update-social.yml"
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radar-social-monitor
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: feature/social-monitoring
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Collect public posts and translate full text
+        env:
+          X_BEARER_TOKEN: \${{ secrets.X_BEARER_TOKEN }}
+        run: python scripts/collect_social.py
+      - name: Commit refreshed social feed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/social.json
+          if git diff --cached --quiet; then
+            echo "No social feed changes."
+          else
+            git commit -m "Update public political social feed"
+            git push origin HEAD:feature/social-monitoring
+          fi
