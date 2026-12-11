@@ -62,13 +62,26 @@
             <TextBlock Text="عنوان"/>
             <TextBox x:Name="NameBox"/>
             <TextBlock Text="محتوای QR یا بارکد"/>
-            <TextBox x:Name="ValueBox" MinHeight="90" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+            <TextBox x:Name="ValueBox" MinHeight="90" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="ValueBox_TextChanged"/>
+            <TextBlock Text="پیش‌نمایش تصویری QR / بارکد" FontWeight="Bold" Margin="4,8,4,2"/>
+            <Border Background="#FFFFFF" BorderBrush="#6685A3" BorderThickness="1" CornerRadius="8" Padding="8" Margin="4">
+              <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" MaxHeight="220">
+                <Image x:Name="CodePreview" Width="220" Height="160" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
+                  <Image.RenderTransform><ScaleTransform x:Name="PreviewScale" ScaleX="1" ScaleY="1"/></Image.RenderTransform>
+                </Image>
+              </ScrollViewer>
+            </Border>
+            <DockPanel Margin="4">
+              <TextBlock Text="بزرگ‌نمایی" VerticalAlignment="Center"/>
+              <Slider x:Name="ZoomSlider" Minimum="0.5" Maximum="3" Value="1" Width="150" ValueChanged="ZoomSlider_ValueChanged"/>
+              <Button Content="ذخیره PNG" Click="SaveCodeImage_Click"/>
+            </DockPanel>
             <TextBlock Text="پوشه مقصد"/>
             <TextBox x:Name="RecordFolderBox"/>
             <TextBlock Text="توضیحات"/>
             <TextBox x:Name="DescriptionBox" MinHeight="75" AcceptsReturn="True" TextWrapping="Wrap"/>
             <TextBlock Text="قالب کد"/>
-            <ComboBox x:Name="FormatBox" Margin="4" Padding="7" SelectedIndex="0">
+            <ComboBox x:Name="FormatBox" Margin="4" Padding="7" SelectedIndex="0" SelectionChanged="FormatBox_SelectionChanged">
               <ComboBoxItem Content="QR_CODE"/><ComboBoxItem Content="CODE_128"/><ComboBoxItem Content="CODE_39"/>
               <ComboBoxItem Content="EAN_13"/><ComboBoxItem Content="EAN_8"/><ComboBoxItem Content="UPC_A"/>
               <ComboBoxItem Content="UPC_E"/><ComboBoxItem Content="ITF"/><ComboBoxItem Content="CODABAR"/>
