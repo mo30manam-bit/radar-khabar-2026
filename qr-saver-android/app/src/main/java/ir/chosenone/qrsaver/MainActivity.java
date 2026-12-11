@@ -303,24 +303,44 @@ public class MainActivity extends FragmentActivity {
         File[] images=imageDir.listFiles();if(images!=null){Arrays.sort(images,Comparator.comparing(File::getName));for(File f:images)if(f.isFile())sig.append('|').append(f.getName()).append(':').append(f.length()).append(':').append(f.lastModified());}
         return sig.toString();
     }
-    File createBackupArchive()throws Exception{
+    synchronized File createBackupArchive()throws Exception{
         db.getWritableDatabase();
-        Cursor checkpoint=db.getWritableDatabase().rawQuery("PRAGMA wal_checkpoint(FULL)",null);while(checkpoint.moveToNext()){}checkpoint.close();
-        File database=getDatabasePath("qrsaver.db");
-        if(!database.exists()||database.length()==0)throw new IOException("فایل دیتابیس پیدا نشد");
-        File images=new File(getFilesDir(),"qr-images");
+        File snapshot=new File(getCacheDir(),"QC-Man-Snapshot-"+UUID.randomUUID()+".sqlite");
         long now=System.currentTimeMillis();
-        File target=new File(getCacheDir(),"QC-Man-Backup-"+now+".qcbak");
-        String hash=sha256(database);
-        try(FileOutputStream fos=new FileOutputStream(target);ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(fos))){
-            zipFile(zip,database,"database/qrsaver.db");
-            File[] files=images.listFiles();
-            if(files!=null){Arrays.sort(files,Comparator.comparing(File::getName));for(File f:files)if(f.isFile()&&f.getName().matches("qr_[0-9]+\\.png"))zipFile(zip,f,"images/"+f.getName());}
-            zip.putNextEntry(new ZipEntry("manifest.txt"));
-            zip.write(("format=QC-MAN-BACKUP-V1\ncreated="+now+"\ndatabase_sha256="+hash+"\n").getBytes(StandardCharsets.UTF_8));
-            zip.closeEntry();zip.finish();fos.getFD().sync();
+        File target=new File(getCacheDir(),"QC-Man-Backup-"+now+"-"+UUID.randomUUID()+".qcbak");
+        try{
+            // VACUUM INTO creates a consistent SQLite snapshot and includes committed WAL data.
+            db.getWritableDatabase().execSQL("VACUUM INTO ?",new Object[]{snapshot.getAbsolutePath()});
+            if(!snapshot.exists()||snapshot.length()==0)throw new IOException("ساخت تصویر پایدار دیتابیس ناموفق بود");
+            File images=new File(getFilesDir(),"qr-images");
+            String hash=sha256(snapshot);
+            try(FileOutputStream fos=new FileOutputStream(target);ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(fos))){
+                zipFile(zip,snapshot,"database/qrsaver.db");
+                File[] files=images.listFiles();
+                if(files!=null){
+                    Arrays.sort(files,Comparator.comparing(File::getName));
+                    for(File image:files)if(image.isFile()&&image.getName().matches("qr_[0-9]+\\.png"))zipImageWithRetry(zip,image);
+                }
+                zip.putNextEntry(new ZipEntry("manifest.txt"));
+                zip.write(("format=QC-MAN-BACKUP-V2\\ncreated="+now+"\\ndatabase_sha256="+hash+"\\n").getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();zip.finish();fos.getFD().sync();
+            }
+            if(!target.exists()||target.length()==0)throw new IOException("فایل پشتیبان خالی ساخته شد");
+            return target;
+        }catch(Exception e){
+            if(target.exists())target.delete();
+            throw e;
+        }finally{if(snapshot.exists())snapshot.delete();}
+    }
+    void zipImageWithRetry(ZipOutputStream zip,File image)throws Exception{
+        byte[] content=null;Exception last=null;
+        for(int attempt=1;attempt<=4;attempt++){
+            try{content=java.nio.file.Files.readAllBytes(image.toPath());break;}
+            catch(IOException e){last=e;if(attempt<4)Thread.sleep(150L*attempt);}
         }
-        return target;
+        if(content==null)throw new IOException("تصویر "+image.getName()+" در حال استفاده است؛ برای جلوگیری از بکاپ ناقص عملیات متوقف شد",last);
+        zip.putNextEntry(new ZipEntry("images/"+image.getName()));
+        zip.write(content);zip.closeEntry();
     }
     void copyFile(File src,File dst)throws Exception{
         File parent=dst.getParentFile();if(parent!=null&&!parent.exists())parent.mkdirs();
