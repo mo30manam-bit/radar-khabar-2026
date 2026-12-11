@@ -4,6 +4,10 @@ using System.Net.Sockets;
 using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using ZXing;
+using ZXing.Common;
 using Forms = System.Windows.Forms;
 using Drawing = System.Drawing;
 using Application = System.Windows.Application;
@@ -23,6 +27,7 @@ public partial class MainWindow : Window
     private readonly System.Windows.Threading.DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromHours(6) };
     private Forms.NotifyIcon? _trayIcon;
     private bool _allowExit;
+    private BitmapSource? _previewBitmap;
 
     public MainWindow()
     {
@@ -118,6 +123,64 @@ public partial class MainWindow : Window
         foreach (ComboBoxItem item in FormatBox.Items)
             if ((string)item.Content == row.Format) { FormatBox.SelectedItem = item; break; }
         EditorStatus.Text = $"شناسه رکورد: {row.Id}";
+        GenerateCodePreview();
+    }
+
+
+    private void ValueBox_TextChanged(object sender, TextChangedEventArgs e) => GenerateCodePreview();
+    private void FormatBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => GenerateCodePreview();
+    private void ZoomSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (PreviewScale is not null) { PreviewScale.ScaleX = e.NewValue; PreviewScale.ScaleY = e.NewValue; }
+    }
+
+    private void GenerateCodePreview()
+    {
+        if (CodePreview is null || ValueBox is null || FormatBox is null) return;
+        var value = ValueBox.Text?.Trim() ?? "";
+        if (value.Length == 0) { _previewBitmap = null; CodePreview.Source = null; return; }
+        try
+        {
+            var formatText = (FormatBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "QR_CODE";
+            var format = (BarcodeFormat)Enum.Parse(typeof(BarcodeFormat), formatText, true);
+            int width = format is BarcodeFormat.QR_CODE or BarcodeFormat.DATA_MATRIX or BarcodeFormat.AZTEC ? 420 : 640;
+            int height = format is BarcodeFormat.QR_CODE or BarcodeFormat.DATA_MATRIX or BarcodeFormat.AZTEC ? 420 : 220;
+            var hints = new Dictionary<EncodeHintType, object> { [EncodeHintType.CHARACTER_SET] = "UTF-8", [EncodeHintType.MARGIN] = 2 };
+            var matrix = new MultiFormatWriter().encode(value, format, width, height, hints);
+            var pixels = new byte[width * height * 4];
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    byte shade = matrix[x, y] ? (byte)0 : (byte)255;
+                    int i = (y * width + x) * 4;
+                    pixels[i] = shade; pixels[i + 1] = shade; pixels[i + 2] = shade; pixels[i + 3] = 255;
+                }
+            var bitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+            bitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
+            bitmap.Freeze();
+            _previewBitmap = bitmap; CodePreview.Source = bitmap;
+            EditorStatus.Text = "پیش‌نمایش تصویری آماده است.";
+        }
+        catch (Exception ex)
+        {
+            _previewBitmap = null; CodePreview.Source = null;
+            EditorStatus.Text = "ساخت تصویر با قالب انتخاب‌شده ممکن نیست: " + ex.Message;
+        }
+    }
+
+    private void SaveCodeImage_Click(object sender, RoutedEventArgs e)
+    {
+        GenerateCodePreview();
+        if (_previewBitmap is null) { MessageBox.Show("ابتدا محتوای معتبر و قالب کد را وارد کن."); return; }
+        var dialog = new SaveFileDialog { Filter = "PNG Image (*.png)|*.png", FileName = "QC-BANK-Code.png" };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(_previewBitmap));
+            using var stream = File.Create(dialog.FileName); encoder.Save(stream);
+            StatusText.Text = "تصویر کد با موفقیت ذخیره شد.";
+        }
+        catch (Exception ex) { MessageBox.Show("ذخیره تصویر ناموفق بود: " + ex.Message); }
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
