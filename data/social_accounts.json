@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "description": "Public political accounts monitored by Radar Khabar. Public content only; private messages are never accessed.",
+  "platforms": [
+    "x",
+    "truth_social",
+    "threads",
+    "instagram",
+    "facebook",
+    "youtube",
+    "telegram",
+    "bluesky",
+    "tiktok"
+  ],
+  "people": [
+    {
+      "id": "donald-trump",
+      "name": "دونالد ترامپ",
+      "name_en": "Donald Trump",
+      "accounts": [
+        {
+          "platform": "x",
+          "handle": "realDonaldTrump",
+          "url": "https://x.com/realDonaldTrump",
+          "verification": "public-profile"
+        },
+        {
+          "platform": "truth_social",
+          "handle": "realDonaldTrump",
+          "url": "https://truthsocial.com/@realDonaldTrump",
+          "verification": "public-profile"
+        },
+        {
+          "platform": "instagram",
+          "handle": "realDonaldTrump",
+          "url": "https://www.instagram.com/realDonaldTrump/",
+          "verification": "directory-confirmed"
+        },
+        {
+          "platform": "facebook",
+          "handle": "DonaldTrump",
+          "url": "https://www.facebook.com/DonaldTrump/",
+          "verification": "directory-confirmed"
+        }
+      ]
+    },
+    {
+      "id": "benjamin-netanyahu",
+      "name": "بنیامین نتانیاهو",
+      "name_en": "Benjamin Netanyahu",
+      "accounts": [
+        {
+          "platform": "x",
+          "handle": "netanyahu",
+          "url": "https://x.com/netanyahu",
+          "verification": "public-profile"
+        },
+        {
+          "platform": "telegram",
+          "handle": "bnetanyahu",
+          "url": "https://t.me/bnetanyahu",
+          "verification": "public-profile"
+        },
+        {
+          "platform": "instagram",
+          "handle": "b.netanyahu",
+          "url": "https://www.instagram.com/b.netanyahu/",
+          "verification": "directory-confirmed"
+        }
+      ]
+    },
+    {
+      "id": "gadi-eisenkot",
+      "name": "گادی آیزنکوت",
+      "name_en": "Gadi Eisenkot",
+      "accounts": [
+        {
+          "platform": "x",
+          "handle": "gadi_eisenkot",
+          "url": "https://x.com/gadi_eisenkot",
+          "verification": "needs-manual-confirmation"
+        },
+        {
+          "platform": "instagram",
+          "handle": "gadi_eisenkot",
+          "url": "https://www.instagram.com/gadi_eisenkot/",
+          "verification": "needs-manual-confirmation"
+        },
+        {
+          "platform": "facebook",
+          "handle": "GadiEisenkot",
+          "url": "https://www.facebook.com/GadiEisenkot",
+          "verification": "needs-manual-confirmation"
+        },
+        {
+          "platform": "tiktok",
+          "handle": "gadi_eisenkot",
+          "url": "https://www.tiktok.com/@gadi_eisenkot",
+          "verification": "needs-manual-confirmation"
+        }
+      ]
+    },
+    {
+      "id": "scott-bessent",
+      "name": "اسکات بسنت",
+      "name_en": "Scott Bessent",
+      "accounts": [
+        {
+          "platform": "x",
+          "handle": "SecScottBessent",
+          "url": "https://x.com/SecScottBessent",
+          "verification": "public-profile"
+        }
+      ]
+    },
+    {
+      "id": "marco-rubio",
+      "name": "مارکو روبیو",
+      "name_en": "Marco Rubio",
+      "accounts": [
+        {
+          "platform": "x",
+          "handle": "marcorubio",
+          "url": "https://x.com/marcorubio",
+          "verification": "public-profile"
+        },
+        {
+          "platform": "instagram",
+          "handle": "marcorubio",
+          "url": "https://www.instagram.com/marcorubio/",
+          "verification": "directory-confirmed"
+        }
+      ]
+    },
+    {
+      "id": "jd-vance",
+      "name": "جی‌دی ونس",
+      "name_en": "JD Vance",
+      "accounts": [
+        {
+          "platform": "x",
+          "handle": "JDVance",
+          "url": "https://x.com/JDVance",
+          "verification": "public-profile"
+        },
+        {
+          "platform": "instagram",
+          "handle": "jdvance",
+          "url": "https://www.instagram.com/jdvance/",
+          "verification": "directory-confirmed"
+        },
+        {
+          "platform": "truth_social",
+          "handle": "JDVance1",
+          "url": "https://truthsocial.com/@JDVance1",
+          "verification": "needs-manual-confirmation"
+        }
+      ]
+    }
+  ]
+}
