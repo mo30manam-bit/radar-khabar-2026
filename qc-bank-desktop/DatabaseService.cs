@@ -385,7 +385,32 @@ public sealed class DatabaseService
             return added;
         }
         finally { try { Directory.Delete(temp, true); } catch { } }
-    }}
+    }
+
+    public List<CalendarEvent> GetCalendarEvents(string date)
+    {
+        var result = new List<CalendarEvent>();
+        using var c = Open(); using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT id,event_date,title FROM calendar_events WHERE event_date=$d ORDER BY id";
+        cmd.Parameters.AddWithValue("$d", date); using var r = cmd.ExecuteReader();
+        while (r.Read()) result.Add(new CalendarEvent { Id = r.GetInt64(0), EventDate = r.GetString(1), Title = r.GetString(2) });
+        return result;
+    }
+
+    public void AddCalendarEvent(string date, string title)
+    {
+        using var c = Open(); using var cmd = c.CreateCommand();
+        cmd.CommandText = "INSERT INTO calendar_events(event_date,title) VALUES($d,$t)";
+        cmd.Parameters.AddWithValue("$d", date); cmd.Parameters.AddWithValue("$t", title); cmd.ExecuteNonQuery();
+    }
+
+    public void DeleteCalendarEvent(long id)
+    {
+        using var c = Open(); using var cmd = c.CreateCommand();
+        cmd.CommandText = "DELETE FROM calendar_events WHERE id=$id";
+        cmd.Parameters.AddWithValue("$id", id); cmd.ExecuteNonQuery();
+    }
+}
 
 public sealed class CalendarEvent
 {
