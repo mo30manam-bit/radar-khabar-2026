@@ -6,6 +6,7 @@ namespace QcBank.Desktop;
 
 public sealed class DatabaseService
 {
+    private static readonly SemaphoreSlim BackupGate = new(1, 1);
     private readonly string _root;
     private readonly string _dbPath;
     public string ImagesPath { get; }
@@ -152,26 +153,98 @@ public sealed class DatabaseService
 
     public string ExportBackup()
     {
-        var archive = Path.Combine(Path.GetTempPath(), $"QC-BANK-{DateTime.UtcNow:yyyyMMdd-HHmmss}.qcbak");
-        using (var c = Open())
+        BackupGate.Wait();
+        var id = Guid.NewGuid().ToString("N");
+        var archive = Path.Combine(Path.GetTempPath(), $"QC-BANK-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{id}.qcbak");
+        var snapshot = Path.Combine(Path.GetTempPath(), $"QC-BANK-db-{id}.sqlite");
+        try
         {
-            using var checkpoint = c.CreateCommand();
-            checkpoint.CommandText = "PRAGMA wal_checkpoint(FULL)";
-            checkpoint.ExecuteNonQuery();
+            // SQLite online backup captures a consistent snapshot, including committed WAL data.
+            using (var source = Open())
+            using (var destination = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = snapshot,
+                Mode = SqliteOpenMode.ReadWriteCreate
+            }.ToString()))
+            {
+                destination.Open();
+                source.BackupDatabase(destination);
+            }
+
+            string hash;
+            using (var database = File.OpenRead(snapshot))
+                hash = Convert.ToHexString(SHA256.HashData(database)).ToLowerInvariant();
+
+            using (var zip = ZipFile.Open(archive, ZipArchiveMode.Create))
+            {
+                zip.CreateEntryFromFile(snapshot, "database/qrsaver.db", CompressionLevel.Optimal);
+                var imageCount = 0;
+                if (Directory.Exists(ImagesPath))
+                {
+                    foreach (var file in Directory.EnumerateFiles(ImagesPath, "qr_*.png").OrderBy(Path.GetFileName, StringComparer.Ordinal))
+                    {
+                        AddFileToArchiveWithRetry(zip, file, "images/" + Path.GetFileName(file));
+                        imageCount++;
+                    }
+                }
+
+                var manifest = zip.CreateEntry("manifest.txt", CompressionLevel.Optimal);
+                using var writer = new StreamWriter(manifest.Open());
+                writer.Write($"format=QC-MAN-BACKUP-V2\ncreated={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}\ndatabase_sha256={hash}\nimage_count={imageCount}\n");
+            }
+
+            // Reopen the archive and verify the database payload before returning it.
+            using (var checkZip = ZipFile.OpenRead(archive))
+            {
+                var dbEntry = checkZip.GetEntry("database/qrsaver.db")
+                    ?? throw new InvalidDataException("فایل دیتابیس در نسخه پشتیبان وجود ندارد.");
+                using var dbStream = dbEntry.Open();
+                var archivedHash = Convert.ToHexString(SHA256.HashData(dbStream)).ToLowerInvariant();
+                if (!string.Equals(hash, archivedHash, StringComparison.Ordinal))
+                    throw new InvalidDataException("اعتبارسنجی دیتابیس نسخه پشتیبان ناموفق بود.");
+                if (checkZip.GetEntry("manifest.txt") is null)
+                    throw new InvalidDataException("فایل manifest در نسخه پشتیبان وجود ندارد.");
+            }
+
+            return archive;
         }
-        using var zip = ZipFile.Open(archive, ZipArchiveMode.Create);
-        zip.CreateEntryFromFile(_dbPath, "database/qrsaver.db");
-        if (Directory.Exists(ImagesPath))
+        catch
         {
-            foreach (var file in Directory.EnumerateFiles(ImagesPath, "qr_*.png"))
-                zip.CreateEntryFromFile(file, "images/" + Path.GetFileName(file));
+            try { if (File.Exists(archive)) File.Delete(archive); } catch { }
+            throw;
         }
-        var manifest = zip.CreateEntry("manifest.txt");
-        using var writer = new StreamWriter(manifest.Open());
-        using var source = File.OpenRead(_dbPath);
-        var hash = Convert.ToHexString(SHA256.HashData(source)).ToLowerInvariant();
-        writer.Write($"format=QC-MAN-BACKUP-V1\ncreated={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}\ndatabase_sha256={hash}\n");
-        return archive;
+        finally
+        {
+            try { if (File.Exists(snapshot)) File.Delete(snapshot); } catch { }
+            BackupGate.Release();
+        }
+    }
+
+    private static void AddFileToArchiveWithRetry(ZipArchive zip, string sourcePath, string entryName)
+    {
+        Exception? lastError = null;
+        for (var attempt = 1; attempt <= 4; attempt++)
+        {
+            try
+            {
+                var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
+                using var input = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
+                using var output = entry.Open();
+                input.CopyTo(output);
+                return;
+            }
+            catch (IOException ex)
+            {
+                lastError = ex;
+                if (attempt < 4) Thread.Sleep(150 * attempt);
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
+        throw new IOException($"تصویر «{Path.GetFileName(sourcePath)}» در حال استفاده است یا قابل خواندن نیست؛ برای جلوگیری از ساخت بکاپ ناقص، عملیات متوقف شد.", lastError);
     }
 
     public void PruneBackups()
