@@ -5,6 +5,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -164,8 +165,18 @@ def main():
                                     "ok":False,"status":"requires_platform_access","items":0})
     def run(job):
         fn,args=job
+        person=args[0]
+        account=args[1]
+        platform=account.get("platform","unknown")
+        handle=account.get("handle","")
         try: return fn(*args)
-        except Exception as exc: return [],{"platform":"unknown","ok":False,"status":"error","items":0,"error":str(exc)[:220]}
+        except HTTPError as exc:
+            state="unauthorized" if exc.code==401 else ("forbidden" if exc.code==403 else "http_error")
+            return [],{"person":person.get("name"),"platform":platform,"account":handle,"ok":False,
+                       "status":state,"http_status":exc.code,"items":0,"error":"Platform API returned HTTP "+str(exc.code)}
+        except Exception as exc:
+            return [],{"person":person.get("name"),"platform":platform,"account":handle,"ok":False,
+                       "status":"error","items":0,"error":str(exc)[:220]}
     with ThreadPoolExecutor(max_workers=6) as pool: results=list(pool.map(run,jobs))
     gathered=[]
     for rows,status in results:
@@ -177,8 +188,11 @@ def main():
     for row in gathered:
         if row.get("id") not in known: merged[row["id"]]=row
     all_items=sorted(merged.values(),key=lambda x:x.get("published_at") or x.get("collected_at") or "",reverse=True)
+    x_failures=[x for x in statuses if x.get("platform")=="x" and not x.get("ok")]
+    x_token=os.getenv("X_BEARER_TOKEN","").strip()
+    x_state="token_rejected" if any(x.get("status")=="unauthorized" for x in x_failures) else ("needs_token" if not x_token else "ready")
     platforms=[
-      {"platform":"x","status":"ready" if os.getenv("X_BEARER_TOKEN") else "needs_token","detail":"API رسمی X؛ recent search دارای پنجره زمانی و سهمیه است."},
+      {"platform":"x","status":x_state,"detail":"API رسمی X؛ recent search دارای پنجره زمانی و سهمیه است. در صورت HTTP 401 توکن باید در تنظیمات GitHub اصلاح شود."},
       {"platform":"bluesky","status":"ready","detail":"خوراک عمومی حساب‌ها."},
       {"platform":"telegram","status":"ready","detail":"پیش‌نمایش عمومی کانال‌ها؛ بهترین تلاش."},
       {"platform":"truth_social","status":"requires_licensed_access","detail":"نیازمند Truth API یا ارائه‌دهنده دارای مجوز و مستندات رسمی."},
