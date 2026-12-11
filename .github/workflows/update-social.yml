@@ -43,5 +43,7 @@ jobs:
             echo "No social feed changes."
           else
             git commit -m "Update public political social feed"
-            git push origin HEAD:${{ github.ref_name }}
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
