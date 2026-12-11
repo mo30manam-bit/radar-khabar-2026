@@ -1,0 +1,53 @@
+{
+  "updated": null,
+  "items": [],
+  "accounts": [],
+  "platforms": [
+    {
+      "platform": "x",
+      "status": "needs_token",
+      "detail": "نیازمند توکن رسمی X API"
+    },
+    {
+      "platform": "bluesky",
+      "status": "ready",
+      "detail": "API عمومی"
+    },
+    {
+      "platform": "telegram",
+      "status": "ready",
+      "detail": "پیش‌نمایش عمومی کانال"
+    },
+    {
+      "platform": "truth_social",
+      "status": "requires_licensed_access",
+      "detail": "نیازمند دسترسی رسمی و دارای مجوز"
+    },
+    {
+      "platform": "threads",
+      "status": "requires_meta_review",
+      "detail": "نیازمند مجوز Meta برای کشف پروفایل عمومی"
+    },
+    {
+      "platform": "instagram",
+      "status": "limited",
+      "detail": "API رسمی عمومی برای همه پروفایل‌ها در دسترس نیست"
+    },
+    {
+      "platform": "facebook",
+      "status": "limited",
+      "detail": "دسترسی تابع مجوزهای Meta"
+    },
+    {
+      "platform": "youtube",
+      "status": "not_configured",
+      "detail": "شناسه کانال رسمی باید ثبت شود"
+    },
+    {
+      "platform": "tiktok",
+      "status": "limited",
+      "detail": "API رسمی محدودیت دسترسی دارد"
+    }
+  ],
+  "errors": []
+}
