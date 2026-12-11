@@ -98,7 +98,7 @@ public class CalendarActivity extends Activity {
         userEvents.close();
         if(!hasCustom)customEventsBox.addView(txt("برای این روز هنوز برنامه‌ای ثبت نشده است.",13,muted));
     }
-    String eventKey(Date d){return new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(d);}
+    String eventKey(Date d){Calendar p=persian(d);return String.format(Locale.US,"%04d-%02d-%02d",p.get(Calendar.YEAR),p.get(Calendar.MONTH)+1,p.get(Calendar.DAY_OF_MONTH));}
     java.util.ArrayList<String> events(Date d){
         java.util.ArrayList<String> e=new java.util.ArrayList<>();
         Calendar p=persian(d),g=greg(d);
