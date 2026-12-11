@@ -469,9 +469,10 @@ document.getElementById("social-refresh")?.addEventListener("click",()=>loadSoci
 document.getElementById("social-search")?.addEventListener("input",renderSocialFeed);
 document.getElementById("social-person-filter")?.addEventListener("change",renderSocialFeed);
 document.getElementById("social-platform-filter")?.addEventListener("change",renderSocialFeed);
+setInterval(()=>{if(document.visibilityState==="visible"&&document.getElementById("social")?.classList.contains("active"))loadSocialFeed(true)},5*60*1000);
 
 function showView(id){
- if(id==="social")loadSocialFeed();
+ if(id==="social")loadSocialFeed(true);
  if(id==="saved")renderSaved();
  if(id==="cinema-library")loadCinemaLibrary();
  const target=document.getElementById(id);
