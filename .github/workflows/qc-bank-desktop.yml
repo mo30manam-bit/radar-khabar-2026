@@ -54,7 +54,7 @@ jobs:
       - name: Publish versioned GitHub Release
         if: startsWith(github.ref, 'refs/tags/qc-bank-desktop-v') || (github.ref == 'refs/heads/feature/qc-bank-desktop-sync' && startsWith(github.event.head_commit.message, '[publish-qc-bank]'))
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
         shell: pwsh
         run: |
           if ($env:GITHUB_REF_NAME.StartsWith("qc-bank-desktop-v")) {
