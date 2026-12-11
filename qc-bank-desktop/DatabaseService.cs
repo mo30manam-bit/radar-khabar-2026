@@ -50,6 +50,7 @@ public sealed class DatabaseService
         CREATE TABLE IF NOT EXISTS bank_templates(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE);
         CREATE TABLE IF NOT EXISTS bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder));
         CREATE TABLE IF NOT EXISTS bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS calendar_events(id INTEGER PRIMARY KEY AUTOINCREMENT,event_date TEXT NOT NULL,title TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
         """;
         cmd.ExecuteNonQuery();
     }
@@ -385,3 +386,11 @@ public sealed class DatabaseService
         }
         finally { try { Directory.Delete(temp, true); } catch { } }
     }}
+
+public sealed class CalendarEvent
+{
+    public long Id { get; set; }
+    public string EventDate { get; set; } = "";
+    public string Title { get; set; } = "";
+    public override string ToString() => Title;
+}
