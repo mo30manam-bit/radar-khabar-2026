@@ -188,6 +188,12 @@ public partial class MainWindow : Window
         _db.AddFolder(dialog.Value); _folder = dialog.Value.Trim().Trim('/'); LoadFolders(); LoadRecords();
     }
 
+    private void Calendar_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new CalendarWindow(_db) { Owner = this };
+        window.ShowDialog();
+    }
+
     private void Journal_Click(object sender, RoutedEventArgs e)
     {
         var window = new JournalWindow(_selectedId > 0 ? _selectedId : null) { Owner = this };
