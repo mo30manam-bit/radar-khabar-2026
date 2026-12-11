@@ -384,7 +384,6 @@ public partial class MainWindow : Window
             {
                 var backupFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK", "Backups");
                 Directory.CreateDirectory(backupFolder);
-                var backupPath = Path.Combine(backupFolder, $"Before-Update-{DateTime.Now:yyyyMMdd-HHmmss}.qcbak");
                 _db.StoreBackup(backup, "Before-Update");
                 _db.PruneBackups();
             }
