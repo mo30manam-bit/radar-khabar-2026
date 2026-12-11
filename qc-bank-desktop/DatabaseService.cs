@@ -247,6 +247,59 @@ public sealed class DatabaseService
         output.Write(content, 0, content.Length);
     }
 
+    public string StoreBackup(string sourceArchive, string prefix)
+    {
+        if (!File.Exists(sourceArchive))
+            throw new FileNotFoundException("فایل موقت پشتیبان پیدا نشد؛ نسخه‌ای ذخیره نشد.", sourceArchive);
+
+        var backupFolder = Path.Combine(_root, "Backups");
+        Directory.CreateDirectory(backupFolder);
+        var safePrefix = string.Concat((prefix ?? "Backup").Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '-' : ch));
+        var destination = Path.Combine(backupFolder, $"{safePrefix}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}.qcbak");
+        var staging = destination + ".tmp";
+
+        try
+        {
+            Exception? lastError = null;
+            var copied = false;
+            for (var attempt = 1; attempt <= 4; attempt++)
+            {
+                try
+                {
+                    using var input = new FileStream(sourceArchive, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.SequentialScan);
+                    using var output = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.WriteThrough);
+                    input.CopyTo(output);
+                    output.Flush(true);
+                    copied = true;
+                    break;
+                }
+                catch (IOException ex)
+                {
+                    lastError = ex;
+                    try { if (File.Exists(staging)) File.Delete(staging); } catch { }
+                    if (attempt < 4) Thread.Sleep(200 * attempt);
+                }
+            }
+
+            if (!copied)
+                throw new IOException("فایل پشتیبان به‌دلیل قفل بودن فایل یا پوشه ذخیره نشد؛ اطلاعات اصلی دست‌نخورده باقی ماند.", lastError);
+
+            // Validate the staged archive before atomically making it visible as a completed backup.
+            using (var zip = ZipFile.OpenRead(staging))
+            {
+                if (zip.GetEntry("database/qrsaver.db") is null || zip.GetEntry("manifest.txt") is null)
+                    throw new InvalidDataException("فایل پشتیبان ناقص است؛ نسخه ذخیره نشد.");
+            }
+
+            File.Move(staging, destination, false);
+            return destination;
+        }
+        finally
+        {
+            try { if (File.Exists(staging)) File.Delete(staging); } catch { }
+        }
+    }
+
     public void PruneBackups()
     {
         var backupFolder = Path.Combine(_root, "Backups");
@@ -331,7 +384,7 @@ public sealed class DatabaseService
             {
                 var backupFolder = Path.Combine(_root, "Backups");
                 Directory.CreateDirectory(backupFolder);
-                File.Copy(safetyArchive, Path.Combine(backupFolder, $"Before-Restore-{DateTime.UtcNow:yyyyMMdd-HHmmss}.qcbak"), true);
+                StoreBackup(safetyArchive, "Before-Restore");
                 PruneBackups();
             }
             finally { try { File.Delete(safetyArchive); } catch { } }
@@ -399,7 +452,7 @@ public sealed class DatabaseService
             {
                 var backupFolder = Path.Combine(_root, "Backups");
                 Directory.CreateDirectory(backupFolder);
-                File.Copy(safetyArchive, Path.Combine(backupFolder, $"Before-Sync-{DateTime.UtcNow:yyyyMMdd-HHmmss}.qcbak"), true);
+                StoreBackup(safetyArchive, "Before-Sync");
                 PruneBackups();
             }
             finally { try { File.Delete(safetyArchive); } catch { } }
