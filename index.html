@@ -219,7 +219,7 @@ html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color
 <body>
 <div class="utility"><div class="shell"><div class="utility-right"><span><i class="live-dot"></i>پایش زنده منابع عمومی</span><span>نسخه دیجیتال</span></div><div class="utility-left"><span id="edition-date">در حال دریافت تاریخ…</span><span id="last-update">به‌روزرسانی: —</span></div></div></div>
 <header class="mast"><div class="shell mast-inner"><div class="brand-wrap"><div class="brand-mark">ر</div><div><div class="brand">رادار <span>خبر</span></div><div class="brand-sub">IRAN WATCH · NEWSROOM</div></div></div><div class="mast-note"><strong>روایت‌ها را کنار هم ببینید.</strong>پایش اخبار ایران، سرگرمی، ورزش و بازی‌های ویدیویی</div><div class="site-search-wrap"><div class="site-search"><button type="button" id="site-search-toggle" class="site-search-toggle" aria-label="باز کردن جست‌وجو" aria-expanded="false">⌕</button><input id="site-search-input" type="search" placeholder="جست‌وجو در همه مطالب…" autocomplete="off" aria-label="جست‌وجوی سراسری" hidden></div><div class="search-pop" id="site-search-results" hidden></div></div></div></header>
-<div class="nav-wrap"><nav class="shell nav" aria-label="بخش‌های روزنامه"><button class="active" data-view="front" data-i18n="home">صفحه نخست</button><button data-view="shorts">▶ ویدیو کوتاه</button><button data-view="war" data-i18n="war">WAR ROOM</button><button data-view="behind" data-i18n="behind">پشت‌پرده</button><button data-view="iranintl" data-i18n="iranintl">ایران اینترنشنال</button><button data-view="ai" data-i18n="aiNews">اخبار هوش مصنوعی</button><button data-view="ai-chat" data-i18n="assistant">دستیار رادار</button><button data-view="weather" data-i18n="weather">آب‌وهوا</button><button data-view="flights">رادار پرواز</button><button data-view="politics" data-i18n="politics">سیاست</button><button data-view="economy" data-i18n="economy">اقتصاد</button><button data-view="world" data-i18n="world">جهان و امنیت</button><button data-view="movies" data-i18n="movies">سینما و فیلم</button><button data-view="anime" data-i18n="anime">انیمه</button><button data-view="animation" data-i18n="animation">انیمیشن</button><button data-view="sports" data-i18n="sports">ورزش</button><button data-view="gaming" data-i18n="gaming">گیم</button><button data-view="memorial" data-i18n="memorial">یادبود جاویدنامان</button><button data-view="settings" data-i18n="settingsShort">تنظیمات</button><button data-view="contact" class="admin-nav-btn">ورود مدیر</button><button data-view="all" class="all-btn" data-i18n="archive">آرشیو همه خبرها ←</button></nav></div>
+<div class="nav-wrap"><nav class="shell nav" aria-label="بخش‌های روزنامه"><button class="active" data-view="front" data-i18n="home">صفحه نخست</button><button data-view="shorts">▶ ویدیو کوتاه</button><button data-view="war" data-i18n="war">WAR ROOM</button><button data-view="social">پایش شبکه‌های اجتماعی</button><button data-view="behind" data-i18n="behind">پشت‌پرده</button><button data-view="iranintl" data-i18n="iranintl">ایران اینترنشنال</button><button data-view="ai" data-i18n="aiNews">اخبار هوش مصنوعی</button><button data-view="ai-chat" data-i18n="assistant">دستیار رادار</button><button data-view="weather" data-i18n="weather">آب‌وهوا</button><button data-view="flights">رادار پرواز</button><button data-view="politics" data-i18n="politics">سیاست</button><button data-view="economy" data-i18n="economy">اقتصاد</button><button data-view="world" data-i18n="world">جهان و امنیت</button><button data-view="movies" data-i18n="movies">سینما و فیلم</button><button data-view="anime" data-i18n="anime">انیمه</button><button data-view="animation" data-i18n="animation">انیمیشن</button><button data-view="sports" data-i18n="sports">ورزش</button><button data-view="gaming" data-i18n="gaming">گیم</button><button data-view="memorial" data-i18n="memorial">یادبود جاویدنامان</button><button data-view="settings" data-i18n="settingsShort">تنظیمات</button><button data-view="contact" class="admin-nav-btn">ورود مدیر</button><button data-view="all" class="all-btn" data-i18n="archive">آرشیو همه خبرها ←</button></nav></div>
 <div class="ticker"><div class="shell ticker-inner"><span class="ticker-label">آخرین تیترها</span><div class="ticker-text" id="ticker-text">خبرها پس از دریافت خوراک‌ها در این نوار نمایش داده می‌شوند.</div></div></div>
 <main class="shell">
 <section class="section-view" id="settings">
@@ -272,6 +272,36 @@ html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color
 <section class="section-view" id="ai">
 <div class="section-heading"><h2>اخبار هوش مصنوعی</h2><p>آخرین خبرها و تحولات فناوری هوش مصنوعی</p></div>
 <div class="block-title"><h2>تازه‌ترین اخبار هوش مصنوعی</h2><a href="#" data-jump="all">آرشیو خبرها ←</a></div><div class="news-grid" id="ai-news-grid"><div class="empty">خبرهای هوش مصنوعی پس از اجرای گردآوری خودکار نمایش داده می‌شوند.</div></div>
+</section>
+<section class="section-view" id="social">
+<style>
+.social-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.social-status{background:#fff;border:1px solid var(--line);padding:12px;font-size:11px;line-height:1.8}
+.social-status strong{display:block;font-size:13px;margin-bottom:4px}
+.social-toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
+.social-toolbar input,.social-toolbar select{border:1px solid var(--line);background:#fff;padding:11px 12px;font:inherit;font-size:12px;min-width:180px}
+.social-feed{display:grid;gap:12px}
+.social-post{background:#fff;border:1px solid var(--line);padding:16px 18px;box-shadow:var(--shadow)}
+.social-post-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px}
+.social-post h3{margin:8px 0;font-size:14px}
+.social-post .social-translation{font-size:13px;line-height:2;white-space:pre-wrap}
+.social-post details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:11px}
+.social-post details p{white-space:pre-wrap;line-height:1.9}
+.social-post a{color:var(--red);font-weight:800;font-size:11px}
+.social-chip{display:inline-block;background:#f1eee8;padding:3px 8px;margin-left:5px}
+@media(max-width:700px){.social-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.social-post{padding:13px}}
+</style>
+<div class="section-heading"><h2>پایش شبکه‌های اجتماعی مقامات</h2><p>رصد مطالب عمومی، ترجمه فارسی و پیوند به منبع اصلی</p></div>
+<div class="notice">این بخش فقط محتوای عمومی قابل‌دسترسی را نمایش می‌دهد. وضعیت هر شبکه و حساب جداگانه گزارش می‌شود؛ نبود پست به معنی نبود انتشار نیست اگر دسترسی منبع فعال نباشد.</div>
+<div class="social-status-grid" id="social-platform-status"><div class="empty">در حال بررسی وضعیت شبکه‌ها…</div></div><div class="block-title"><h2>وضعیت حساب‌های تحت پایش</h2></div><div class="social-status-grid" id="social-account-status"><div class="empty">در حال بررسی حساب‌ها…</div></div>
+<div class="social-toolbar">
+<input id="social-search" type="search" placeholder="جست‌وجو در متن پست‌ها و نام افراد…">
+<select id="social-person-filter"><option value="">همه افراد</option></select>
+<select id="social-platform-filter"><option value="">همه شبکه‌ها</option></select>
+<button type="button" class="filter-btn" id="social-refresh">به‌روزرسانی</button>
+</div>
+<div class="results-count" id="social-count">در حال دریافت پست‌ها…</div>
+<div class="social-feed" id="social-feed"><div class="empty">در حال بارگذاری…</div></div>
 </section>
 <section class="section-view" id="ai-chat" aria-label="دستیار هوشمند رادار خبر">
  <div class="radar-assistant-panel">
@@ -396,7 +426,54 @@ function renderGrid(id,items,limit){const el=$(id);if(!el)return;const list=type
 function miniList(id,items){const el=$(id);if(!el)return;el.innerHTML=items.length?items.slice(0,4).map(n=>'<div class="mini"><a href="'+esc(n.url||"#")+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a></div>').join(""):'<div class="mini">هنوز موردی دریافت نشده است.</div>'}
 function sourceItems(name){return allItems.filter(n=>n.source===name)}
 function setupNav(){const nav=document.querySelector(".nav");if(nav&&!nav.dataset.radarBound){nav.dataset.radarBound="1";nav.addEventListener("click",event=>{const button=event.target.closest("button[data-view]");if(!button||!nav.contains(button))return;event.preventDefault();showView(button.dataset.view)})}document.querySelectorAll("[data-jump]").forEach(a=>{if(a.dataset.radarBound)return;a.dataset.radarBound="1";a.addEventListener("click",e=>{e.preventDefault();showView(a.dataset.jump)})})}
+let socialFeedCache=null;
+async function loadSocialFeed(force=false){
+ const grid=document.getElementById("social-feed"),status=document.getElementById("social-platform-status"),accountStatus=document.getElementById("social-account-status");
+ if(!grid||(!force&&grid.dataset.loaded==="1"))return;
+ grid.innerHTML='<div class="empty">در حال دریافت آخرین مطالب شبکه‌ها…</div>';
+ try{
+  const response=await fetch("data/social.json?ts="+Date.now(),{cache:"no-store"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  socialFeedCache=await response.json();grid.dataset.loaded="1";
+  const platforms=socialFeedCache.platforms||[];
+  const labels={x:"X",truth_social:"Truth Social",threads:"Threads",instagram:"Instagram",facebook:"Facebook",youtube:"YouTube",telegram:"Telegram",bluesky:"Bluesky",tiktok:"TikTok"};
+  const statusLabels={ready:"قابل پایش",needs_token:"توکن لازم است",token_rejected:"توکن نامعتبر است",requires_licensed_access:"نیازمند مجوز تجاری",requires_meta_review:"نیازمند تأیید Meta",limited:"دسترسی محدود",channel_ids_needed:"شناسه کانال لازم است",not_configured:"تنظیم نشده",needs_manual_confirmation:"نیازمند تأیید حساب",requires_platform_access:"نیازمند دسترسی پلتفرم",unauthorized:"خطای احراز هویت",error:"خطای دریافت",ok:"فعال"};
+  status.innerHTML=platforms.map(p=>'<div class="social-status"><strong>'+esc(labels[p.platform]||p.platform)+'</strong><span>'+esc(statusLabels[p.status]||p.status)+'</span><div>'+esc(p.detail||"")+'</div></div>').join("");
+  if(accountStatus){const accounts=socialFeedCache.accounts||[];accountStatus.innerHTML=accounts.map(a=>'<div class="social-status"><strong>'+esc(a.person||"حساب")+'</strong><span>'+esc(labels[a.platform]||a.platform||"")+(a.account?" · @"+esc(a.account):"")+'</span><div>'+esc(statusLabels[a.status]||a.status||"نامشخص")+(a.items?" · "+Number(a.items).toLocaleString("fa-IR")+" مطلب":"")+(a.error?" · "+esc(a.error):"")+'</div></div>').join("")||'<div class="empty">حسابی ثبت نشده است.</div>';}
+  const people=[...new Map((socialFeedCache.items||[]).map(x=>[x.person_id,x.person])).entries()];
+  const person=document.getElementById("social-person-filter"),platform=document.getElementById("social-platform-filter");
+  const keepPerson=person.value,keepPlatform=platform.value;
+  person.innerHTML='<option value="">همه افراد</option>'+people.map(x=>'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>').join("");
+  platform.innerHTML='<option value="">همه شبکه‌ها</option>'+[...new Set((socialFeedCache.items||[]).map(x=>x.platform))].map(x=>'<option value="'+esc(x)+'">'+esc(labels[x]||x)+'</option>').join("");
+  person.value=keepPerson;platform.value=keepPlatform;
+  renderSocialFeed();
+ }catch(error){
+  grid.dataset.loaded="0";grid.innerHTML='<div class="empty">خوراک شبکه‌های اجتماعی فعلاً دریافت نشد. '+esc(error.message||"")+'</div>';
+  status.innerHTML='<div class="social-status"><strong>وضعیت دریافت</strong>خطا در خواندن data/social.json</div>';
+ }
+}
+function renderSocialFeed(){
+ const data=socialFeedCache||{},items=data.items||[],q=(document.getElementById("social-search")?.value||"").trim().toLocaleLowerCase("fa");
+ const who=document.getElementById("social-person-filter")?.value||"",platform=document.getElementById("social-platform-filter")?.value||"";
+ const labels={x:"X",truth_social:"Truth Social",threads:"Threads",instagram:"Instagram",facebook:"Facebook",youtube:"YouTube",telegram:"Telegram",bluesky:"Bluesky",tiktok:"TikTok"};
+ const filtered=items.filter(x=>(!who||x.person_id===who)&&(!platform||x.platform===platform)&&(!q||[x.person,x.person_en,x.original_text,x.translation_fa,x.handle].join(" ").toLocaleLowerCase("fa").includes(q)));
+ document.getElementById("social-count").textContent=filtered.length.toLocaleString("fa-IR")+" پست · آخرین بروزرسانی خوراک: "+(data.updated?new Date(data.updated).toLocaleString("fa-IR"):"نامشخص");
+ const grid=document.getElementById("social-feed");
+ grid.innerHTML=filtered.length?filtered.map(x=>{
+  const date=x.published_at?new Date(x.published_at).toLocaleString("fa-IR"):"زمان نامشخص";
+  const translation=x.translation_status==="translated"?esc(x.translation_fa||""):'<span class="social-chip">ترجمه در دسترس نیست؛ متن اصلی را ببینید</span>';
+  const kind={repost:"بازنشر",reply:"پاسخ",reply_or_quote:"پاسخ/نقل‌قول",post:"پست",video:"ویدئو"}[x.kind]||"مطلب";
+  return '<article class="social-post"><div class="social-post-head"><span><strong>'+esc(x.person)+'</strong> · '+esc(labels[x.platform]||x.platform)+' · @'+esc(x.handle||"")+'</span><span>'+esc(date)+' · '+esc(kind)+'</span></div><div class="social-translation">'+translation+'</div><details><summary>مشاهده متن اصلی</summary><p>'+esc(x.original_text||"")+'</p></details><div style="margin-top:12px"><a href="'+esc(x.url||"#")+'" target="_blank" rel="noopener noreferrer">مشاهده مطلب اصلی ↗</a></div></article>';
+ }).join(""):'<div class="empty">مطلبی مطابق فیلترها پیدا نشد یا هنوز خوراکی از منابع فعال دریافت نشده است.</div>';
+}
+document.getElementById("social-refresh")?.addEventListener("click",()=>loadSocialFeed(true));
+document.getElementById("social-search")?.addEventListener("input",renderSocialFeed);
+document.getElementById("social-person-filter")?.addEventListener("change",renderSocialFeed);
+document.getElementById("social-platform-filter")?.addEventListener("change",renderSocialFeed);
+setInterval(()=>{if(document.visibilityState==="visible"&&document.getElementById("social")?.classList.contains("active"))loadSocialFeed(true)},5*60*1000);
+
 function showView(id){
+ if(id==="social")loadSocialFeed(true);
  if(id==="saved")renderSaved();
  if(id==="cinema-library")loadCinemaLibrary();
  const target=document.getElementById(id);
