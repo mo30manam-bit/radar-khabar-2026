@@ -24,15 +24,15 @@ Work stays on `feature/qc-bank-desktop-sync`; do not merge or publish a release 
 - [ ] Webcam QR/barcode scanner with format selection and flash/device controls where supported
 - [ ] Scan a single image and batch scan a selected folder
 - [ ] Review detected codes, select which to save, and show a scan report
-- [ ] Generate QR/barcode previews, zoom, save PNG, copy/share image
+- [x] Generate QR/barcode previews, zoom, save PNG (build validation pending; copy/share image remains pending)
 
 ### 3. Templates and journal
 - [ ] Bank template CRUD, manual entry, scan individual template items
 - [x] Dated journal entries with optional link to the selected record (folder-specific filtering remains pending)
 
 ### 4. Calendar
-- [ ] Persian calendar view and event CRUD
-- [ ] Persian/Gregorian date conversion and date utilities
+- [x] Persian calendar view and local event CRUD (build/runtime validation pending)
+- [ ] Persian/Gregorian date conversion, holiday/event dataset parity, and date utilities
 
 ### 5. Backup and transfer
 - [x] Export full backup and additive merge
@@ -47,7 +47,7 @@ Work stays on `feature/qc-bank-desktop-sync`; do not merge or publish a release 
 - [ ] Native Windows System Tray behavior, restore-window and exit actions are implemented; build/runtime validation pending
 - [x] Safe in-app update flow with SHA256 verification, backup-before-install, and startup update check (release publishing still pending)
 
-## Release/update blocker found (2026-12-10)
+## Current parity fixes (2026-12-11)\n- [x] Android desktop-sync IP field accepts a complete dotted IPv4 address.\n- [x] Windows theme defines explicit high-contrast foreground/background styles for text inputs, combo boxes, and data-grid cells.\n- [x] Windows Persian calendar with locally persisted user events.\n- [x] Windows QR/barcode visual preview with zoom and PNG export.\n- [ ] Build, runtime, and data-preservation validation on Windows and Android devices.\n\n## Release/update blocker found (2026-12-10)
 The desktop updater only accepts GitHub Releases whose tag begins with
 `qc-bank-desktop-v` and which contain both
 `QC-BANK-Desktop-Setup.exe` and `QC-BANK-Desktop-Setup.exe.sha256`.
