@@ -293,7 +293,7 @@ html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color
 </style>
 <div class="section-heading"><h2>پایش شبکه‌های اجتماعی مقامات</h2><p>رصد مطالب عمومی، ترجمه فارسی و پیوند به منبع اصلی</p></div>
 <div class="notice">این بخش فقط محتوای عمومی قابل‌دسترسی را نمایش می‌دهد. وضعیت هر شبکه و حساب جداگانه گزارش می‌شود؛ نبود پست به معنی نبود انتشار نیست اگر دسترسی منبع فعال نباشد.</div>
-<div class="social-status-grid" id="social-platform-status"><div class="empty">در حال بررسی وضعیت شبکه‌ها…</div></div>
+<div class="social-status-grid" id="social-platform-status"><div class="empty">در حال بررسی وضعیت شبکه‌ها…</div></div><div class="block-title"><h2>وضعیت حساب‌های تحت پایش</h2></div><div class="social-status-grid" id="social-account-status"><div class="empty">در حال بررسی حساب‌ها…</div></div>
 <div class="social-toolbar">
 <input id="social-search" type="search" placeholder="جست‌وجو در متن پست‌ها و نام افراد…">
 <select id="social-person-filter"><option value="">همه افراد</option></select>
@@ -428,7 +428,7 @@ function sourceItems(name){return allItems.filter(n=>n.source===name)}
 function setupNav(){const nav=document.querySelector(".nav");if(nav&&!nav.dataset.radarBound){nav.dataset.radarBound="1";nav.addEventListener("click",event=>{const button=event.target.closest("button[data-view]");if(!button||!nav.contains(button))return;event.preventDefault();showView(button.dataset.view)})}document.querySelectorAll("[data-jump]").forEach(a=>{if(a.dataset.radarBound)return;a.dataset.radarBound="1";a.addEventListener("click",e=>{e.preventDefault();showView(a.dataset.jump)})})}
 let socialFeedCache=null;
 async function loadSocialFeed(force=false){
- const grid=document.getElementById("social-feed"),status=document.getElementById("social-platform-status");
+ const grid=document.getElementById("social-feed"),status=document.getElementById("social-platform-status"),accountStatus=document.getElementById("social-account-status");
  if(!grid||(!force&&grid.dataset.loaded==="1"))return;
  grid.innerHTML='<div class="empty">در حال دریافت آخرین مطالب شبکه‌ها…</div>';
  try{
@@ -437,8 +437,9 @@ async function loadSocialFeed(force=false){
   socialFeedCache=await response.json();grid.dataset.loaded="1";
   const platforms=socialFeedCache.platforms||[];
   const labels={x:"X",truth_social:"Truth Social",threads:"Threads",instagram:"Instagram",facebook:"Facebook",youtube:"YouTube",telegram:"Telegram",bluesky:"Bluesky",tiktok:"TikTok"};
-  const statusLabels={ready:"قابل پایش",needs_token:"توکن لازم است",requires_licensed_access:"نیازمند مجوز تجاری",requires_meta_review:"نیازمند تأیید Meta",limited:"دسترسی محدود",channel_ids_needed:"شناسه کانال لازم است",not_configured:"تنظیم نشده"};
+  const statusLabels={ready:"قابل پایش",needs_token:"توکن لازم است",token_rejected:"توکن نامعتبر است",requires_licensed_access:"نیازمند مجوز تجاری",requires_meta_review:"نیازمند تأیید Meta",limited:"دسترسی محدود",channel_ids_needed:"شناسه کانال لازم است",not_configured:"تنظیم نشده",needs_manual_confirmation:"نیازمند تأیید حساب",requires_platform_access:"نیازمند دسترسی پلتفرم",unauthorized:"خطای احراز هویت",error:"خطای دریافت",ok:"فعال"};
   status.innerHTML=platforms.map(p=>'<div class="social-status"><strong>'+esc(labels[p.platform]||p.platform)+'</strong><span>'+esc(statusLabels[p.status]||p.status)+'</span><div>'+esc(p.detail||"")+'</div></div>').join("");
+  if(accountStatus){const accounts=socialFeedCache.accounts||[];accountStatus.innerHTML=accounts.map(a=>'<div class="social-status"><strong>'+esc(a.person||"حساب")+'</strong><span>'+esc(labels[a.platform]||a.platform||"")+(a.account?" · @"+esc(a.account):"")+'</span><div>'+esc(statusLabels[a.status]||a.status||"نامشخص")+(a.items?" · "+Number(a.items).toLocaleString("fa-IR")+" مطلب":"")+(a.error?" · "+esc(a.error):"")+'</div></div>').join("")||'<div class="empty">حسابی ثبت نشده است.</div>';}
   const people=[...new Map((socialFeedCache.items||[]).map(x=>[x.person_id,x.person])).entries()];
   const person=document.getElementById("social-person-filter"),platform=document.getElementById("social-platform-filter");
   const keepPerson=person.value,keepPlatform=platform.value;
