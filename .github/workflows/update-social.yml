@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: feature/social-monitoring
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -43,5 +43,5 @@ jobs:
             echo "No social feed changes."
           else
             git commit -m "Update public political social feed"
-            git push origin HEAD:feature/social-monitoring
+            git push origin HEAD:${{ github.ref_name }}
           fi
