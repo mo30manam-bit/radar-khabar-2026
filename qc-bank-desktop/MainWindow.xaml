@@ -12,6 +12,7 @@
           <TextBlock Text="نسخه دسکتاپ · آرشیو QR و بارکد" Foreground="#9BB0C9" Margin="0,4,0,0"/>
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+          <Button Content="تقویم" Click="Calendar_Click"/>
           <Button Content="دفترچه گزارش" Click="Journal_Click"/>
           <Button Content="پشتیبان‌گیری" Click="Export_Click"/>
           <Button Content="ادغام فایل پشتیبان" Click="Import_Click"/>
