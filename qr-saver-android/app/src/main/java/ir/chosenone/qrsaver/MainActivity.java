@@ -335,8 +335,10 @@ public class MainActivity extends FragmentActivity {
     void zipImageWithRetry(ZipOutputStream zip,File image)throws Exception{
         byte[] content=null;Exception last=null;
         for(int attempt=1;attempt<=4;attempt++){
-            try{content=java.nio.file.Files.readAllBytes(image.toPath());break;}
-            catch(IOException e){last=e;if(attempt<4)Thread.sleep(150L*attempt);}
+            try(ByteArrayOutputStream bytes=new ByteArrayOutputStream();InputStream input=new FileInputStream(image)){
+                byte[] buffer=new byte[8192];int count;while((count=input.read(buffer))>0)bytes.write(buffer,0,count);
+                content=bytes.toByteArray();break;
+            }catch(IOException e){last=e;if(attempt<4)Thread.sleep(150L*attempt);}
         }
         if(content==null)throw new IOException("تصویر "+image.getName()+" در حال استفاده است؛ برای جلوگیری از بکاپ ناقص عملیات متوقف شد",last);
         zip.putNextEntry(new ZipEntry("images/"+image.getName()));
