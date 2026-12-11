@@ -5,6 +5,10 @@ using System.Windows.Media;
 using Button = System.Windows.Controls.Button;
 using ListBox = System.Windows.Controls.ListBox;
 using TextBox = System.Windows.Controls.TextBox;
+using Orientation = System.Windows.Controls.Orientation;
+using Color = System.Windows.Media.Color;
+using Brushes = System.Windows.Media.Brushes;
+using MessageBox = System.Windows.MessageBox;
 
 namespace QcBank.Desktop;
 
@@ -26,7 +30,7 @@ public sealed class CalendarWindow : Window
         Title = "QC BANK · تقویم هوشمند";
         Width = 760; Height = 720; MinWidth = 620; MinHeight = 600;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        FlowDirection = FlowDirection.RightToLeft;
+        FlowDirection = System.Windows.FlowDirection.RightToLeft;
         Background = new SolidColorBrush(Color.FromRgb(11,18,32));
         Foreground = Brushes.White;
         Build();
@@ -46,13 +50,13 @@ public sealed class CalendarWindow : Window
     {
         var root = new DockPanel { Margin = new Thickness(16) };
         Content = root;
-        var top = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        var top = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
         DockPanel.SetDock(top,Dock.Top); root.Children.Add(top);
         top.Children.Add(MakeButton("ماه قبل",()=>{_month=_pc.AddMonths(_month,-1);RenderMonth();}));
         _monthTitle.FontSize=22; _monthTitle.FontWeight=FontWeights.Bold; _monthTitle.Foreground=Brushes.White;
         _monthTitle.VerticalAlignment=VerticalAlignment.Center; _monthTitle.Margin=new Thickness(24,0,24,0); top.Children.Add(_monthTitle);
         top.Children.Add(MakeButton("ماه بعد",()=>{_month=_pc.AddMonths(_month,1);RenderMonth();}));
-        var yearRow=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center};
+        var yearRow=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=System.Windows.HorizontalAlignment.Center};
         DockPanel.SetDock(yearRow,Dock.Top);root.Children.Add(yearRow);
         yearRow.Children.Add(MakeButton("سال قبل",()=>{_month=_pc.AddYears(_month,-1);RenderMonth();}));
         yearRow.Children.Add(MakeButton("امروز",()=>{_selected=DateTime.Today;_month=DateTime.Today;RenderMonth();RenderEvents();}));
@@ -79,7 +83,7 @@ public sealed class CalendarWindow : Window
         for(int c=0;c<7;c++)_days.ColumnDefinitions.Add(new ColumnDefinition());
         for(int r=0;r<7;r++)_days.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
         string[] week={"شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه"};
-        for(int c=0;c<7;c++){var h=new TextBlock{Text=week[c],Foreground=new SolidColorBrush(Color.FromRgb(184,201,218)),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.Bold};Grid.SetRow(h,0);Grid.SetColumn(h,c);_days.Children.Add(h);}
+        for(int c=0;c<7;c++){var h=new TextBlock{Text=week[c],Foreground=new SolidColorBrush(Color.FromRgb(184,201,218)),HorizontalAlignment=System.Windows.HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.Bold};Grid.SetRow(h,0);Grid.SetColumn(h,c);_days.Children.Add(h);}
         DateTime first=_pc.ToDateTime(y,m,1,0,0,0,0);
         int offset=((int)first.DayOfWeek+1)%7;
         int max=_pc.GetDaysInMonth(y,m);
