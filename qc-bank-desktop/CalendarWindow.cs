@@ -97,7 +97,7 @@ public sealed class CalendarWindow : Window
             int index=offset+d-1;Grid.SetRow(b,1+index/7);Grid.SetColumn(b,index%7);_days.Children.Add(b);
         }
     }
-    private string Key()=>_selected.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture);
+    private string Key()=>$"{_pc.GetYear(_selected):0000}-{_pc.GetMonth(_selected):00}-{_pc.GetDayOfMonth(_selected):00}";
     private void RenderEvents()
     {
         _dateTitle.Text=$"رویدادهای {_pc.GetYear(_selected)}/{_pc.GetMonth(_selected):00}/{_pc.GetDayOfMonth(_selected):00}  ·  {_selected:yyyy-MM-dd}";
