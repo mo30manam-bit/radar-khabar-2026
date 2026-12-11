@@ -525,6 +525,18 @@ public class MainActivity extends FragmentActivity {
             Cursor meta=incoming.rawQuery("SELECT key,value FROM bank_template_meta",null);while(meta.moveToNext()){ContentValues item=new ContentValues();item.put("key",meta.getString(0));item.put("value",meta.getString(1));target.insertWithOnConflict("bank_template_meta",null,item,SQLiteDatabase.CONFLICT_IGNORE);}meta.close();
             Cursor history=incoming.rawQuery("SELECT qr_id,action,old_name,old_description,old_value,old_format,new_name,new_description,new_value,new_format,created_at FROM qr_history",null);
             while(history.moveToNext()){long oldQr=history.getLong(0);Long mapped=idMap.get(oldQr);if(mapped==null)continue;long created=history.getLong(10);Cursor duplicate=target.rawQuery("SELECT 1 FROM qr_history WHERE qr_id=? AND action=? AND created_at=? LIMIT 1",new String[]{String.valueOf(mapped),history.getString(1),String.valueOf(created)});boolean found=duplicate.moveToFirst();duplicate.close();if(found)continue;ContentValues h=new ContentValues();h.put("qr_id",mapped);h.put("action",history.getString(1));h.put("old_name",history.isNull(2)?null:history.getString(2));h.put("old_description",history.isNull(3)?null:history.getString(3));h.put("old_value",history.isNull(4)?null:history.getString(4));h.put("old_format",history.isNull(5)?null:history.getString(5));h.put("new_name",history.isNull(6)?null:history.getString(6));h.put("new_description",history.isNull(7)?null:history.getString(7));h.put("new_value",history.isNull(8)?null:history.getString(8));h.put("new_format",history.isNull(9)?null:history.getString(9));h.put("created_at",created);target.insert("qr_history",null,h);}history.close();
+            Cursor calendarTable=incoming.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='calendar_events'",null);
+            boolean hasCalendar=calendarTable.moveToFirst();calendarTable.close();
+            if(hasCalendar){
+                Cursor calendarEvents=incoming.rawQuery("SELECT event_date,title,created_at FROM calendar_events",null);
+                while(calendarEvents.moveToNext()){
+                    String eventDate=calendarEvents.getString(0),eventTitle=calendarEvents.getString(1),createdAt=calendarEvents.isNull(2)?null:calendarEvents.getString(2);
+                    Cursor duplicate=target.rawQuery("SELECT 1 FROM calendar_events WHERE event_date=? AND title=? LIMIT 1",new String[]{eventDate,eventTitle});
+                    boolean exists=duplicate.moveToFirst();duplicate.close();
+                    if(!exists){ContentValues event=new ContentValues();event.put("event_date",eventDate);event.put("title",eventTitle);if(createdAt!=null)event.put("created_at",createdAt);target.insert("calendar_events",null,event);}
+                }
+                calendarEvents.close();
+            }
             target.setTransactionSuccessful();
         }finally{target.endTransaction();incoming.close();}
         File liveImages=new File(getFilesDir(),"qr-images");if(!liveImages.exists())liveImages.mkdirs();
