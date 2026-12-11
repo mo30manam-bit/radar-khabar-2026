@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11T18:06:30.855689+00:00",
+  "updated": "2026-12-11T18:07:07.870637+00:00",
   "items": [
     {
       "id": "2af2aac520809fc6dc5426db",
@@ -188,18 +188,24 @@
       "items": 0
     },
     {
-      "platform": "unknown",
+      "person": "دونالد ترامپ",
+      "platform": "x",
+      "account": "realDonaldTrump",
       "ok": false,
-      "status": "error",
+      "status": "unauthorized",
+      "http_status": 401,
       "items": 0,
-      "error": "HTTP Error 401: Unauthorized"
+      "error": "Platform API returned HTTP 401"
     },
     {
-      "platform": "unknown",
+      "person": "بنیامین نتانیاهو",
+      "platform": "x",
+      "account": "netanyahu",
       "ok": false,
-      "status": "error",
+      "status": "unauthorized",
+      "http_status": 401,
       "items": 0,
-      "error": "HTTP Error 401: Unauthorized"
+      "error": "Platform API returned HTTP 401"
     },
     {
       "platform": "telegram",
@@ -209,32 +215,41 @@
       "items": 6
     },
     {
-      "platform": "unknown",
+      "person": "اسکات بسنت",
+      "platform": "x",
+      "account": "SecScottBessent",
       "ok": false,
-      "status": "error",
+      "status": "unauthorized",
+      "http_status": 401,
       "items": 0,
-      "error": "HTTP Error 401: Unauthorized"
+      "error": "Platform API returned HTTP 401"
     },
     {
-      "platform": "unknown",
+      "person": "مارکو روبیو",
+      "platform": "x",
+      "account": "marcorubio",
       "ok": false,
-      "status": "error",
+      "status": "unauthorized",
+      "http_status": 401,
       "items": 0,
-      "error": "HTTP Error 401: Unauthorized"
+      "error": "Platform API returned HTTP 401"
     },
     {
-      "platform": "unknown",
+      "person": "جی‌دی ونس",
+      "platform": "x",
+      "account": "JDVance",
       "ok": false,
-      "status": "error",
+      "status": "unauthorized",
+      "http_status": 401,
       "items": 0,
-      "error": "HTTP Error 401: Unauthorized"
+      "error": "Platform API returned HTTP 401"
     }
   ],
   "platforms": [
     {
       "platform": "x",
-      "status": "ready",
-      "detail": "API رسمی X؛ recent search دارای پنجره زمانی و سهمیه است."
+      "status": "token_rejected",
+      "detail": "API رسمی X؛ recent search دارای پنجره زمانی و سهمیه است. در صورت HTTP 401 توکن باید در تنظیمات GitHub اصلاح شود."
     },
     {
       "platform": "bluesky",
@@ -279,39 +294,54 @@
   ],
   "errors": [
     {
-      "platform": "unknown",
+      "person": "دونالد ترامپ",
+      "platform": "x",
+      "account": "realDonaldTrump",
       "ok": false,
-      "status": "error",
+      "status": "unauthorized",
+      "http_status": 401,
       "items": 0,
-      "error": "HTTP Error 401: Unauthorized"
+      "error": "Platform API returned HTTP 401"
     },
     {
-      "platform": "unknown",
+      "person": "بنیامین نتانیاهو",
+      "platform": "x",
+      "account": "netanyahu",
       "ok": false,
-      "status": "error",
+      "status": "unauthorized",
+      "http_status": 401,
       "items": 0,
-      "error": "HTTP Error 401: Unauthorized"
+      "error": "Platform API returned HTTP 401"
     },
     {
-      "platform": "unknown",
+      "person": "اسکات بسنت",
+      "platform": "x",
+      "account": "SecScottBessent",
       "ok": false,
-      "status": "error",
+      "status": "unauthorized",
+      "http_status": 401,
       "items": 0,
-      "error": "HTTP Error 401: Unauthorized"
+      "error": "Platform API returned HTTP 401"
     },
     {
-      "platform": "unknown",
+      "person": "مارکو روبیو",
+      "platform": "x",
+      "account": "marcorubio",
       "ok": false,
-      "status": "error",
+      "status": "unauthorized",
+      "http_status": 401,
       "items": 0,
-      "error": "HTTP Error 401: Unauthorized"
+      "error": "Platform API returned HTTP 401"
     },
     {
-      "platform": "unknown",
+      "person": "جی‌دی ونس",
+      "platform": "x",
+      "account": "JDVance",
       "ok": false,
-      "status": "error",
+      "status": "unauthorized",
+      "http_status": 401,
       "items": 0,
-      "error": "HTTP Error 401: Unauthorized"
+      "error": "Platform API returned HTTP 401"
     }
   ],
   "x_since_ids": {},
