@@ -1,0 +1,33 @@
+name: Validate Social Monitor
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/collect_social.py"
+      - "data/social_accounts.json"
+      - "data/social.json"
+      - ".github/workflows/validate-social.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Validate Python syntax
+        run: python -m py_compile scripts/collect_social.py
+      - name: Validate social JSON files
+        run: |
+          python - <<'PY'
+          import json
+          for path in ("data/social_accounts.json", "data/social.json"):
+              with open(path, encoding="utf-8") as handle:
+                  json.load(handle)
+              print("Valid JSON:", path)
+          PY
