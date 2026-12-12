@@ -344,6 +344,18 @@ public partial class MainWindow : Window
 
     private void ReceiveQrBackupFromImages()
     {
+        var mode = MessageBox.Show(
+            "روش دریافت بکاپ را انتخاب کن.\n\nYes: اسکن زنده با دوربین/وب‌کم ویندوز\nNo: انتخاب تصاویر QR از گالری\nCancel: انصراف",
+            "دریافت آفلاین QR", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        if (mode == MessageBoxResult.Cancel) return;
+        if (mode == MessageBoxResult.Yes)
+        {
+            var scanner = new WebcamQrScannerWindow { Owner = this };
+            scanner.Completed += payloads => ImportQrBackupPayloads(payloads);
+            scanner.ShowDialog();
+            return;
+        }
+
         var dialog = new OpenFileDialog { Filter = "QR Images (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp", Multiselect = true, Title = "تمام تصاویر قطعات QR بکاپ را انتخاب کن" };
         if (dialog.ShowDialog() != true) return;
         try
@@ -354,6 +366,18 @@ public partial class MainWindow : Window
                 var payload = DecodeQrPayload(file);
                 if (payload is not null && payload.StartsWith("QCBANKQR1|", StringComparison.Ordinal)) payloads.Add(payload);
             }
+            ImportQrBackupPayloads(payloads);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("خواندن تصاویر QR ناموفق بود: " + ex.Message, "QC BANK", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void ImportQrBackupPayloads(IReadOnlyCollection<string> payloads)
+    {
+        try
+        {
             var assembled = QrBackupProtocol.Assemble(payloads);
             var temp = Path.Combine(Path.GetTempPath(), "QC-BANK-QR-" + Guid.NewGuid().ToString("N") + ".qcbak");
             File.WriteAllBytes(temp, assembled.Archive);
@@ -371,7 +395,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show("دریافت بکاپ QR ناموفق بود: " + ex.Message + "\nمطمئن شو تمام تصاویر متعلق به یک انتقال هستند.", "QC BANK", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("دریافت بکاپ QR ناموفق بود: " + ex.Message + "\nمطمئن شو تمام قطعات متعلق به یک انتقال هستند.", "QC BANK", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
