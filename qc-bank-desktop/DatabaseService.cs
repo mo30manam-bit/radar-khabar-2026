@@ -340,6 +340,7 @@ public sealed class DatabaseService
             var manifestPath = Path.Combine(staging, "manifest.txt");
             if (!File.Exists(incomingDatabase) || !File.Exists(manifestPath))
                 throw new InvalidDataException("فایل پشتیبان کامل نیست یا manifest ندارد.");
+            ValidateBackupPayload(incomingDatabase, Path.Combine(staging, "images"), manifestPath);
 
             var expectedHash = File.ReadAllLines(manifestPath)
                 .FirstOrDefault(line => line.StartsWith("database_sha256=", StringComparison.Ordinal))
