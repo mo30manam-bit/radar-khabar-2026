@@ -577,7 +577,7 @@ public class MainActivity extends FragmentActivity {
                         String name;
                         try{name=new String(android.util.Base64.decode(parts[2],android.util.Base64.DEFAULT),StandardCharsets.UTF_8);}catch(Exception bad){name="رایانه QC BANK";}
                         if(name.trim().isEmpty())name="رایانه QC BANK";
-                        String row=name+"  •  "+ip+"  •  "+port;
+                        String row=name+"  •  آماده اتصال";
                         found.put(ip+"|"+port+"|"+key,row);
                     }
                 }catch(Exception e){failure=e.getMessage()==null?"خطا در جست‌وجوی شبکه":e.getMessage();}
@@ -589,7 +589,7 @@ public class MainActivity extends FragmentActivity {
             protected void onPostExecute(ArrayList<String> devices){
                 if(searching.isShowing())searching.dismiss();
                 if(devices==null||devices.isEmpty()){
-                    String reason=failure.isEmpty()?"هیچ رایانه‌ای پیدا نشد. هر دو دستگاه باید به یک Wi-Fi یا هات‌اسپات متصل باشند و ارتباط دستگاه‌به‌دستگاه و مجوز QC BANK در فایروال ویندوز فعال باشد.":failure;
+                    String reason=failure.isEmpty()?"هیچ رایانه‌ای پیدا نشد. هر دو دستگاه باید روی یک شبکه Wi-Fi یا هات‌اسپات باشند؛ قابلیت جداسازی دستگاه‌ها (AP/client isolation) نباید فعال باشد و فایروال ویندوز باید به QC BANK در شبکه Private اجازه دسترسی بدهد.":failure;
                     new AlertDialog.Builder(MainActivity.this).setTitle("دستگاهی پیدا نشد").setMessage(reason+"\n\nجست‌وجو را پس از بررسی شبکه دوباره انجام بده.").setPositiveButton("تلاش دوباره",(d,w)->showDesktopSyncDialog()).setNegativeButton("بستن",null).show();
                     return;
                 }
@@ -644,7 +644,7 @@ public class MainActivity extends FragmentActivity {
                     if(healthCode!=200||!"QC-BANK-SYNC/1".equals(healthBody)){
                         if(healthCode==401&&healthBody.contains("PAIRING_CODE_EXPIRED"))throw new IOException("کد اتصال منقضی شده است. در رایانه سینک را متوقف و دوباره شروع کن تا کد جدید بگیری.");
                         if(healthCode==401&&healthBody.contains("PAIRING_CODE_INVALID"))throw new IOException("کد اتصال اشتباه است. کد چهاررقمی رایانه را دوباره وارد کن.");
-                        throw new IOException("پیش‌بررسی اتصال ناموفق بود؛ HTTP "+healthCode+" "+healthBody+". IP و دسترسی فایروال را بررسی کن.");
+                        throw new IOException("پیش‌بررسی اتصال ناموفق بود؛ HTTP "+healthCode+" "+healthBody+". اتصال شبکه و مجوز QC BANK در فایروال را بررسی کن.");
                     }
                     phoneBackup=createBackupArchive();
                     java.net.URL postUrl=new java.net.URL(base+"/sync");
@@ -663,7 +663,7 @@ public class MainActivity extends FragmentActivity {
                     failure=e.getMessage()==null?"خطای ارتباط":e.getMessage();
                     String lower=failure.toLowerCase(java.util.Locale.ROOT);
                     if(lower.contains("timeout")||lower.contains("timed out")||lower.contains("refused")||lower.contains("unreachable")||lower.contains("failed to connect")||lower.contains("no route")){
-                        failure="ارتباط با لپ‌تاپ برقرار نشد. بررسی کن گوشی و لپ‌تاپ به هات‌اسپات گوشی وصل باشند، آدرس IPv4 لپ‌تاپ درست باشد و Windows Firewall اجازه دسترسی QC BANK در شبکه Private را بدهد. بعضی هات‌اسپات‌ها ارتباط بین دستگاه‌ها را مسدود می‌کنند.\n\n"+failure;
+                        failure="ارتباط با رایانه برقرار نشد. بررسی کن هر دو دستگاه روی یک شبکه Wi-Fi یا هات‌اسپات باشند و فایروال ویندوز اجازه دسترسی QC BANK در شبکه Private را بدهد. بعضی شبکه‌ها ارتباط مستقیم دستگاه‌ها را مسدود می‌کنند.\n\n"+failure;
                     }
                     return null;
                 }
@@ -672,7 +672,7 @@ public class MainActivity extends FragmentActivity {
             protected void onPostExecute(String result){
                 if(progress.isShowing())progress.dismiss();
                 if(result!=null){refresh();createAutomaticBackup(true);new AlertDialog.Builder(MainActivity.this).setTitle("همگام‌سازی انجام شد").setMessage("اتصال برقرار شد و "+added+" رکورد جدید از لپ‌تاپ به گوشی اضافه شد. اطلاعات قبلی حذف نشدند.").setPositiveButton("باشه",null).show();}
-                else new AlertDialog.Builder(MainActivity.this).setTitle("همگام‌سازی ناموفق بود").setMessage(failure+"\n\nآدرس، کد اتصال، شبکه Wi-Fi و اجازه دسترسی در فایروال ویندوز را بررسی کن.").setPositiveButton("باشه",null).show();
+                else new AlertDialog.Builder(MainActivity.this).setTitle("همگام‌سازی ناموفق بود").setMessage(failure+"\n\nاتصال Wi-Fi و اجازه دسترسی QC BANK در فایروال ویندوز را بررسی کن.").setPositiveButton("باشه",null).show();
             }
         }.execute();
     }
