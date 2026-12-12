@@ -316,13 +316,20 @@ public class MainActivity extends FragmentActivity {
             String hash=sha256(snapshot);
             try(FileOutputStream fos=new FileOutputStream(target);ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(fos))){
                 zipFile(zip,snapshot,"database/qrsaver.db");
-                File[] files=images.listFiles();
+                ArrayList<String> imageManifest=new ArrayList<>();
+                File[] files=images.listFiles(file->file.isFile()&&file.getName().matches("qr_[0-9]+\\.png"));
                 if(files!=null){
                     Arrays.sort(files,Comparator.comparing(File::getName));
-                    for(File image:files)if(image.isFile()&&image.getName().matches("qr_[0-9]+\\.png"))zipImageWithRetry(zip,image);
+                    for(File image:files){
+                        byte[] content=zipImageWithRetry(zip,image);
+                        imageManifest.add("image="+image.getName()+"|"+content.length+"|"+sha256(content));
+                    }
                 }
                 zip.putNextEntry(new ZipEntry("manifest.txt"));
-                zip.write(("format=QC-MAN-BACKUP-V2\\ncreated="+now+"\\ndatabase_sha256="+hash+"\\n").getBytes(StandardCharsets.UTF_8));
+                StringBuilder manifest=new StringBuilder("format=QC-MAN-BACKUP-V2\\ncreated=").append(now)
+                    .append("\\ndatabase_sha256=").append(hash).append("\\nimage_count=").append(imageManifest.size()).append('\\n');
+                for(String line:imageManifest)manifest.append(line).append('\\n');
+                zip.write(manifest.toString().getBytes(StandardCharsets.UTF_8));
                 zip.closeEntry();zip.finish();fos.getFD().sync();
             }
             if(!target.exists()||target.length()==0)throw new IOException("فایل پشتیبان خالی ساخته شد");
@@ -332,7 +339,7 @@ public class MainActivity extends FragmentActivity {
             throw e;
         }finally{if(snapshot.exists())snapshot.delete();}
     }
-    void zipImageWithRetry(ZipOutputStream zip,File image)throws Exception{
+    byte[] zipImageWithRetry(ZipOutputStream zip,File image)throws Exception{
         byte[] content=null;Exception last=null;
         for(int attempt=1;attempt<=4;attempt++){
             try(ByteArrayOutputStream bytes=new ByteArrayOutputStream();InputStream input=new FileInputStream(image)){
@@ -343,6 +350,11 @@ public class MainActivity extends FragmentActivity {
         if(content==null)throw new IOException("تصویر "+image.getName()+" در حال استفاده است؛ برای جلوگیری از بکاپ ناقص عملیات متوقف شد",last);
         zip.putNextEntry(new ZipEntry("images/"+image.getName()));
         zip.write(content);zip.closeEntry();
+        return content;
+    }
+    String sha256(byte[] content)throws Exception{
+        byte[] digest=MessageDigest.getInstance("SHA-256").digest(content);
+        StringBuilder out=new StringBuilder();for(byte x:digest)out.append(String.format(Locale.US,"%02x",x&255));return out.toString();
     }
     void copyFile(File src,File dst)throws Exception{
         File parent=dst.getParentFile();if(parent!=null&&!parent.exists())parent.mkdirs();
