@@ -410,33 +410,47 @@ public partial class MainWindow : Window
             _sync ??= new SyncServer(_db);
             _sync.Status += message => Dispatcher.Invoke(() => StatusText.Text = message);
             _sync.Start();
+            // Prefer the active LAN interface that has a default gateway.
+            // This avoids accidentally selecting VPN, virtual-machine or disconnected adapter addresses.
             var candidates = NetworkInterface.GetAllNetworkInterfaces()
                 .Where(n => n.OperationalStatus == OperationalStatus.Up &&
-                            n.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
-                            n.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
-                .SelectMany(n => n.GetIPProperties().UnicastAddresses
-                    .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork &&
-                                !IPAddress.IsLoopback(a.Address) &&
-                                !a.Address.ToString().StartsWith("169.254."))
-                    .Select(a => (Type: n.NetworkInterfaceType, Ip: a.Address.ToString())))
-                .Distinct()
-                .OrderBy(x => x.Ip.StartsWith("192.168.137.") ||
-                              x.Ip.StartsWith("192.168.43.") ||
-                              x.Ip.StartsWith("172.20.10.") ? 0 :
-                              x.Type == NetworkInterfaceType.Wireless80211 ? 1 : 2)
+                            n.NetworkInterfaceType is NetworkInterfaceType.Wireless80211 or NetworkInterfaceType.Ethernet)
+                .SelectMany(n =>
+                {
+                    var props = n.GetIPProperties();
+                    var hasGateway = props.GatewayAddresses.Any(g =>
+                        g.Address.AddressFamily == AddressFamily.InterNetwork &&
+                        !g.Address.Equals(IPAddress.Any));
+                    return props.UnicastAddresses
+                        .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork &&
+                                    !IPAddress.IsLoopback(a.Address) &&
+                                    !a.Address.ToString().StartsWith("169.254."))
+                        .Select(a => (Ip: a.Address.ToString(), HasGateway: hasGateway,
+                                      IsWifi: n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211,
+                                      Name: n.Name));
+                })
+                .GroupBy(x => x.Ip).Select(g => g.First())
+                .OrderByDescending(x => x.HasGateway)
+                .ThenByDescending(x => x.IsWifi)
                 .ToArray();
-            var selectedIp = candidates.FirstOrDefault().Ip;
+            var selected = candidates.FirstOrDefault();
+            var selectedIp = selected.Ip;
             if (string.IsNullOrWhiteSpace(selectedIp))
-                throw new InvalidOperationException("هیچ آدرس IPv4 فعالی پیدا نشد. اتصال Wi-Fi یا هات‌اسپات لپ‌تاپ را بررسی کن.");
+                throw new InvalidOperationException("هیچ آدرس شبکه محلی پیدا نشد. Wi-Fi یا هات‌اسپات را روشن کن و دوباره بزن.");
 
+            var otherIps = candidates.Skip(1).Select(x => x.Ip).ToArray();
+            var extraIps = otherIps.Length == 0 ? "" :
+                "\n\nآدرس‌های جایگزین در صورت استفاده از شبکه دیگر:\n" + string.Join("\n", otherIps);
             MessageBox.Show(
-                $"ابتدا گوشی و رایانه را به یک شبکه Wi-Fi یا هات‌اسپات وصل کن.\n\n" +
-                $"IP رایانه (فقط همین عدد را در گوشی وارد کن):\n{selectedIp}\n\n" +
-                $"کد اتصال چهاررقمی:\n{_sync.Token}\n\n" +
-                "کد تا ۱۰ دقیقه معتبر است و با توقف سرویس باطل می‌شود. در صورت پایان اعتبار، سینک را متوقف و دوباره شروع کن تا کد جدید ساخته شود.\n\n" +
-                "اگر اتصال برقرار نشد، برای QC BANK در Windows Firewall فقط روی شبکه Private اجازه دسترسی بده. برخی هات‌اسپات‌ها ارتباط بین دستگاه‌ها را محدود می‌کنند.",
+                $"آدرس شبکه رایانه به‌صورت خودکار شناسایی شد ({selected.Name}).\n" +
+                "گوشی و رایانه باید به یک Wi-Fi یا هات‌اسپات مشترک وصل باشند.\n\n" +
+                $"آدرس شناسایی‌شده:\n{selectedIp}\n" +
+                $"کد اتصال چهاررقمی:\n{_sync.Token}\n" +
+                "در گوشی فقط QR اتصال را اسکن کن یا در روش دستی از همین آدرس استفاده کن." +
+                extraIps +
+                "\n\nکد تا ۱۰ دقیقه معتبر است. با توقف سرویس، کد باطل می‌شود.",
                 "اتصال QC BANK");
-            StatusText.Text = $"سرویس همگام‌سازی فعال است؛ IP: {selectedIp}";
+            StatusText.Text = $"سینک آماده است؛ شبکه: {selected.Name} · IP خودکار: {selectedIp}";
         }
         catch (SocketException ex)
         {
