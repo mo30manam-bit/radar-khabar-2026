@@ -35,11 +35,23 @@ jobs:
       - name: Build
         working-directory: qc-bank-desktop
         run: dotnet publish QcBank.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build Windows installer
+        working-directory: qc-bank-desktop
+        run: iscc installer.iss
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
           name: qc-bank-windows-win-x64
           path: qc-bank-desktop/bin/Release/net8.0-windows/win-x64/publish/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-windows-installer
+          path: dist/QC-BANK-Desktop-Setup.exe
           if-no-files-found: error
           retention-days: 14
 
