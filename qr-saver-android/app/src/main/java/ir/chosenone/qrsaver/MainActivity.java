@@ -584,8 +584,8 @@ public class MainActivity extends FragmentActivity {
                         if(parts.length!=5||!"QCBANKDISCOVERY".equals(parts[0])||!"1".equals(parts[1]))continue;
                         String ip=packet.getAddress().getHostAddress();
                         int port;try{port=Integer.parseInt(parts[3]);}catch(Exception bad){continue;}
-                        String key=normalizePairingDigits(parts[4]);
-                        if(port<1||port>65535||!key.matches("[0-9]{4}")||!isValidDesktopIp(ip))continue;
+                        String key=parts[4];
+                        if(port<1||port>65535||!key.matches("[A-Za-z0-9_-]{43}")||!isValidDesktopIp(ip))continue;
                         String name;
                         try{name=new String(android.util.Base64.decode(parts[2],android.util.Base64.DEFAULT),StandardCharsets.UTF_8);}catch(Exception bad){name="رایانه QC BANK";}
                         if(name.trim().isEmpty())name="رایانه QC BANK";
@@ -636,8 +636,8 @@ public class MainActivity extends FragmentActivity {
     }
     // Desktop pairing accepts only a dotted IPv4 and a short-lived four-digit local code.
     void syncWithDesktop(String base,String token){
-        final String pairingToken=normalizePairingDigits(token);
-        if(!pairingToken.matches("[0-9]{4}")){toast("کد اتصال باید دقیقاً ۴ رقم باشد");return;}
+        final String pairingToken=token==null?"":token.trim();
+        if(!pairingToken.matches("[A-Za-z0-9_-]{43}")){toast("شناسه نشست معتبر نیست؛ دوباره دستگاه را جست‌وجو کن");return;}
         ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال همگام‌سازی؛ برنامه را نبند…");progress.setCancelable(false);progress.show();
         new AsyncTask<Void,Void,String>(){
             int added=0;String failure="";
@@ -654,8 +654,8 @@ public class MainActivity extends FragmentActivity {
                     if(healthStream!=null){try(InputStream healthIn=healthStream){ByteArrayOutputStream healthOut=new ByteArrayOutputStream();byte[] hb=new byte[512];int hn;while((hn=healthIn.read(hb))>0)healthOut.write(hb,0,hn);healthBody=new String(healthOut.toByteArray(),StandardCharsets.UTF_8).trim();}}
                     probe.disconnect();
                     if(healthCode!=200||!"QC-BANK-SYNC/1".equals(healthBody)){
-                        if(healthCode==401&&healthBody.contains("PAIRING_CODE_EXPIRED"))throw new IOException("کد اتصال منقضی شده است. در رایانه سینک را متوقف و دوباره شروع کن تا کد جدید بگیری.");
-                        if(healthCode==401&&healthBody.contains("PAIRING_CODE_INVALID"))throw new IOException("کد اتصال اشتباه است. کد چهاررقمی رایانه را دوباره وارد کن.");
+                        if(healthCode==401&&healthBody.contains("PAIRING_CODE_EXPIRED"))throw new IOException("نشست اتصال منقضی شده است. در رایانه سینک را دوباره شروع کن.");
+                        if(healthCode==401&&healthBody.contains("PAIRING_CODE_INVALID"))throw new IOException("شناسه نشست معتبر نیست. دوباره دستگاه را جست‌وجو کن.");
                         throw new IOException("پیش‌بررسی اتصال ناموفق بود؛ HTTP "+healthCode+" "+healthBody+". اتصال شبکه و مجوز QC BANK در فایروال را بررسی کن.");
                     }
                     phoneBackup=createBackupArchive();
