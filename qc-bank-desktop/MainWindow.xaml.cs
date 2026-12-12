@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     private readonly DatabaseService _db = new();
     private readonly DesktopFeatureService _features = new();
     private SyncServer? _sync;
+    private PeerDiscoveryBeacon? _peerDiscovery;
     private long _selectedId = -1;
     private string _folder = "";
     private readonly System.Windows.Threading.DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromHours(6) };
@@ -562,27 +563,11 @@ public partial class MainWindow : Window
             _sync ??= new SyncServer(_db);
             _sync.Status += message => Dispatcher.Invoke(() => StatusText.Text = message);
             _sync.Start();
-            var candidates = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up &&
-                            n.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
-                            n.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
-                .SelectMany(n => n.GetIPProperties().UnicastAddresses
-                    .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork &&
-                                !IPAddress.IsLoopback(a.Address) &&
-                                !a.Address.ToString().StartsWith("169.254."))
-                    .Select(a => (Type: n.NetworkInterfaceType, Ip: a.Address.ToString())))
-                .Distinct()
-                .OrderBy(x => x.Ip.StartsWith("192.168.137.") ||
-                              x.Ip.StartsWith("192.168.43.") ||
-                              x.Ip.StartsWith("172.20.10.") ? 0 :
-                              x.Type == NetworkInterfaceType.Wireless80211 ? 1 : 2)
-                .ToArray();
-            var selectedIp = candidates.FirstOrDefault().Ip;
-            if (string.IsNullOrWhiteSpace(selectedIp))
-                throw new InvalidOperationException("هیچ آدرس IPv4 فعالی پیدا نشد. اتصال Wi-Fi یا هات‌اسپات لپ‌تاپ را بررسی کن.");
-
-            ShowPairingWindow(selectedIp, _sync.Token);
-            StatusText.Text = $"سرویس همگام‌سازی فعال است؛ IP: {selectedIp}";
+            _peerDiscovery?.Dispose();
+            _peerDiscovery = new PeerDiscoveryBeacon(_sync.Port, _sync.Token);
+            _peerDiscovery.Start();
+            StatusText.Text = "QC BANK آماده اتصال است؛ گوشی‌های QC BANK نزدیک را به‌صورت خودکار پیدا می‌کنند. هیچ IP یا کدی لازم نیست وارد شود.";
+            MessageBox.Show("حالت دریافت QC BANK فعال شد. در گوشی، «همگام‌سازی با نسخه کامپیوتر» را بزن؛ نام این رایانه به‌صورت خودکار نمایش داده می‌شود.", "QC BANK");
         }
         catch (SocketException ex)
         {
@@ -648,12 +633,13 @@ public partial class MainWindow : Window
 
     private void StopSync_Click(object sender, RoutedEventArgs e)
     {
-        _sync?.Dispose(); _sync = null; StatusText.Text = "سرویس همگام‌سازی متوقف شد؛ کد اتصال باطل شد.";
+        _peerDiscovery?.Dispose(); _peerDiscovery = null; _sync?.Dispose(); _sync = null; StatusText.Text = "سرویس همگام‌سازی و شناسایی دستگاه‌ها متوقف شد؛ نشست اتصال باطل شد.";
     }
 
     protected override void OnClosed(EventArgs e)
     {
         _backupTimer.Stop();
+        _peerDiscovery?.Dispose();
         _sync?.Dispose();
         if (_trayIcon is not null)
         {
