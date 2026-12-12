@@ -1,0 +1,75 @@
+name: QC BANK pairing validation
+
+on:
+  push:
+    branches:
+      - feature/qc-bank-auto-pairing-review
+    paths:
+      - "qc-bank-desktop/**"
+      - "qr-saver-android/**"
+      - ".github/workflows/qc-bank-pairing-validation.yml"
+  pull_request:
+    branches:
+      - feature/qc-bank-desktop-sync
+    paths:
+      - "qc-bank-desktop/**"
+      - "qr-saver-android/**"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-desktop:
+    name: Build Windows desktop installer payload
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        working-directory: qc-bank-desktop
+        run: dotnet restore QcBank.Desktop.csproj
+      - name: Build
+        working-directory: qc-bank-desktop
+        run: dotnet publish QcBank.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-windows-win-x64
+          path: qc-bank-desktop/bin/Release/net8.0-windows/win-x64/publish/
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Build Android QC BANK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Create local debug signing key
+        working-directory: qr-saver-android/app
+        shell: bash
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Assemble debug APK
+        working-directory: qr-saver-android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-android-debug
+          path: qr-saver-android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
