@@ -184,7 +184,7 @@ public sealed class DatabaseService
                 var imageManifest = new List<string>();
                 if (Directory.Exists(ImagesPath))
                 {
-                    foreach (var file in Directory.EnumerateFiles(ImagesPath, "qr_*.png").OrderBy(Path.GetFileName, StringComparer.Ordinal))
+                    foreach (var file in Directory.EnumerateFiles(ImagesPath, "qr_*.png").Where(file => { var stem = Path.GetFileNameWithoutExtension(file); return stem.StartsWith("qr_", StringComparison.Ordinal) && stem.Length > 3 && stem[3..].All(char.IsAsciiDigit); }).OrderBy(Path.GetFileName, StringComparer.Ordinal))
                     {
                         var name = Path.GetFileName(file);
                         var bytes = AddFileToArchiveWithRetry(zip, file, "images/" + name);
