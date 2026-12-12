@@ -14,13 +14,14 @@ on:
     paths:
       - "qc-bank-desktop/**"
       - "qr-saver-android/**"
+      - ".github/workflows/qc-bank-pairing-validation.yml"
 
 permissions:
   contents: read
 
 jobs:
   windows-desktop:
-    name: Build Windows desktop installer payload
+    name: Build Windows desktop installer
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -32,26 +33,37 @@ jobs:
       - name: Restore
         working-directory: qc-bank-desktop
         run: dotnet restore QcBank.Desktop.csproj
-      - name: Build
+      - name: Publish self-contained Windows app
         working-directory: qc-bank-desktop
         run: dotnet publish QcBank.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
       - name: Build Windows installer
         working-directory: qc-bank-desktop
-        run: iscc installer.iss
-      - name: Upload Windows build
-        uses: actions/upload-artifact@v4
-        with:
-          name: qc-bank-windows-win-x64
-          path: qc-bank-desktop/bin/Release/net8.0-windows/win-x64/publish/
-          if-no-files-found: error
-          retention-days: 14
+        shell: pwsh
+        run: |
+          $iscc = Join-Path $env:ProgramFiles(x86) "Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc "installer.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify installer exists
+        shell: pwsh
+        run: |
+          $installer = "dist/QC-BANK-Desktop-Setup.exe"
+          if (!(Test-Path $installer)) { throw "Installer was not created: $installer" }
+          Get-Item $installer | Format-List FullName,Length
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: qc-bank-windows-installer
           path: dist/QC-BANK-Desktop-Setup.exe
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Windows app folder (diagnostics)
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-windows-win-x64
+          path: qc-bank-desktop/bin/Release/net8.0-windows/win-x64/publish/
           if-no-files-found: error
           retention-days: 14
 
