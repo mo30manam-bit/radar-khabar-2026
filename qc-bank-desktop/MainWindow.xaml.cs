@@ -466,13 +466,13 @@ public partial class MainWindow : Window
         bitmap.WritePixels(new Int32Rect(0, 0, size, size), pixels, size * 4, 0);
         bitmap.Freeze();
 
-        var panel = new StackPanel { Margin = new Thickness(22), FlowDirection = FlowDirection.RightToLeft };
+        var panel = new StackPanel { Margin = new Thickness(22), FlowDirection = System.Windows.FlowDirection.RightToLeft };
         panel.Children.Add(new TextBlock
         {
             Text = "در گوشی QC BANK گزینه «همگام‌سازی با نسخه کامپیوتر» و سپس «اسکن QR اتصال» را بزن.",
             TextWrapping = TextWrapping.Wrap, FontSize = 15, Margin = new Thickness(0, 0, 0, 12)
         });
-        panel.Children.Add(new Image { Source = bitmap, Width = 320, Height = 320, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center });
+        panel.Children.Add(new System.Windows.Controls.Image { Source = bitmap, Width = 320, Height = 320, Stretch = Stretch.Uniform, HorizontalAlignment = System.Windows.HorizontalAlignment.Center });
         panel.Children.Add(new TextBlock
         {
             Text = $"IP: {ip}     کد پشتیبان: {token}\nکد تا ۱۰ دقیقه معتبر است. هر دو دستگاه باید روی یک شبکه باشند.",
@@ -481,7 +481,7 @@ public partial class MainWindow : Window
         panel.Children.Add(new TextBlock
         {
             Text = "اگر اسکن کار نکرد، IP و کد چهاررقمی را دستی در گوشی وارد کن. در فایروال ویندوز فقط برای شبکه Private اجازه دسترسی بده.",
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Foreground = Brushes.Gray
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Foreground = System.Windows.Media.Brushes.Gray
         });
         var window = new Window
         {
@@ -489,7 +489,7 @@ public partial class MainWindow : Window
             Content = panel,
             Width = 430, Height = 610, ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Owner = this, Background = Brushes.White
+            Owner = this, Background = System.Windows.Media.Brushes.White
         };
         window.ShowDialog();
     }
