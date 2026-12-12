@@ -181,19 +181,22 @@ public sealed class DatabaseService
             using (var zip = ZipFile.Open(archive, ZipArchiveMode.Create))
             {
                 zip.CreateEntryFromFile(snapshot, "database/qrsaver.db", CompressionLevel.Optimal);
-                var imageCount = 0;
+                var imageManifest = new List<string>();
                 if (Directory.Exists(ImagesPath))
                 {
                     foreach (var file in Directory.EnumerateFiles(ImagesPath, "qr_*.png").OrderBy(Path.GetFileName, StringComparer.Ordinal))
                     {
-                        AddFileToArchiveWithRetry(zip, file, "images/" + Path.GetFileName(file));
-                        imageCount++;
+                        var name = Path.GetFileName(file);
+                        var bytes = AddFileToArchiveWithRetry(zip, file, "images/" + name);
+                        var imageHash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+                        imageManifest.Add($"image={name}|{bytes.Length}|{imageHash}");
                     }
                 }
 
                 var manifest = zip.CreateEntry("manifest.txt", CompressionLevel.Optimal);
                 using var writer = new StreamWriter(manifest.Open());
-                writer.Write($"format=QC-MAN-BACKUP-V2\ncreated={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}\ndatabase_sha256={hash}\nimage_count={imageCount}\n");
+                writer.Write($"format=QC-MAN-BACKUP-V2\ncreated={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}\ndatabase_sha256={hash}\nimage_count={imageManifest.Count}\n");
+                foreach (var line in imageManifest) writer.WriteLine(line);
             }
 
             // Reopen the archive and verify the database payload before returning it.
@@ -223,7 +226,7 @@ public sealed class DatabaseService
         }
     }
 
-    private static void AddFileToArchiveWithRetry(ZipArchive zip, string sourcePath, string entryName)
+    private static byte[] AddFileToArchiveWithRetry(ZipArchive zip, string sourcePath, string entryName)
     {
         Exception? lastError = null;
         byte[]? content = null;
@@ -246,8 +249,8 @@ public sealed class DatabaseService
             throw new IOException($"تصویر «{Path.GetFileName(sourcePath)}» در حال استفاده است یا قابل خواندن نیست؛ برای جلوگیری از ساخت بکاپ ناقص، عملیات متوقف شد.", lastError);
 
         var entry = zip.CreateEntry(entryName, CompressionLevel.Optimal);
-        using var output = entry.Open();
-        output.Write(content, 0, content.Length);
+        using (var output = entry.Open()) output.Write(content, 0, content.Length);
+        return content;
     }
 
     public string StoreBackup(string sourceArchive, string prefix)
@@ -439,6 +442,53 @@ public sealed class DatabaseService
         }
     }
 
+    private static void ValidateBackupPayload(string databasePath, string imagesPath, string manifestPath)
+    {
+        var lines = File.ReadAllLines(manifestPath);
+        var expectedDatabaseHash = lines.FirstOrDefault(x => x.StartsWith("database_sha256=", StringComparison.Ordinal))
+            ?.Substring("database_sha256=".Length).Trim();
+        if (!string.IsNullOrWhiteSpace(expectedDatabaseHash))
+        {
+            using var database = File.OpenRead(databasePath);
+            var actual = Convert.ToHexString(SHA256.HashData(database)).ToLowerInvariant();
+            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(expectedDatabaseHash), Convert.FromHexString(actual)))
+                throw new InvalidDataException("هش دیتابیس بکاپ با manifest تطبیق ندارد.");
+        }
+
+        var countLine = lines.FirstOrDefault(x => x.StartsWith("image_count=", StringComparison.Ordinal));
+        if (countLine is null) return; // Backward compatibility with older QC BANK archives.
+        if (!int.TryParse(countLine["image_count=".Length..], out var expectedCount) || expectedCount < 0)
+            throw new InvalidDataException("تعداد تصاویر در manifest معتبر نیست.");
+
+        var imageLines = lines.Where(x => x.StartsWith("image=", StringComparison.Ordinal)).ToArray();
+        if (imageLines.Length != expectedCount)
+            throw new InvalidDataException("تعداد تصاویر ثبت‌شده در manifest با فهرست تصاویر برابر نیست.");
+        var actualFiles = Directory.Exists(imagesPath)
+            ? Directory.GetFiles(imagesPath, "qr_*.png", SearchOption.TopDirectoryOnly)
+            : Array.Empty<string>();
+        if (actualFiles.Length != expectedCount)
+            throw new InvalidDataException($"تعداد تصاویر بکاپ ناقص است؛ انتظار {expectedCount} تصویر، دریافت {actualFiles.Length} تصویر.");
+
+        foreach (var line in imageLines)
+        {
+            var parts = line["image=".Length..].Split('|');
+            if (parts.Length != 3 || Path.GetFileName(parts[0]) != parts[0] ||
+                !parts[0].StartsWith("qr_", StringComparison.Ordinal) || !parts[0].EndsWith(".png", StringComparison.Ordinal) ||
+                !long.TryParse(parts[1], out var expectedLength) || expectedLength < 0 ||
+                parts[2].Length != 64 || !parts[2].All(Uri.IsHexDigit))
+                throw new InvalidDataException("رکورد تصویر در manifest معتبر نیست.");
+
+            var imagePath = Path.Combine(imagesPath, parts[0]);
+            if (!File.Exists(imagePath)) throw new InvalidDataException($"تصویر {parts[0]} در بکاپ وجود ندارد.");
+            var info = new FileInfo(imagePath);
+            if (info.Length != expectedLength) throw new InvalidDataException($"اندازه تصویر {parts[0]} با manifest تطبیق ندارد.");
+            using var image = File.OpenRead(imagePath);
+            var actualHash = Convert.ToHexString(SHA256.HashData(image)).ToLowerInvariant();
+            if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(parts[2]), Convert.FromHexString(actualHash)))
+                throw new InvalidDataException($"هش تصویر {parts[0]} با manifest تطبیق ندارد.");
+        }
+    }
+
     public int MergeBackup(string archivePath)
     {
         var temp = Path.Combine(Path.GetTempPath(), "qc-bank-import-" + Guid.NewGuid().ToString("N"));
@@ -447,7 +497,10 @@ public sealed class DatabaseService
         {
             ZipFile.ExtractToDirectory(archivePath, temp);
             var incomingDb = Path.Combine(temp, "database", "qrsaver.db");
-            if (!File.Exists(incomingDb)) throw new InvalidDataException("فایل پشتیبان QC BANK معتبر نیست.");
+            var manifestPath = Path.Combine(temp, "manifest.txt");
+            if (!File.Exists(incomingDb) || !File.Exists(manifestPath))
+                throw new InvalidDataException("فایل پشتیبان QC BANK معتبر نیست یا manifest ندارد.");
+            ValidateBackupPayload(incomingDb, Path.Combine(temp, "images"), manifestPath);
             using var incoming = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = incomingDb, Mode = SqliteOpenMode.ReadOnly }.ToString());
             incoming.Open();
             var safetyArchive = ExportBackup();
