@@ -263,6 +263,134 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void QrTransfer_Click(object sender, RoutedEventArgs e)
+    {
+        var choice = MessageBox.Show(
+            "این دستگاه فرستنده است؟\n\nYes: ارسال بکاپ این رایانه با QR\nNo: دریافت بکاپ QR از گوشی\nCancel: انصراف",
+            "انتقال آفلاین QC BANK", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        if (choice == MessageBoxResult.Yes) StartQrBackupExport();
+        else if (choice == MessageBoxResult.No) ReceiveQrBackupFromImages();
+    }
+
+    private void StartQrBackupExport()
+    {
+        try
+        {
+            StatusText.Text = "در حال ساخت بکاپ و قطعات QR…";
+            var archive = _db.ExportBackup();
+            IReadOnlyList<string> payloads;
+            try { payloads = QrBackupProtocol.SplitFile(archive); }
+            finally { try { File.Delete(archive); } catch { } }
+            ShowQrTransferViewer(payloads);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("ساخت QR بکاپ ناموفق بود: " + ex.Message, "QC BANK", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ShowQrTransferViewer(IReadOnlyList<string> payloads)
+    {
+        var index = 0;
+        var image = new System.Windows.Controls.Image { Stretch = System.Windows.Media.Stretch.Uniform, Width = 480, Height = 480 };
+        var status = new TextBlock { FontSize = 16, Margin = new Thickness(8), TextAlignment = TextAlignment.Center };
+        var previous = new Button { Content = "قبلی", MinWidth = 100, Margin = new Thickness(6) };
+        var next = new Button { Content = "بعدی", MinWidth = 100, Margin = new Thickness(6) };
+        var save = new Button { Content = "ذخیره همه تصاویر QR", MinWidth = 170, Margin = new Thickness(6) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        buttons.Children.Add(previous); buttons.Children.Add(next); buttons.Children.Add(save);
+        var panel = new StackPanel { Margin = new Thickness(18), FlowDirection = System.Windows.FlowDirection.RightToLeft };
+        panel.Children.Add(status); panel.Children.Add(image); panel.Children.Add(buttons);
+        var window = new Window { Title = "ارسال بکاپ QC BANK با QR", Width = 580, Height = 650, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel, Background = new SolidColorBrush(Color.FromRgb(11,18,32)), Foreground = Brushes.White };
+        void Render()
+        {
+            const int size = 900;
+            var matrix = new MultiFormatWriter().encode(payloads[index], BarcodeFormat.QR_CODE, size, size,
+                new Dictionary<EncodeHintType, object> { [EncodeHintType.CHARACTER_SET] = "UTF-8", [EncodeHintType.MARGIN] = 2, [EncodeHintType.ERROR_CORRECTION] = ZXing.QrCode.Internal.ErrorCorrectionLevel.M });
+            var pixels = new byte[size * size * 4];
+            for (var y = 0; y < size; y++) for (var xx = 0; xx < size; xx++)
+            {
+                var shade = matrix[xx, y] ? (byte)0 : (byte)255; var offset = (y * size + xx) * 4;
+                pixels[offset] = shade; pixels[offset + 1] = shade; pixels[offset + 2] = shade; pixels[offset + 3] = 255;
+            }
+            var bitmap = new WriteableBitmap(size, size, 96, 96, PixelFormats.Bgra32, null);
+            bitmap.WritePixels(new Int32Rect(0, 0, size, size), pixels, size * 4, 0); bitmap.Freeze(); image.Source = bitmap;
+            status.Text = $"قطعه {index + 1} از {payloads.Count} — این QR را با QC BANK گوشی اسکن کن.";
+            previous.IsEnabled = index > 0; next.Content = index == payloads.Count - 1 ? "پایان" : "بعدی";
+        }
+        previous.Click += (_, _) => { if (index > 0) { index--; Render(); } };
+        next.Click += (_, _) => { if (index < payloads.Count - 1) { index++; Render(); } else StatusText.Text = "نمایش قطعات QR پایان یافت."; };
+        save.Click += (_, _) =>
+        {
+            using var picker = new Forms.FolderBrowserDialog { Description = "پوشه ذخیره تصاویر QR را انتخاب کن" };
+            if (picker.ShowDialog() != Forms.DialogResult.OK) return;
+            try
+            {
+                for (var i = 0; i < payloads.Count; i++)
+                {
+                    const int size = 900;
+                    var matrix = new MultiFormatWriter().encode(payloads[i], BarcodeFormat.QR_CODE, size, size,
+                        new Dictionary<EncodeHintType, object> { [EncodeHintType.CHARACTER_SET] = "UTF-8", [EncodeHintType.MARGIN] = 2 });
+                    using var bmp = new Drawing.Bitmap(size, size, Drawing.Imaging.PixelFormat.Format24bppRgb);
+                    for (var yy = 0; yy < size; yy++) for (var xx = 0; xx < size; xx++) bmp.SetPixel(xx, yy, matrix[xx, yy] ? Drawing.Color.Black : Drawing.Color.White);
+                    bmp.Save(Path.Combine(picker.SelectedPath, $"QCBANK-{i + 1:D5}.png"), Drawing.Imaging.ImageFormat.Png);
+                }
+                MessageBox.Show($"{payloads.Count} تصویر QR ذخیره شد.", "QC BANK");
+            }
+            catch (Exception ex) { MessageBox.Show("ذخیره تصاویر ناموفق بود: " + ex.Message); }
+        };
+        Render(); window.ShowDialog();
+    }
+
+    private void ReceiveQrBackupFromImages()
+    {
+        var dialog = new OpenFileDialog { Filter = "QR Images (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp", Multiselect = true, Title = "تمام تصاویر قطعات QR بکاپ را انتخاب کن" };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var payloads = new List<string>();
+            foreach (var file in dialog.FileNames)
+            {
+                var payload = DecodeQrPayload(file);
+                if (payload is not null && payload.StartsWith("QCBANKQR1|", StringComparison.Ordinal)) payloads.Add(payload);
+            }
+            var assembled = QrBackupProtocol.Assemble(payloads);
+            var temp = Path.Combine(Path.GetTempPath(), "QC-BANK-QR-" + Guid.NewGuid().ToString("N") + ".qcbak");
+            File.WriteAllBytes(temp, assembled.Archive);
+            try
+            {
+                var answer = MessageBox.Show($"تمام {assembled.Total} قطعه دریافت و هش بکاپ تأیید شد.\n\nاطلاعات بکاپ به آرشیو فعلی اضافه شود؟ داده‌های قبلی حذف نمی‌شوند.",
+                    "تأیید ادغام بکاپ QR", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (answer != MessageBoxResult.Yes) return;
+                var count = _db.MergeBackup(temp);
+                LoadFolders(); LoadRecords();
+                StatusText.Text = $"انتقال QR کامل شد؛ {count} رکورد جدید اضافه شد.";
+                MessageBox.Show(StatusText.Text, "QC BANK", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            finally { try { File.Delete(temp); } catch { } }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("دریافت بکاپ QR ناموفق بود: " + ex.Message + "\nمطمئن شو تمام تصاویر متعلق به یک انتقال هستند.", "QC BANK", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private static string? DecodeQrPayload(string file)
+    {
+        using var bitmap = new Drawing.Bitmap(file);
+        var rect = new Drawing.Rectangle(0, 0, bitmap.Width, bitmap.Height);
+        var data = bitmap.LockBits(rect, Drawing.Imaging.ImageLockMode.ReadOnly, Drawing.Imaging.PixelFormat.Format32bppArgb);
+        try
+        {
+            var bytes = new byte[Math.Abs(data.Stride) * data.Height];
+            System.Runtime.InteropServices.Marshal.Copy(data.Scan0, bytes, 0, bytes.Length);
+            var source = new RGBLuminanceSource(bytes, bitmap.Width, bitmap.Height, RGBLuminanceSource.BitmapFormat.BGRA32);
+            var result = new MultiFormatReader().decode(new BinaryBitmap(new HybridBinarizer(source)));
+            return result?.Text;
+        }
+        finally { bitmap.UnlockBits(data); }
+    }
+
     private void Export_Click(object sender, RoutedEventArgs e)
     {
         var file = _db.ExportBackup();
