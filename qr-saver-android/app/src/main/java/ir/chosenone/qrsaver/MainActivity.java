@@ -757,20 +757,45 @@ public class MainActivity extends FragmentActivity {
         for(Map.Entry<Long,Long> pair:idMap.entrySet()){File src=new File(images,"qr_"+pair.getKey()+".png"),dst=new File(liveImages,"qr_"+pair.getValue()+".png");if(src.exists()&&!dst.exists())copyFile(src,dst);}
         deleteTree(staging);ensureAllQrImages();return added;
     }
+    void validateBackupImages(List<String> manifestLines,File images)throws Exception{
+        String countLine=null;HashMap<String,String[]> expected=new HashMap<>();
+        for(String line:manifestLines){
+            if(line.startsWith("image_count="))countLine=line.substring("image_count=".length()).trim();
+            else if(line.startsWith("image=")){
+                String[] parts=line.substring("image=".length()).split("\\|",-1);
+                if(parts.length!=3||!parts[0].matches("qr_[0-9]+\\.png")||!parts[1].matches("[0-9]+")||!parts[2].matches("(?i)[0-9a-f]{64}"))throw new IOException("مشخصات تصویر در manifest معتبر نیست");
+                if(expected.put(parts[0],new String[]{parts[1],parts[2]})!=null)throw new IOException("تصویر تکراری در manifest ثبت شده است");
+            }
+        }
+        if(countLine==null)return;
+        int count;try{count=Integer.parseInt(countLine);}catch(Exception e){throw new IOException("تعداد تصاویر در manifest معتبر نیست");}
+        File[] files=images.listFiles(file->file.isFile()&&file.getName().matches("qr_[0-9]+\\.png"));
+        int actual=files==null?0:files.length;
+        if(count<0||count!=actual||count!=expected.size())throw new IOException("تعداد تصاویر بازیابی با manifest تطبیق ندارد");
+        for(Map.Entry<String,String[]> item:expected.entrySet()){
+            File image=new File(images,item.getKey());String[] meta=item.getValue();
+            if(!image.isFile()||image.length()!=Long.parseLong(meta[0])||!sha256(image).equalsIgnoreCase(meta[1]))throw new IOException("تصویر "+item.getKey()+" ناقص است یا هش آن تطبیق ندارد");
+        }
+    }
     void restoreBackupFromUri(Uri uri){
         File staging=new File(getCacheDir(),"restore-qc-backup");if(staging.exists())deleteTree(staging);staging.mkdirs();
         File extractedDb=new File(staging,"qrsaver.db");File extractedImages=new File(staging,"images");extractedImages.mkdirs();
-        String expectedHash=null;boolean foundDb=false;
+        String expectedHash=null;boolean foundDb=false;ArrayList<String> manifestLines=new ArrayList<>();
         try(InputStream raw=getContentResolver().openInputStream(uri);ZipInputStream zip=new ZipInputStream(new BufferedInputStream(raw))){
             ZipEntry entry;byte[] b=new byte[16384];
             while((entry=zip.getNextEntry())!=null){
                 String name=entry.getName();
-                if(name.equals("manifest.txt")){ByteArrayOutputStream text=new ByteArrayOutputStream();int n;while((n=zip.read(b))>0)text.write(b,0,n);String manifest=new String(text.toByteArray(),StandardCharsets.UTF_8);for(String line:manifest.split("\\n"))if(line.startsWith("database_sha256="))expectedHash=line.substring("database_sha256=".length()).trim();}
+                if(name.equals("manifest.txt")){
+                    ByteArrayOutputStream text=new ByteArrayOutputStream();int n;while((n=zip.read(b))>0)text.write(b,0,n);
+                    manifestLines.addAll(Arrays.asList(new String(text.toByteArray(),StandardCharsets.UTF_8).split("\\n")));
+                    for(String line:manifestLines)if(line.startsWith("database_sha256="))expectedHash=line.substring("database_sha256=".length()).trim();
+                }
                 else if(name.equals("database/qrsaver.db")){try(FileOutputStream out=new FileOutputStream(extractedDb)){int n;while((n=zip.read(b))>0)out.write(b,0,n);}foundDb=true;}
                 else if(name.startsWith("images/")&&name.matches("images/qr_[0-9]+\\.png")){File outFile=new File(extractedImages,name.substring("images/".length()));try(FileOutputStream out=new FileOutputStream(outFile)){int n;while((n=zip.read(b))>0)out.write(b,0,n);}}
                 zip.closeEntry();
             }
             if(!foundDb||expectedHash==null||!sha256(extractedDb).equals(expectedHash))throw new IOException("نسخه پشتیبان ناقص یا دستکاری‌شده است");
+            validateBackupImages(manifestLines,extractedImages);
             SQLiteDatabase check=SQLiteDatabase.openDatabase(extractedDb.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY);
             Cursor integrity=check.rawQuery("PRAGMA integrity_check",null);boolean valid=integrity.moveToFirst()&&"ok".equalsIgnoreCase(integrity.getString(0));integrity.close();check.close();if(!valid)throw new IOException("ساختار دیتابیس سالم نیست");
             if(!createAutomaticBackup(true))throw new IOException("تهیه نسخه امن از اطلاعات فعلی ناموفق بود؛ بازیابی برای جلوگیری از خطر متوقف شد");
