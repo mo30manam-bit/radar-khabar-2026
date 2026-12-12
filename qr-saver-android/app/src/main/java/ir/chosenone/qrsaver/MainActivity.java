@@ -691,17 +691,38 @@ public class MainActivity extends FragmentActivity {
     int mergeBackupArchive(File archive)throws Exception{
         File staging=new File(getCacheDir(),"desktop-sync-merge");if(staging.exists())deleteTree(staging);staging.mkdirs();
         File extractedDb=new File(staging,"qrsaver.db"),images=new File(staging,"images");images.mkdirs();
-        String expectedHash=null;boolean foundDb=false;
+        String expectedHash=null;int expectedImageCount=-1;boolean foundDb=false;
+        HashMap<String,String[]> expectedImages=new HashMap<>();
         try(ZipInputStream zip=new ZipInputStream(new BufferedInputStream(new FileInputStream(archive)))){
             ZipEntry entry;byte[] b=new byte[16384];
             while((entry=zip.getNextEntry())!=null){String name=entry.getName();
-                if(name.equals("manifest.txt")){ByteArrayOutputStream text=new ByteArrayOutputStream();int n;while((n=zip.read(b))>0)text.write(b,0,n);for(String line:new String(text.toByteArray(),StandardCharsets.UTF_8).split("\\n"))if(line.startsWith("database_sha256="))expectedHash=line.substring("database_sha256=".length()).trim();}
+                if(name.equals("manifest.txt")){
+                    ByteArrayOutputStream text=new ByteArrayOutputStream();int n;while((n=zip.read(b))>0)text.write(b,0,n);
+                    for(String line:new String(text.toByteArray(),StandardCharsets.UTF_8).split("\\n")){
+                        if(line.startsWith("database_sha256="))expectedHash=line.substring("database_sha256=".length()).trim();
+                        else if(line.startsWith("image_count=")){try{expectedImageCount=Integer.parseInt(line.substring("image_count=".length()).trim());}catch(Exception bad){throw new IOException("تعداد تصاویر در manifest معتبر نیست");}}
+                        else if(line.startsWith("image=")){
+                            String[] parts=line.substring("image=".length()).split("\\|",-1);
+                            if(parts.length!=3||!parts[0].matches("qr_[0-9]+\\.png")||!parts[1].matches("[0-9]+")||!parts[2].matches("(?i)[0-9a-f]{64}"))throw new IOException("مشخصات تصویر در manifest معتبر نیست");
+                            if(expectedImages.put(parts[0],new String[]{parts[1],parts[2]})!=null)throw new IOException("تصویر تکراری در manifest ثبت شده است");
+                        }
+                    }
+                }
                 else if(name.equals("database/qrsaver.db")){try(FileOutputStream out=new FileOutputStream(extractedDb)){int n;while((n=zip.read(b))>0)out.write(b,0,n);}foundDb=true;}
                 else if(name.startsWith("images/")&&name.matches("images/qr_[0-9]+\\.png")){File target=new File(images,name.substring(7));try(FileOutputStream out=new FileOutputStream(target)){int n;while((n=zip.read(b))>0)out.write(b,0,n);}}
                 zip.closeEntry();
             }
         }
         if(!foundDb||expectedHash==null||!sha256(extractedDb).equals(expectedHash))throw new IOException("فایل پشتیبان لپ‌تاپ معتبر نیست یا هش آن تطبیق ندارد");
+        if(expectedImageCount>=0){
+            File[] received=images.listFiles(file->file.isFile()&&file.getName().matches("qr_[0-9]+\\.png"));
+            int actualCount=received==null?0:received.length;
+            if(expectedImageCount!=actualCount||expectedImageCount!=expectedImages.size())throw new IOException("تعداد تصاویر بکاپ با manifest تطبیق ندارد؛ انتقال ناقص است");
+            for(Map.Entry<String,String[]> item:expectedImages.entrySet()){
+                File image=new File(images,item.getKey());String[] meta=item.getValue();
+                if(!image.isFile()||image.length()!=Long.parseLong(meta[0])||!sha256(image).equalsIgnoreCase(meta[1]))throw new IOException("تصویر "+item.getKey()+" ناقص است یا هش آن تطبیق ندارد");
+            }
+        }
         if(!createAutomaticBackup(true))throw new IOException("تهیه نسخه امن پیش از همگام‌سازی ناموفق بود");
         SQLiteDatabase incoming=SQLiteDatabase.openDatabase(extractedDb.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY);
         SQLiteDatabase target=db.getWritableDatabase();int added=0;HashMap<Long,Long> idMap=new HashMap<>();
