@@ -1,0 +1,41 @@
+name: Build Radar Khabar Windows
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'windows/**'
+      - '.github/workflows/build-radar-windows.yml'
+  push:
+    branches: [ feature/radar-windows-desktop ]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/build-radar-windows.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ImageMagick
+        run: choco install imagemagick --yes --no-progress
+      - name: Generate Windows icon
+        shell: pwsh
+        run: magick windows/RadarKhabar.Desktop/Assets/radar.svg -background none -define icon:auto-resize=256,128,64,48,32,16 windows/RadarKhabar.Desktop/Assets/radar.ico
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore windows/RadarKhabar.Desktop/RadarKhabar.Desktop.csproj
+      - name: Build
+        run: dotnet build windows/RadarKhabar.Desktop/RadarKhabar.Desktop.csproj --configuration Release --no-restore
+      - name: Publish
+        run: dotnet publish windows/RadarKhabar.Desktop/RadarKhabar.Desktop.csproj --configuration Release --no-build --output artifacts/radar-windows
+      - name: Upload build candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: radar-khabar-windows-build
+          path: artifacts/radar-windows/**
+          if-no-files-found: error
+          retention-days: 14
