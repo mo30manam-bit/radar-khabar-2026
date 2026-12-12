@@ -48,12 +48,12 @@ public sealed class SyncServer : IDisposable
         var app = builder.Build();
         app.MapGet("/health", async context =>
         {
-            if (!TryAuthorize(context)) return;
+            if (!await TryAuthorizeAsync(context)) return;
             await WriteTextAsync(context, StatusCodes.Status200OK, "QC-BANK-SYNC/1");
         });
         app.MapPost("/sync", async context =>
         {
-            if (!TryAuthorize(context)) return;
+            if (!await TryAuthorizeAsync(context)) return;
             var length = context.Request.ContentLength;
             if (length is null || length < 1 || length > MaxArchiveBytes)
             {
@@ -96,7 +96,7 @@ public sealed class SyncServer : IDisposable
         });
         app.MapGet("/backup", async context =>
         {
-            if (!TryAuthorize(context)) return;
+            if (!await TryAuthorizeAsync(context)) return;
             string? file = null;
             try
             {
@@ -144,13 +144,13 @@ public sealed class SyncServer : IDisposable
         }
     }
 
-    private bool TryAuthorize(HttpContext context)
+    private async Task<bool> TryAuthorizeAsync(HttpContext context)
     {
         context.Response.Headers.Connection = "close";
         context.Response.Headers.CacheControl = "no-store";
         if (DateTimeOffset.UtcNow >= _tokenExpiresAt || string.IsNullOrEmpty(Token))
         {
-            _ = WriteTextAsync(context, StatusCodes.Status401Unauthorized,
+            await WriteTextAsync(context, StatusCodes.Status401Unauthorized,
                 "PAIRING_CODE_EXPIRED: کد اتصال منقضی شده است؛ در رایانه همگام‌سازی را متوقف و دوباره شروع کن.");
             return false;
         }
@@ -164,7 +164,7 @@ public sealed class SyncServer : IDisposable
         if (suppliedCode.Length != 4 || !suppliedCode.All(char.IsAsciiDigit) ||
             !CryptographicOperations.FixedTimeEquals(expected, supplied))
         {
-            _ = WriteTextAsync(context, StatusCodes.Status401Unauthorized,
+            await WriteTextAsync(context, StatusCodes.Status401Unauthorized,
                 "PAIRING_CODE_INVALID: کد اتصال نادرست است؛ کد چهاررقمی نمایش‌داده‌شده در رایانه را وارد کن.");
             return false;
         }
