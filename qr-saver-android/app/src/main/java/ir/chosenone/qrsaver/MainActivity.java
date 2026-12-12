@@ -476,7 +476,8 @@ public class MainActivity extends FragmentActivity {
                 try{
                     java.net.URL healthUrl=new java.net.URL(base+"/health");
                     java.net.HttpURLConnection probe=(java.net.HttpURLConnection)healthUrl.openConnection();
-                    probe.setRequestMethod("GET");probe.setConnectTimeout(7000);probe.setReadTimeout(7000);
+                    probe.setRequestMethod("GET");probe.setConnectTimeout(10000);probe.setReadTimeout(10000);probe.setUseCaches(false);probe.setInstanceFollowRedirects(false);
+                    probe.setRequestProperty("Connection","close");probe.setRequestProperty("Accept-Encoding","identity");probe.setRequestProperty("Accept","text/plain");
                     probe.setRequestProperty("Authorization","Bearer "+pairingToken);
                     int healthCode=probe.getResponseCode();String healthBody="";
                     InputStream healthStream=healthCode>=200&&healthCode<400?probe.getInputStream():probe.getErrorStream();
@@ -489,12 +490,12 @@ public class MainActivity extends FragmentActivity {
                     }
                     phoneBackup=createBackupArchive();
                     java.net.URL postUrl=new java.net.URL(base+"/sync");
-                    con=(java.net.HttpURLConnection)postUrl.openConnection();con.setRequestMethod("POST");con.setConnectTimeout(15000);con.setReadTimeout(60000);con.setDoOutput(true);con.setRequestProperty("Authorization","Bearer "+pairingToken);con.setRequestProperty("Content-Type","application/zip");con.setFixedLengthStreamingMode(phoneBackup.length());
+                    con=(java.net.HttpURLConnection)postUrl.openConnection();con.setRequestMethod("POST");con.setConnectTimeout(20000);con.setReadTimeout(120000);con.setUseCaches(false);con.setInstanceFollowRedirects(false);con.setDoOutput(true);con.setRequestProperty("Connection","close");con.setRequestProperty("Accept-Encoding","identity");con.setRequestProperty("Authorization","Bearer "+pairingToken);con.setRequestProperty("Content-Type","application/zip");con.setFixedLengthStreamingMode(phoneBackup.length());
                     try(OutputStream out=con.getOutputStream();InputStream in=new FileInputStream(phoneBackup)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
                     int code=con.getResponseCode();if(code!=200){String message="";try(InputStream in=con.getErrorStream()){if(in!=null){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[4096];int n;while((n=in.read(z))>0)b.write(z,0,n);message=new String(b.toByteArray(),StandardCharsets.UTF_8);}}throw new IOException("ارسال اطلاعات ناموفق بود؛ HTTP "+code+" "+message);}
                     con.disconnect();con=null;
                     java.net.URL getUrl=new java.net.URL(base+"/backup");
-                    con=(java.net.HttpURLConnection)getUrl.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(15000);con.setReadTimeout(60000);con.setRequestProperty("Authorization","Bearer "+pairingToken);
+                    con=(java.net.HttpURLConnection)getUrl.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(20000);con.setReadTimeout(120000);con.setUseCaches(false);con.setInstanceFollowRedirects(false);con.setRequestProperty("Connection","close");con.setRequestProperty("Accept-Encoding","identity");con.setRequestProperty("Accept","application/zip");con.setRequestProperty("Authorization","Bearer "+pairingToken);
                     if(con.getResponseCode()!=200)throw new IOException("دریافت اطلاعات لپ‌تاپ ناموفق بود؛ HTTP "+con.getResponseCode());
                     desktopBackup=new File(getCacheDir(),"QC-Desktop-Sync-"+System.currentTimeMillis()+".qcbak");
                     try(InputStream in=con.getInputStream();FileOutputStream out=new FileOutputStream(desktopBackup)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
