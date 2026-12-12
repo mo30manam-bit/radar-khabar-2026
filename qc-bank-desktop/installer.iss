@@ -1,5 +1,5 @@
 #define MyAppName "QC BANK"
-#define MyAppVersion "1.0.3"
+#define MyAppVersion "1.0.4"
 #define MyAppPublisher "QC BANK"
 [Setup]
 AppId={{4F35F5D8-1E4E-4F29-9C4B-9D8F3A25B712}
