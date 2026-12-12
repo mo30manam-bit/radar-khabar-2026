@@ -50,7 +50,7 @@ import com.google.zxing.integration.android.IntentResult;
 // QC Man 2.22 - selectable folder exports to PDF and XLSX.
 // QC Man 2.13 - compact archive action rows.
 public class MainActivity extends FragmentActivity {
-    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; boolean pendingFolderScan=false; String pendingFolderScanTarget=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; boolean updateVerificationRunning=false; String pendingFolderExportFile=""; String bankTemplateQuery="";
+    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; boolean pendingFolderScan=false; String pendingFolderScanTarget=""; boolean pendingDesktopPairScan=false; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; boolean updateVerificationRunning=false; String pendingFolderExportFile=""; String bankTemplateQuery="";
     int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2, hero1=0xff123b50, hero2=0xff15304b, hero3=0xff20294a, outline=0xff35516d, heroMuted=0xffc4d9e8, accentSoft=0xff8fe9e0; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
     static final int CAMERA_REQ=77;
 
@@ -445,13 +445,18 @@ public class MainActivity extends FragmentActivity {
         TextView info=label("روش هات‌اسپات: هات‌اسپات گوشی را روشن کن و لپ‌تاپ را به آن وصل کن. سپس در QC BANK ویندوز «شروع سینک Wi-Fi» را بزن و آدرس IPv4 نمایش‌داده‌شده روی لپ‌تاپ را اینجا وارد کن. اگر اتصال برقرار نشد، فایروال ویندوز و محدودیت ارتباط دستگاه‌ها در هات‌اسپات را بررسی کن.",12,ink);info.setPadding(4,4,4,10);box.addView(info);
         EditText address=new EditText(this);address.setSingleLine(true);address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);address.setAutofillHints();address.setFilters(new android.text.InputFilter[]{(source,start,end,dest,dstart,dend)->{String candidate=dest.toString().substring(0,dstart)+source.subSequence(start,end)+dest.toString().substring(dend);return candidate.matches("[0-9.]*")?null:"";}});address.setHint("IP رایانه، مثل 192.168.45.67");box.addView(address);
         EditText token=new EditText(this);token.setSingleLine(true);token.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);token.setHint("کد چهاررقمی نمایش‌داده‌شده در رایانه");box.addView(token);
-        new AlertDialog.Builder(this).setTitle("همگام‌سازی با QC BANK Desktop").setView(box).setNegativeButton("انصراف",null).setPositiveButton("اتصال و همگام‌سازی",(d,w)->{
-            String ip=normalizePairingDigits(address.getText().toString().trim());
-            String key=normalizePairingDigits(token.getText().toString().trim());
-            if(!isValidDesktopIp(ip)){toast("IP باید فقط به شکل IPv4 باشد؛ مثل 192.168.1.5");return;}
-            if(!key.matches("[0-9]{4}")){toast("کد اتصال باید دقیقاً ۴ رقم باشد");return;}
-            syncWithDesktop("http://"+ip+":48761",key);
-        }).show();
+        new AlertDialog.Builder(this).setTitle("همگام‌سازی با QC BANK Desktop").setView(box)
+            .setNeutralButton("اسکن QR اتصال",(d,w)->{
+                pendingDesktopPairScan=true;
+                startScan();
+            })
+            .setNegativeButton("انصراف",null).setPositiveButton("اتصال دستی",(d,w)->{
+                String ip=normalizePairingDigits(address.getText().toString().trim());
+                String key=normalizePairingDigits(token.getText().toString().trim());
+                if(!isValidDesktopIp(ip)){toast("IP باید فقط به شکل IPv4 باشد؛ مثل 192.168.1.5");return;}
+                if(!key.matches("[0-9]{4}")){toast("کد اتصال باید دقیقاً ۴ رقم باشد");return;}
+                syncWithDesktop("http://"+ip+":48761",key);
+            }).show();
     }
     String normalizePairingDigits(String value){
         StringBuilder out=new StringBuilder(value.length());
@@ -623,7 +628,21 @@ public class MainActivity extends FragmentActivity {
         if(requestCode==20&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri backupUri=data.getData();confirmChange("تأیید ادغام فایل","اطلاعات فایل پشتیبان به آرشیو فعلی اضافه شود؟ رکوردهای موجود حذف یا جایگزین نمی‌شوند.",()->mergeBackupFromUri(backupUri));return;}
         if(requestCode==19&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeFolderExport(data.getData());return;}else if(requestCode==19){if(!pendingFolderExportFile.isEmpty())new File(pendingFolderExportFile).delete();pendingFolderExportFile="";return;}
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
-        if(result!=null && result.getContents()!=null) { String f=result.getFormatName(); acceptValue(result.getContents(),f==null?"QR_CODE":f); return; }
+        if(result!=null && result.getContents()!=null) {
+            String scanned=result.getContents();
+            if(pendingDesktopPairScan){
+                pendingDesktopPairScan=false;
+                String[] parts=scanned.split("\\|",-1);
+                if(parts.length==4 && "QCBANK".equals(parts[0]) && isValidDesktopIp(parts[1]) && "48761".equals(parts[2]) && normalizePairingDigits(parts[3]).matches("[0-9]{4}")){
+                    syncWithDesktop("http://"+parts[1]+":"+parts[2],normalizePairingDigits(parts[3]));
+                }else toast("QR اتصال QC BANK معتبر نیست؛ کد را از پنجره اتصال رایانه اسکن کن.");
+                return;
+            }
+            String f=result.getFormatName(); acceptValue(scanned,f==null?"QR_CODE":f); return;
+        }
+        if(result!=null && result.getContents()==null && pendingDesktopPairScan){
+            pendingDesktopPairScan=false;toast("اسکن اتصال لغو شد؛ اطلاعاتی تغییر نکرد.");
+        }
         if(result!=null && result.getContents()==null && pendingFolderScan){pendingFolderScan=false;pendingFolderScanTarget="";toast("اسکن لغو شد؛ چیزی ذخیره نشد");}
         if(result!=null && result.getContents()==null && pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;toast("عملیات اسکن لغو شد؛ اطلاعات ذخیره نشد");}
         if(requestCode==15 && resultCode!=RESULT_OK){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;} if(resultCode==RESULT_OK && data!=null && data.getData()!=null) { if(requestCode==10) importImage(data.getData(),""); else if(requestCode==11) importTree(data.getData()); else if(requestCode==12) writeTemplate(data.getData()); else if(requestCode==13) readTemplate(data.getData()); else if(requestCode==14) exportQrImage(data.getData()); else if(requestCode==15) importImageForPending(data.getData()); }
