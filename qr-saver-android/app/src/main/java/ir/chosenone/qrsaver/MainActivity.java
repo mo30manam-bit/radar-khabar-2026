@@ -223,7 +223,7 @@ public class MainActivity extends FragmentActivity {
         Button exportBackup=small("ذخیره بک‌آپ در حافظه گوشی");exportBackup.setTextColor(cyan);exportBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupExportParams=new LinearLayout.LayoutParams(-1,44);backupExportParams.topMargin=6;tools.addView(exportBackup,backupExportParams);exportBackup.setOnClickListener(v->chooseBackupExport());
         Button desktopSync=small("همگام‌سازی با نسخه کامپیوتر");desktopSync.setTextColor(cyan);desktopSync.setGravity(Gravity.CENTER);LinearLayout.LayoutParams desktopSyncParams=new LinearLayout.LayoutParams(-1,48);desktopSyncParams.topMargin=7;tools.addView(desktopSync,desktopSyncParams);desktopSync.setOnClickListener(v->showDesktopSyncDialog());
         LinearLayout transferRow=new LinearLayout(this);transferRow.setOrientation(0);LinearLayout.LayoutParams transferRowParams=new LinearLayout.LayoutParams(-1,46);transferRowParams.topMargin=5;tools.addView(transferRow,transferRowParams);
-        Button shareBt=small("ارسال فایل با بلوتوث");shareBt.setGravity(Gravity.CENTER);transferRow.addView(shareBt,new LinearLayout.LayoutParams(0,46,1));shareBt.setOnClickListener(v->shareBackupForTransfer());
+        Button shareBt=small("ارسال فایل با بلوتوث");shareBt.setGravity(Gravity.CENTER);transferRow.addView(shareBt,new LinearLayout.LayoutParams(0,46,1));shareBt.setOnClickListener(v->showQrBackupTransferDialog());
         Button importBt=small("ادغام فایل دریافتی");importBt.setGravity(Gravity.CENTER);LinearLayout.LayoutParams importBtParams=new LinearLayout.LayoutParams(0,46,1);importBtParams.leftMargin=6;transferRow.addView(importBt,importBtParams);importBt.setOnClickListener(v->chooseBackupMerge());
         backupStatusView=label("پشتیبان خودکار: در حال آماده‌سازی…",11,muted);backupStatusView.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams backupStatusParams=new LinearLayout.LayoutParams(-1,-2);backupStatusParams.topMargin=5;tools.addView(backupStatusView,backupStatusParams);
 
@@ -425,6 +425,114 @@ public class MainActivity extends FragmentActivity {
     void chooseBackupRestore(){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");startActivityForResult(i,18);
     }
+    // Offline QR backup transfer: one-way export/import, independent of Wi-Fi.
+    final ArrayList<String> qrTransferReceived=new ArrayList<>();
+    String qrTransferId="";
+    int qrTransferExpected=-1;
+    boolean pendingQrTransferReceive=false;
+    static final int QR_TRANSFER_GALLERY_REQ=23;
+
+    void showQrBackupTransferDialog(){
+        new AlertDialog.Builder(this).setTitle("انتقال آفلاین بکاپ با QR")
+            .setMessage("یک‌طرفه انتقال بده: اگر این دستگاه فرستنده است «ارسال بکاپ» و اگر مقصد است «دریافت بکاپ» را انتخاب کن. اطلاعات مقصد فقط پس از تکمیل و تأیید، ادغام می‌شوند.")
+            .setPositiveButton("ارسال بکاپ با QR",(d,w)->startQrBackupExport())
+            .setNegativeButton("دریافت با دوربین",(d,w)->startQrBackupCameraReceive())
+            .setNeutralButton("دریافت تصاویر از گالری",(d,w)->pickQrTransferImages())
+            .show();
+    }
+
+    void startQrBackupExport(){
+        confirmChange("ساخت QRهای بکاپ","از دیتابیس و تصاویر این دستگاه یک بکاپ کامل ساخته و به QRهای شماره‌گذاری‌شده تبدیل شود؟",()->{
+            ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال ساخت QRهای بکاپ…");progress.setCancelable(false);progress.show();
+            new AsyncTask<Void,Void,List<String>>(){
+                String error="";
+                protected List<String> doInBackground(Void...v){try{File archive=createBackupArchive();try{return QrBackupProtocol.splitFile(archive,QrBackupProtocol.DEFAULT_CHUNK_BYTES);}finally{archive.delete();}}catch(Exception e){error=e.getMessage()==null?"خطای ساخت بکاپ":e.getMessage();return null;}}
+                protected void onPostExecute(List<String> parts){if(progress.isShowing())progress.dismiss();if(parts==null){toast("ساخت QR ناموفق بود: "+error);return;}showQrTransferViewer(parts);}
+            }.execute();
+        });
+    }
+
+    void showQrTransferViewer(List<String> parts){
+        final int[] index={0};
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,8,12,8);
+        TextView status=label("",13,ink);status.setGravity(Gravity.CENTER);box.addView(status);
+        ImageView image=new ImageView(this);image.setAdjustViewBounds(true);image.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams imageLp=new LinearLayout.LayoutParams(-1,dp(360));imageLp.topMargin=8;box.addView(image,imageLp);
+        LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);Button previous=btn("قبلی",false),next=btn("بعدی",true);controls.addView(previous,new LinearLayout.LayoutParams(0,48,1));LinearLayout.LayoutParams nextLp=new LinearLayout.LayoutParams(0,48,1);nextLp.leftMargin=8;controls.addView(next,nextLp);box.addView(controls);
+        Runnable render=()->{try{String payload=parts.get(index[0]);BitMatrix matrix=new QRCodeWriter().encode(payload,BarcodeFormat.QR_CODE,900,900,new EnumMap<EncodeHintType,Object>(EncodeHintType.class){{put(EncodeHintType.ERROR_CORRECTION,ErrorCorrectionLevel.M);put(EncodeHintType.MARGIN,2);}});Bitmap bitmap=Bitmap.createBitmap(900,900,Bitmap.Config.ARGB_8888);for(int y=0;y<900;y++)for(int x=0;x<900;x++)bitmap.setPixel(x,y,matrix.get(x,y)?Color.BLACK:Color.WHITE);image.setImageBitmap(bitmap);status.setText("قطعه "+(index[0]+1)+" از "+parts.size()+" — QR را کامل اسکن کن");previous.setEnabled(index[0]>0);next.setText(index[0]==parts.size()-1?"پایان":"بعدی");}catch(Exception e){toast("ساخت تصویر QR ناموفق بود: "+e.getMessage());}};
+        previous.setOnClickListener(v->{if(index[0]>0){index[0]--;render.run();}});
+        next.setOnClickListener(v->{if(index[0]<parts.size()-1){index[0]++;render.run();}else toast("نمایش QRهای بکاپ تمام شد");});
+        new AlertDialog.Builder(this).setTitle("ارسال بکاپ با QR").setView(box).setNegativeButton("بستن",null).setNeutralButton("ذخیره همه تصاویر در گالری",(d,w)->saveQrTransferImages(parts)).show();
+        render.run();
+    }
+
+    void saveQrTransferImages(List<String> parts){
+        if(Build.VERSION.SDK_INT<29){toast("ذخیره مستقیم دسته‌ای در گالری در این نسخه اندروید پشتیبانی نمی‌شود؛ از نمایش پشت‌سرهم QR استفاده کن.");return;}
+        ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال ذخیره "+parts.size()+" تصویر QR در گالری…");progress.setCancelable(false);progress.show();
+        new AsyncTask<Void,Void,Integer>(){
+            String error="";
+            protected Integer doInBackground(Void...v){int saved=0;try{for(int i=0;i<parts.size();i++){BitMatrix matrix=new QRCodeWriter().encode(parts.get(i),BarcodeFormat.QR_CODE,900,900,new EnumMap<EncodeHintType,Object>(EncodeHintType.class){{put(EncodeHintType.ERROR_CORRECTION,ErrorCorrectionLevel.M);put(EncodeHintType.MARGIN,2);}});Bitmap bitmap=Bitmap.createBitmap(900,900,Bitmap.Config.ARGB_8888);for(int y=0;y<900;y++)for(int x=0;x<900;x++)bitmap.setPixel(x,y,matrix.get(x,y)?Color.BLACK:Color.WHITE);ContentValues values=new ContentValues();values.put(MediaStore.Images.Media.DISPLAY_NAME,String.format(Locale.ROOT,"QCBANK-%05d.png",i+1));values.put(MediaStore.Images.Media.MIME_TYPE,"image/png");values.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/QC BANK Transfer");Uri uri=getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);if(uri==null)throw new IOException("ساخت فایل تصویر در گالری ناموفق بود");try(OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new IOException("ذخیره تصویر ناموفق بود");bitmap.compress(Bitmap.CompressFormat.PNG,100,out);}finally{bitmap.recycle();}saved++;}return saved;}catch(Exception e){error=e.getMessage()==null?"خطای ذخیره تصاویر":e.getMessage();return null;}}
+            protected void onPostExecute(Integer count){if(progress.isShowing())progress.dismiss();if(count!=null)toast(count+" تصویر QR در پوشه Pictures/QC BANK Transfer ذخیره شد");else toast("ذخیره تصاویر ناقص ماند ("+savedCount()+"): "+error);}
+            int savedCount(){return 0;}
+        }.execute();
+    }
+
+    void startQrBackupCameraReceive(){
+        qrTransferReceived.clear();qrTransferId="";qrTransferExpected=-1;pendingQrTransferReceive=true;
+        toast("قطعه اول بکاپ را اسکن کن؛ پس از هر اسکن، اسکن قطعه بعدی آغاز می‌شود.");
+        startScan();
+    }
+
+    void pickQrTransferImages(){
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);intent.setType("image/*");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(intent,QR_TRANSFER_GALLERY_REQ);
+    }
+
+    void handleQrTransferPayload(String payload){
+        try{
+            QrBackupProtocol.Part part=QrBackupProtocol.parse(payload);
+            if(qrTransferId.isEmpty()){qrTransferId=part.transferId;qrTransferExpected=part.count;}
+            if(!qrTransferId.equals(part.transferId)||qrTransferExpected!=part.count)throw new IOException("این QR متعلق به انتقال دیگری است؛ قطعات را با هم مخلوط نکن.");
+            if(!qrTransferReceived.contains(payload))qrTransferReceived.add(payload);
+            if(qrTransferReceived.size()<qrTransferExpected){toast("دریافت قطعه "+qrTransferReceived.size()+" از "+qrTransferExpected+"؛ QR بعدی را اسکن کن.");startScan();return;}
+            pendingQrTransferReceive=false;
+            finishQrTransferReceive(new ArrayList<>(qrTransferReceived));
+        }catch(Exception e){toast("QR دریافت نشد: "+e.getMessage());startScan();}
+    }
+
+    void finishQrTransferReceive(List<String> payloads){
+        ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال بازسازی و بررسی بکاپ…");progress.setCancelable(false);progress.show();
+        new AsyncTask<Void,Void,File>(){
+            String error="";
+            protected File doInBackground(Void...v){try{byte[] archive=QrBackupProtocol.assemble(payloads);File file=new File(getCacheDir(),"QCBANK-QR-"+System.currentTimeMillis()+".qcbak");try(FileOutputStream out=new FileOutputStream(file)){out.write(archive);out.getFD().sync();}return file;}catch(Exception e){error=e.getMessage()==null?"خطای بازسازی":e.getMessage();return null;}}
+            protected void onPostExecute(File file){if(progress.isShowing())progress.dismiss();if(file==null){toast("بازسازی بکاپ ناموفق بود: "+error);return;}confirmChange("تأیید ادغام بکاپ QR","تمام قطعات دریافت شدند و هش فایل معتبر است. اطلاعات این بکاپ به آرشیو فعلی اضافه شود؟ داده‌های قبلی حذف نمی‌شوند.",()->mergeQrTransferFile(file));}
+        }.execute();
+    }
+
+    void mergeQrTransferFile(File file){
+        ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال ادغام بکاپ دریافتی…");progress.setCancelable(false);progress.show();
+        new AsyncTask<Void,Void,Integer>(){
+            String error="";
+            protected Integer doInBackground(Void...v){try{return mergeBackupArchive(file);}catch(Exception e){error=e.getMessage()==null?"خطای ادغام":e.getMessage();return null;}finally{file.delete();}}
+            protected void onPostExecute(Integer count){if(progress.isShowing())progress.dismiss();if(count!=null){refresh();createAutomaticBackup(true);toast("انتقال QR کامل شد؛ "+count+" رکورد جدید اضافه شد.");}else toast("ادغام بکاپ QR ناموفق بود: "+error);}
+        }.execute();
+    }
+
+    void importQrTransferImages(Intent data){
+        ArrayList<String> payloads=new ArrayList<>();
+        try{
+            if(data.getClipData()!=null){for(int i=0;i<data.getClipData().getItemCount();i++)scanQrTransferImage(data.getClipData().getItemAt(i).getUri(),payloads);}
+            else if(data.getData()!=null)scanQrTransferImage(data.getData(),payloads);
+            if(payloads.isEmpty())throw new IOException("در تصاویر انتخاب‌شده QR انتقال QC BANK پیدا نشد.");
+            finishQrTransferReceive(payloads);
+        }catch(Exception e){toast("خواندن تصاویر QR ناموفق بود: "+e.getMessage());}
+    }
+
+    void scanQrTransferImage(Uri uri,List<String> payloads)throws Exception{
+        Bitmap bitmap;try(InputStream in=getContentResolver().openInputStream(uri)){bitmap=BitmapFactory.decodeStream(in);}
+        if(bitmap==null)throw new IOException("یکی از تصاویر قابل خواندن نیست");
+        try{Result[] results=decodeResultsFromImage(bitmap);if(results!=null)for(Result result:results)if(result!=null&&result.getText()!=null&&result.getText().startsWith("QCBANKQR1|"))payloads.add(result.getText());}
+        finally{bitmap.recycle();}
+    }
+
     void shareBackupForTransfer(){
         try{File archive=createBackupArchive();File shareDir=new File(getCacheDir(),"share");if(!shareDir.exists()&&!shareDir.mkdirs())throw new IOException("ساخت پوشه اشتراک‌گذاری ناموفق بود");File shared=new File(shareDir,"QC-BANK-Transfer-"+System.currentTimeMillis()+".qcbak");copyFile(archive,shared);archive.delete();shareFile(shared,"application/zip","QC BANK Backup");}
         catch(Exception e){toast("ساخت فایل انتقال ناموفق بود: "+e.getMessage());}
@@ -627,9 +735,11 @@ public class MainActivity extends FragmentActivity {
         if(requestCode==18&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri backupUri=data.getData();confirmChange("تأیید نهایی بازیابی","اطلاعات فعلی با محتوای نسخه پشتیبان جایگزین شود؟ قبل از جایگزینی یک نسخه از اطلاعات فعلی هم نگه می‌داریم.",()->restoreBackupFromUri(backupUri));return;}
         if(requestCode==20&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri backupUri=data.getData();confirmChange("تأیید ادغام فایل","اطلاعات فایل پشتیبان به آرشیو فعلی اضافه شود؟ رکوردهای موجود حذف یا جایگزین نمی‌شوند.",()->mergeBackupFromUri(backupUri));return;}
         if(requestCode==19&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeFolderExport(data.getData());return;}else if(requestCode==19){if(!pendingFolderExportFile.isEmpty())new File(pendingFolderExportFile).delete();pendingFolderExportFile="";return;}
+        if(requestCode==QR_TRANSFER_GALLERY_REQ&&resultCode==RESULT_OK&&data!=null){importQrTransferImages(data);return;}
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) {
             String scanned=result.getContents();
+            if(pendingQrTransferReceive){handleQrTransferPayload(scanned);return;}
             if(pendingDesktopPairScan){
                 pendingDesktopPairScan=false;
                 String[] parts=scanned.split("\\|",-1);
@@ -640,6 +750,7 @@ public class MainActivity extends FragmentActivity {
             }
             String f=result.getFormatName(); acceptValue(scanned,f==null?"QR_CODE":f); return;
         }
+        if(result!=null && result.getContents()==null && pendingQrTransferReceive){pendingQrTransferReceive=false;toast("دریافت QR لغو شد؛ اطلاعاتی تغییر نکرد.");return;}
         if(result!=null && result.getContents()==null && pendingDesktopPairScan){
             pendingDesktopPairScan=false;toast("اسکن اتصال لغو شد؛ اطلاعاتی تغییر نکرد.");
         }
