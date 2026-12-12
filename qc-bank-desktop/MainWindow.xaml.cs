@@ -294,14 +294,14 @@ public partial class MainWindow : Window
         var index = 0;
         var image = new System.Windows.Controls.Image { Stretch = System.Windows.Media.Stretch.Uniform, Width = 480, Height = 480 };
         var status = new TextBlock { FontSize = 16, Margin = new Thickness(8), TextAlignment = TextAlignment.Center };
-        var previous = new Button { Content = "قبلی", MinWidth = 100, Margin = new Thickness(6) };
-        var next = new Button { Content = "بعدی", MinWidth = 100, Margin = new Thickness(6) };
-        var save = new Button { Content = "ذخیره همه تصاویر QR", MinWidth = 170, Margin = new Thickness(6) };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        var previous = new System.Windows.Controls.Button { Content = "قبلی", MinWidth = 100, Margin = new Thickness(6) };
+        var next = new System.Windows.Controls.Button { Content = "بعدی", MinWidth = 100, Margin = new Thickness(6) };
+        var save = new System.Windows.Controls.Button { Content = "ذخیره همه تصاویر QR", MinWidth = 170, Margin = new Thickness(6) };
+        var buttons = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
         buttons.Children.Add(previous); buttons.Children.Add(next); buttons.Children.Add(save);
         var panel = new StackPanel { Margin = new Thickness(18), FlowDirection = System.Windows.FlowDirection.RightToLeft };
         panel.Children.Add(status); panel.Children.Add(image); panel.Children.Add(buttons);
-        var window = new Window { Title = "ارسال بکاپ QC BANK با QR", Width = 580, Height = 650, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel, Background = new SolidColorBrush(Color.FromRgb(11,18,32)), Foreground = Brushes.White };
+        var window = new Window { Title = "ارسال بکاپ QC BANK با QR", Width = 580, Height = 650, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel, Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(11,18,32)), Foreground = System.Windows.Media.Brushes.White };
         void Render()
         {
             const int size = 900;
