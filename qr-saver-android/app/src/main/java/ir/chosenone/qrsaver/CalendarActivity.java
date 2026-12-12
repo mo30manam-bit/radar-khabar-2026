@@ -2,6 +2,8 @@ package ir.chosenone.qrsaver;
 
 import android.app.*;
 import android.os.Bundle;
+import android.content.ContentValues;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -27,7 +29,9 @@ public class CalendarActivity extends Activity {
     Date selected=new Date();
     LinearLayout root,grid,eventsBox,monthHeader;
     TextView monthTitle,selectedTitle,datesText;
-    @Override public void onCreate(Bundle b){super.onCreate(b);applyCalendarTheme();monthCal=persian(new Date());build();} void applyCalendarTheme(){boolean light=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false);if(light){bg=0xfff3f6fa;panel=0xffffffff;panel2=0xffe4edf6;ink=0xff172536;muted=0xff52677e;cyan=0xff087f78;blue=0xff1769aa;}else{bg=0xff080f1b;panel=0xff14243a;panel2=0xff1d3550;ink=0xfff4f8ff;muted=0xffb3c2d4;cyan=0xff21e6c5;blue=0xff55c8ff;}getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);}
+    MainActivity.DB db;
+    LinearLayout customEventsBox;
+    @Override public void onCreate(Bundle b){super.onCreate(b);applyCalendarTheme();db=new MainActivity.DB(this);db.getWritableDatabase();monthCal=persian(new Date());build();} void applyCalendarTheme(){boolean light=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false);if(light){bg=0xfff3f6fa;panel=0xffffffff;panel2=0xffe4edf6;ink=0xff172536;muted=0xff52677e;cyan=0xff087f78;blue=0xff1769aa;}else{bg=0xff080f1b;panel=0xff14243a;panel2=0xff1d3550;ink=0xfff4f8ff;muted=0xffb3c2d4;cyan=0xff21e6c5;blue=0xff55c8ff;}getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);}
     Calendar persian(Date d){Calendar c=Calendar.getInstance(new ULocale("fa_IR@calendar=persian"));c.setTime(d);return c;}
     Calendar islamic(Date d){IslamicCalendar c=new IslamicCalendar(new ULocale("ar_SA"));c.setCalculationType(IslamicCalendar.CalculationType.ISLAMIC_UMALQURA);c.setTime(d);return c;}
     Calendar greg(Date d){com.ibm.icu.util.GregorianCalendar c=new com.ibm.icu.util.GregorianCalendar(com.ibm.icu.util.TimeZone.getDefault());c.setTime(d);return c;}
@@ -51,6 +55,11 @@ public class CalendarActivity extends Activity {
         selectedTitle=txt("",16,cyan);selectedTitle.setTypeface(null,Typeface.BOLD);root.addView(selectedTitle);
         datesText=txt("",13,ink);root.addView(datesText);
         eventsBox=new LinearLayout(this);eventsBox.setOrientation(1);eventsBox.setPadding(8,8,8,8);eventsBox.setBackground(shape(panel,0));root.addView(eventsBox);
+        TextView customTitle=txt("برنامه‌ها و رویدادهای من",16,cyan);customTitle.setTypeface(null,Typeface.BOLD);root.addView(customTitle);
+        LinearLayout customEntry=row();
+        EditText eventInput=new EditText(this);eventInput.setSingleLine(true);eventInput.setHint("مثلاً بازدید دستگاه خودپرداز");eventInput.setTextColor(ink);eventInput.setHintTextColor(muted);eventInput.setTextSize(14);eventInput.setInputType(InputType.TYPE_CLASS_TEXT);customEntry.addView(eventInput,new LinearLayout.LayoutParams(0,dp(48),1));
+        Button addEvent=button("ثبت");addEvent.setOnClickListener(v->{String titleText=eventInput.getText().toString().trim();if(titleText.isEmpty()){error("عنوان رویداد را وارد کن");return;}ContentValues values=new ContentValues();values.put("event_date",eventKey(selected));values.put("title",titleText);db.getWritableDatabase().insert("calendar_events",null,values);eventInput.setText("");showSelected();});customEntry.addView(addEvent,new LinearLayout.LayoutParams(dp(76),dp(48)));root.addView(customEntry);
+        customEventsBox=new LinearLayout(this);customEventsBox.setOrientation(1);customEventsBox.setPadding(8,8,8,8);customEventsBox.setBackground(shape(panel,0));root.addView(customEventsBox);
         TextView tools=txt("ابزارهای تاریخ",18,cyan);tools.setTypeface(null,Typeface.BOLD);root.addView(tools);
         Button convert=button("معادل‌سازی شمسی، میلادی و قمری");convert.setOnClickListener(v->showConvert());root.addView(convert,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout actions=row();Button age=button("محاسبه سن");age.setOnClickListener(v->showAge());actions.addView(age,new LinearLayout.LayoutParams(0,-2,1));Button diff=button("فاصله دو تاریخ");diff.setOnClickListener(v->showDifference());actions.addView(diff,new LinearLayout.LayoutParams(0,-2,1));root.addView(actions);
@@ -78,7 +87,18 @@ public class CalendarActivity extends Activity {
         java.util.ArrayList<String> ev=events(selected);
         if(ev.isEmpty())ev.add("برای این روز رویداد ثبت‌شده‌ای در فهرست آفلاین وجود ندارد.");
         for(String e:ev){TextView t=txt("• "+e,15,ink);t.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);eventsBox.addView(t);}
+        customEventsBox.removeAllViews();
+        Cursor userEvents=db.getReadableDatabase().rawQuery("SELECT id,title FROM calendar_events WHERE event_date=? ORDER BY id",new String[]{eventKey(selected)});
+        boolean hasCustom=false;
+        while(userEvents.moveToNext()){
+            hasCustom=true;long eventId=userEvents.getLong(0);String title=userEvents.getString(1);
+            LinearLayout line=row();TextView eventText=txt("• "+title,14,ink);eventText.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);line.addView(eventText,new LinearLayout.LayoutParams(0,-2,1));
+            Button remove=button("حذف");remove.setOnClickListener(v->{db.getWritableDatabase().delete("calendar_events","id=?",new String[]{String.valueOf(eventId)});showSelected();});line.addView(remove,new LinearLayout.LayoutParams(dp(70),dp(40)));customEventsBox.addView(line);
+        }
+        userEvents.close();
+        if(!hasCustom)customEventsBox.addView(txt("برای این روز هنوز برنامه‌ای ثبت نشده است.",13,muted));
     }
+    String eventKey(Date d){Calendar p=persian(d);return String.format(Locale.US,"%04d-%02d-%02d",p.get(Calendar.YEAR),p.get(Calendar.MONTH)+1,p.get(Calendar.DAY_OF_MONTH));}
     java.util.ArrayList<String> events(Date d){
         java.util.ArrayList<String> e=new java.util.ArrayList<>();
         Calendar p=persian(d),g=greg(d);

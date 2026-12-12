@@ -1,0 +1,468 @@
+using Microsoft.Win32;
+using System.Net;
+using System.Net.Sockets;
+using System.Net.NetworkInformation;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using ZXing;
+using ZXing.Common;
+using Forms = System.Windows.Forms;
+using Drawing = System.Drawing;
+using Application = System.Windows.Application;
+using MessageBox = System.Windows.MessageBox;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
+using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
+
+namespace QcBank.Desktop;
+
+public partial class MainWindow : Window
+{
+    private readonly DatabaseService _db = new();
+    private readonly DesktopFeatureService _features = new();
+    private SyncServer? _sync;
+    private long _selectedId = -1;
+    private string _folder = "";
+    private readonly System.Windows.Threading.DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromHours(6) };
+    private Forms.NotifyIcon? _trayIcon;
+    private bool _allowExit;
+    private BitmapSource? _previewBitmap;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        InitializeTrayIcon();
+        Closing += (_, e) =>
+        {
+            if (_allowExit) return;
+            e.Cancel = true;
+            Hide();
+            _trayIcon?.ShowBalloonTip(1800, "QC BANK", "برنامه در کنار ساعت ویندوز فعال است.", Forms.ToolTipIcon.Info);
+        };
+        _features.EnsureHistory();
+        EnsureAutomaticBackup();
+        _backupTimer.Tick += (_, _) => EnsureAutomaticBackup();
+        _backupTimer.Start();
+        Loaded += async (_, _) => await AutoCheckUpdatesAsync();
+        LoadFolders();
+        LoadRecords();
+    }
+
+    private void InitializeTrayIcon()
+    {
+        try
+        {
+            Drawing.Icon icon;
+            var resource = Application.GetResourceStream(new Uri("app.ico", UriKind.Relative));
+            if (resource is not null)
+            {
+                using (resource.Stream) icon = new Drawing.Icon(resource.Stream);
+            }
+            else icon = Drawing.SystemIcons.Application;
+
+            _trayIcon = new Forms.NotifyIcon
+            {
+                Icon = icon,
+                Text = "QC BANK",
+                Visible = true
+            };
+            var menu = new Forms.ContextMenuStrip();
+            menu.Items.Add("باز کردن QC BANK", null, (_, _) => RestoreFromTray());
+            menu.Items.Add("خروج کامل", null, (_, _) =>
+            {
+                _allowExit = true;
+                if (_trayIcon is not null) _trayIcon.Visible = false;
+                Close();
+            });
+            _trayIcon.ContextMenuStrip = menu;
+            _trayIcon.DoubleClick += (_, _) => RestoreFromTray();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "آیکون System Tray فعال نشد: " + ex.Message;
+        }
+    }
+
+    private void RestoreFromTray()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    private void LoadFolders()
+    {
+        var selected = _folder;
+        FoldersList.ItemsSource = _db.GetFolders();
+        FoldersList.SelectedItem = FoldersList.Items.Cast<FolderEntry>().FirstOrDefault(x => x.Path == selected)
+                                   ?? FoldersList.Items.Cast<FolderEntry>().First();
+    }
+
+    private void LoadRecords()
+    {
+        RecordsGrid.ItemsSource = _db.GetRecords(_folder, SearchBox?.Text ?? "");
+        FolderTitle.Text = string.IsNullOrEmpty(_folder) ? "همه کدها" : _folder;
+    }
+
+    private void FoldersList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (FoldersList.SelectedItem is not FolderEntry entry) return;
+        _folder = entry.Path;
+        LoadRecords();
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => LoadRecords();
+
+    private void RecordsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (RecordsGrid.SelectedItem is not QrRecord row) return;
+        _selectedId = row.Id;
+        NameBox.Text = row.Name; ValueBox.Text = row.Value; RecordFolderBox.Text = row.Folder;
+        DescriptionBox.Text = row.Description; MarkedBox.IsChecked = row.Marked;
+        foreach (ComboBoxItem item in FormatBox.Items)
+            if ((string)item.Content == row.Format) { FormatBox.SelectedItem = item; break; }
+        EditorStatus.Text = $"شناسه رکورد: {row.Id}";
+        GenerateCodePreview();
+    }
+
+
+    private void ValueBox_TextChanged(object sender, TextChangedEventArgs e) => GenerateCodePreview();
+    private void FormatBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => GenerateCodePreview();
+    private void ZoomSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (PreviewScale is not null) { PreviewScale.ScaleX = e.NewValue; PreviewScale.ScaleY = e.NewValue; }
+    }
+
+    private void GenerateCodePreview()
+    {
+        if (CodePreview is null || ValueBox is null || FormatBox is null) return;
+        var value = ValueBox.Text?.Trim() ?? "";
+        if (value.Length == 0) { _previewBitmap = null; CodePreview.Source = null; return; }
+        try
+        {
+            var formatText = (FormatBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "QR_CODE";
+            var format = (BarcodeFormat)Enum.Parse(typeof(BarcodeFormat), formatText, true);
+            int width = format is BarcodeFormat.QR_CODE or BarcodeFormat.DATA_MATRIX or BarcodeFormat.AZTEC ? 420 : 640;
+            int height = format is BarcodeFormat.QR_CODE or BarcodeFormat.DATA_MATRIX or BarcodeFormat.AZTEC ? 420 : 220;
+            var hints = new Dictionary<EncodeHintType, object> { [EncodeHintType.CHARACTER_SET] = "UTF-8", [EncodeHintType.MARGIN] = 2 };
+            var matrix = new MultiFormatWriter().encode(value, format, width, height, hints);
+            var pixels = new byte[width * height * 4];
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                {
+                    byte shade = matrix[x, y] ? (byte)0 : (byte)255;
+                    int i = (y * width + x) * 4;
+                    pixels[i] = shade; pixels[i + 1] = shade; pixels[i + 2] = shade; pixels[i + 3] = 255;
+                }
+            var bitmap = new WriteableBitmap(width, height, 96, 96, PixelFormats.Bgra32, null);
+            bitmap.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
+            bitmap.Freeze();
+            _previewBitmap = bitmap; CodePreview.Source = bitmap;
+            EditorStatus.Text = "پیش‌نمایش تصویری آماده است.";
+        }
+        catch (Exception ex)
+        {
+            _previewBitmap = null; CodePreview.Source = null;
+            EditorStatus.Text = "ساخت تصویر با قالب انتخاب‌شده ممکن نیست: " + ex.Message;
+        }
+    }
+
+    private void SaveCodeImage_Click(object sender, RoutedEventArgs e)
+    {
+        GenerateCodePreview();
+        if (_previewBitmap is null) { MessageBox.Show("ابتدا محتوای معتبر و قالب کد را وارد کن."); return; }
+        var dialog = new SaveFileDialog { Filter = "PNG Image (*.png)|*.png", FileName = "QC-BANK-Code.png" };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(_previewBitmap));
+            using var stream = File.Create(dialog.FileName); encoder.Save(stream);
+            StatusText.Text = "تصویر کد با موفقیت ذخیره شد.";
+        }
+        catch (Exception ex) { MessageBox.Show("ذخیره تصویر ناموفق بود: " + ex.Message); }
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(NameBox.Text) || string.IsNullOrWhiteSpace(ValueBox.Text))
+        { MessageBox.Show("عنوان و محتوای کد الزامی است."); return; }
+        var format = (FormatBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "QR_CODE";
+        _db.Save(new QrRecord { Id = _selectedId, Name = NameBox.Text.Trim(), Value = ValueBox.Text.Trim(),
+            Folder = RecordFolderBox.Text.Trim().Trim('/'), Description = DescriptionBox.Text.Trim(),
+            Format = format, Marked = MarkedBox.IsChecked == true });
+        LoadFolders(); LoadRecords();
+        StatusText.Text = "رکورد ذخیره شد.";
+    }
+
+    private void Clear_Click(object sender, RoutedEventArgs e)
+    {
+        _selectedId = -1; NameBox.Clear(); ValueBox.Clear(); DescriptionBox.Clear();
+        RecordFolderBox.Text = _folder; MarkedBox.IsChecked = false; FormatBox.SelectedIndex = 0;
+        RecordsGrid.SelectedItem = null; EditorStatus.Text = "رکورد جدید";
+    }
+
+    private void Delete_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedId <= 0) return;
+        if (MessageBox.Show("این رکورد حذف شود؟", "تأیید حذف", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        _db.Delete(_selectedId); Clear_Click(sender, e); LoadRecords(); StatusText.Text = "رکورد حذف شد.";
+    }
+
+
+    private void RenameFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (FoldersList.SelectedItem is not FolderEntry entry || string.IsNullOrWhiteSpace(entry.Path))
+        { MessageBox.Show("ابتدا یک پوشه غیرریشه انتخاب کن."); return; }
+        var dialog = new TextPromptWindow("تغییر نام پوشه", "نام یا مسیر جدید پوشه");
+        if (dialog.ShowDialog() != true || string.IsNullOrWhiteSpace(dialog.Value)) return;
+        try
+        {
+            _features.RenameFolder(entry.Path, dialog.Value);
+            _folder = dialog.Value.Trim().Trim('/');
+            LoadFolders(); LoadRecords();
+            StatusText.Text = "نام پوشه و زیرپوشه‌ها تغییر کرد.";
+        }
+        catch (Exception ex) { MessageBox.Show("تغییر نام انجام نشد: " + ex.Message); }
+    }
+
+    private void DeleteFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (FoldersList.SelectedItem is not FolderEntry entry || string.IsNullOrWhiteSpace(entry.Path))
+        { MessageBox.Show("ابتدا یک پوشه غیرریشه انتخاب کن."); return; }
+        if (MessageBox.Show("فقط پوشه خالی حذف می‌شود. ادامه می‌دهی؟", "حذف پوشه", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (!_features.DeleteEmptyFolder(entry.Path))
+        { MessageBox.Show("پوشه خالی نیست یا زیرپوشه دارد. برای جلوگیری از حذف اطلاعات، حذف انجام نشد."); return; }
+        _folder = ""; LoadFolders(); LoadRecords(); StatusText.Text = "پوشه خالی حذف شد.";
+    }
+
+    private void History_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedId <= 0) { MessageBox.Show("ابتدا یک رکورد را انتخاب کن."); return; }
+        var history = _features.GetHistory(_selectedId);
+        MessageBox.Show(history.Count == 0 ? "برای این رکورد هنوز سابقه ویرایش ثبت نشده است." : string.Join("\n\n──────────────\n\n", history),
+            "سوابق تغییرات رکورد", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void NewFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new TextPromptWindow("نام پوشه", "نام پوشه یا مسیر مثل ATM/Printer");
+        if (dialog.ShowDialog() != true || string.IsNullOrWhiteSpace(dialog.Value)) return;
+        _db.AddFolder(dialog.Value); _folder = dialog.Value.Trim().Trim('/'); LoadFolders(); LoadRecords();
+    }
+
+    private void Calendar_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new CalendarWindow(_db) { Owner = this };
+        window.ShowDialog();
+    }
+
+    private void Journal_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new JournalWindow(_selectedId > 0 ? _selectedId : null) { Owner = this };
+        window.ShowDialog();
+    }
+
+    private void Export_Click(object sender, RoutedEventArgs e)
+    {
+        var file = _db.ExportBackup();
+        var dialog = new SaveFileDialog { Filter = "QC BANK Backup (*.qcbak)|*.qcbak", FileName = Path.GetFileName(file) };
+        if (dialog.ShowDialog() == true) { File.Copy(file, dialog.FileName, true); StatusText.Text = "نسخه پشتیبان ذخیره شد."; }
+        try { File.Delete(file); } catch { }
+    }
+
+    private void Import_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = "QC BANK Backup (*.qcbak)|*.qcbak|ZIP (*.zip)|*.zip" };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            var count = _db.MergeBackup(dialog.FileName);
+            LoadFolders(); LoadRecords();
+            StatusText.Text = $"ادغام انجام شد؛ {count} رکورد جدید اضافه شد. رکوردهای قبلی حذف نشدند.";
+            MessageBox.Show(StatusText.Text, "QC BANK");
+        }
+        catch (Exception ex) { MessageBox.Show("بازیابی انجام نشد: " + ex.Message); }
+    }
+
+    private void Restore_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = "QC BANK Backup (*.qcbak)|*.qcbak|ZIP (*.zip)|*.zip" };
+        if (dialog.ShowDialog() != true) return;
+        var answer = MessageBox.Show(
+            "بازیابی کامل، اطلاعات فعلی را با محتوای فایل پشتیبان جایگزین می‌کند. قبل از آن یک بکاپ ایمنی از اطلاعات فعلی ساخته می‌شود. ادامه می‌دهی؟",
+            "بازیابی کامل QC BANK", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes) return;
+        try
+        {
+            _db.RestoreBackup(dialog.FileName);
+            _features.EnsureHistory();
+            _folder = "";
+            Clear_Click(sender, e);
+            LoadFolders();
+            LoadRecords();
+            StatusText.Text = "بازیابی کامل انجام شد؛ نسخه قبلی در پوشه Backups نگهداری شده است.";
+            MessageBox.Show(StatusText.Text, "QC BANK", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("بازیابی انجام نشد و تلاش شد اطلاعات قبلی حفظ شوند.\n" + ex.Message,
+                "خطای بازیابی", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void EnsureAutomaticBackup()
+    {
+        try
+        {
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK", "Backups");
+            Directory.CreateDirectory(folder);
+            _db.PruneBackups();
+            var today = DateTime.UtcNow.ToString("yyyyMMdd");
+            if (Directory.EnumerateFiles(folder, "Auto-" + today + "-*.qcbak").Any()) return;
+            var temp = _db.ExportBackup();
+            try { _db.StoreBackup(temp, "Auto-" + today); }
+            finally { try { File.Delete(temp); } catch { } }
+            _db.PruneBackups();
+            StatusText.Text = "پشتیبان‌گیری خودکار روزانه انجام شد؛ نگهداری نسخه‌ها: ۳۰ روز.";
+        }
+        catch (Exception ex) { StatusText.Text = "پشتیبان‌گیری خودکار ناموفق بود: " + ex.Message; }
+    }
+
+    private async Task AutoCheckUpdatesAsync()
+    {
+        try
+        {
+            await Task.Delay(2500);
+            var update = await UpdateService.CheckAndDownloadAsync();
+            if (update is null) return;
+            var answer = MessageBox.Show("نسخه جدید QC BANK (" + update.Version + ") آماده است.\n\nآیا اکنون نصب شود؟\nقبل از نصب، از اطلاعات پشتیبان گرفته می‌شود.", "به‌روزرسانی خودکار QC BANK", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            if (answer != MessageBoxResult.Yes) { StatusText.Text = "نسخه جدید دریافت شد؛ نصب به زمان دیگری موکول شد."; return; }
+            var backup = _db.ExportBackup();
+            try
+            {
+                var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK", "Backups");
+                Directory.CreateDirectory(folder);
+                _db.StoreBackup(backup, "Before-Update");
+                _db.PruneBackups();
+            }
+            finally { try { File.Delete(backup); } catch { } }
+            UpdateService.LaunchInstaller(update.InstallerPath);
+            Application.Current.Shutdown();
+        }
+        catch (InvalidDataException) { }
+        catch (Exception ex) { StatusText.Text = "بررسی خودکار به‌روزرسانی انجام نشد: " + ex.Message; }
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            StatusText.Text = "در حال بررسی نسخه جدید از GitHub…";
+            var update = await UpdateService.CheckAndDownloadAsync();
+            if (update is null)
+            {
+                StatusText.Text = "نسخه فعلی به‌روز است.";
+                MessageBox.Show("نسخه فعلی QC BANK جدیدترین نسخه منتشرشده است.", "به‌روزرسانی");
+                return;
+            }
+
+            var notes = string.IsNullOrWhiteSpace(update.Notes) ? "تغییرات این نسخه در صفحه انتشار GitHub ثبت نشده است." : update.Notes.Trim();
+            var answer = MessageBox.Show(
+                $"نسخه جدید {update.Version} پیدا شد.\n\n{notes}\n\nفایل نصب دانلود و SHA256 آن بررسی شد. پیش از نصب از اطلاعات نسخه پشتیبان گرفته می‌شود.\n\nاکنون نصب به‌روزرسانی اجرا شود؟",
+                "به‌روزرسانی QC BANK",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+            if (answer != MessageBoxResult.Yes)
+            {
+                StatusText.Text = "به‌روزرسانی دانلود شد؛ نصب به انتخاب شما موکول شد.";
+                return;
+            }
+
+            var backup = _db.ExportBackup();
+            try
+            {
+                var backupFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK", "Backups");
+                Directory.CreateDirectory(backupFolder);
+                _db.StoreBackup(backup, "Before-Update");
+                _db.PruneBackups();
+            }
+            finally { try { File.Delete(backup); } catch { } }
+
+            UpdateService.LaunchInstaller(update.InstallerPath);
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = "بررسی یا دریافت به‌روزرسانی ناموفق بود.";
+            var detail = ex is InvalidDataException
+                ? ex.Message
+                : "ارتباط با GitHub یا دریافت فایل نصب ناموفق بود. اتصال اینترنت و دسترسی GitHub را بررسی کن.\n\n" + ex.Message;
+            MessageBox.Show("به‌روزرسانی انجام نشد.\n\n" + detail,
+                "خطای به‌روزرسانی", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void StartSync_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _sync ??= new SyncServer(_db);
+            _sync.Status += message => Dispatcher.Invoke(() => StatusText.Text = message);
+            _sync.Start();
+            var candidates = NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up &&
+                            n.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
+                            n.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses
+                    .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork &&
+                                !IPAddress.IsLoopback(a.Address) &&
+                                !a.Address.ToString().StartsWith("169.254."))
+                    .Select(a => (Type: n.NetworkInterfaceType, Ip: a.Address.ToString())))
+                .Distinct()
+                .OrderBy(x => x.Ip.StartsWith("192.168.137.") ||
+                              x.Ip.StartsWith("192.168.43.") ||
+                              x.Ip.StartsWith("172.20.10.") ? 0 :
+                              x.Type == NetworkInterfaceType.Wireless80211 ? 1 : 2)
+                .ToArray();
+            var selectedIp = candidates.FirstOrDefault().Ip;
+            if (string.IsNullOrWhiteSpace(selectedIp))
+                throw new InvalidOperationException("هیچ آدرس IPv4 فعالی پیدا نشد. اتصال Wi-Fi یا هات‌اسپات لپ‌تاپ را بررسی کن.");
+
+            MessageBox.Show(
+                $"ابتدا گوشی و رایانه را به یک شبکه Wi-Fi یا هات‌اسپات وصل کن.\n\n" +
+                $"IP رایانه (فقط همین عدد را در گوشی وارد کن):\n{selectedIp}\n\n" +
+                $"کد اتصال چهاررقمی:\n{_sync.Token}\n\n" +
+                "کد تا ۱۰ دقیقه معتبر است و با توقف سرویس باطل می‌شود. در صورت پایان اعتبار، سینک را متوقف و دوباره شروع کن تا کد جدید ساخته شود.\n\n" +
+                "اگر اتصال برقرار نشد، برای QC BANK در Windows Firewall فقط روی شبکه Private اجازه دسترسی بده. برخی هات‌اسپات‌ها ارتباط بین دستگاه‌ها را محدود می‌کنند.",
+                "اتصال QC BANK");
+            StatusText.Text = $"سرویس همگام‌سازی فعال است؛ IP: {selectedIp}";
+        }
+        catch (SocketException ex)
+        {
+            var hint = ex.SocketErrorCode == SocketError.AccessDenied
+                ? "\n\nدسترسی شبکه توسط Windows Firewall یا تنظیمات امنیتی مسدود شده است. برای QC BANK در پروفایل Private اجازه ارتباط ورودی بده."
+                : "";
+            MessageBox.Show("شروع سرویس ناموفق بود: " + ex.Message + hint, "اتصال QC BANK");
+        }
+        catch (Exception ex) { MessageBox.Show("شروع سرویس ناموفق بود: " + ex.Message); }
+    }
+
+    private void StopSync_Click(object sender, RoutedEventArgs e)
+    {
+        _sync?.Dispose(); _sync = null; StatusText.Text = "سرویس همگام‌سازی متوقف شد؛ کد اتصال باطل شد.";
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _backupTimer.Stop();
+        _sync?.Dispose();
+        if (_trayIcon is not null)
+        {
+            _trayIcon.Visible = false;
+            _trayIcon.Dispose();
+            _trayIcon = null;
+        }
+        base.OnClosed(e);
+    }
+}

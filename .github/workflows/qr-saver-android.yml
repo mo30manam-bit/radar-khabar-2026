@@ -3,6 +3,10 @@ on:
   push:
     branches:
       - qr-saver-android
+      - feature/qc-bank-desktop-sync
+    tags:
+      - 'qc-bank-android-v*'
+      - 'qc-man-v*'
   workflow_dispatch:
 concurrency:
   group: qr-saver-android-build
@@ -60,17 +64,41 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish latest in-app update
+      # One-time compatibility channel: installed 2.38 clients still look for qc-man-v*.
+      # Publish the same signed package once so those clients can migrate to the QC BANK updater.
+      - name: Publish Android migration update for existing installations
+        if: startsWith(github.ref, 'refs/tags/qc-man-v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION_NAME=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" app/build.gradle)
+          VERSION_NAME="${GITHUB_REF_NAME#qc-man-v}"
           test -n "$VERSION_NAME"
-          TAG="qc-man-v$VERSION_NAME"
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/QC-Man.apk"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$RUNNER_TEMP/QC-Man.apk" --clobber
-            gh release edit "$TAG" --latest
+          cd "$RUNNER_TEMP"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" QC-Man.apk --clobber --repo "$GITHUB_REPOSITORY"
           else
-            gh release create "$TAG" "$RUNNER_TEMP/QC-Man.apk" --title "QC من $VERSION_NAME" --notes "نسخه قابل نصب QC من. این فایل از شاخه اختصاصی اندروید ساخته شده است." --latest
+            gh release create "$GITHUB_REF_NAME" QC-Man.apk --repo "$GITHUB_REPOSITORY" --title "QC BANK Android migration $VERSION_NAME" --notes "انتشار سازگاری یک‌باره برای نصب‌های قبلی QC BANK که هنوز کانال قدیمی qc-man را بررسی می‌کنند. نسخه‌های بعدی از کانال qc-bank-android استفاده می‌کنند."
+          fi
+
+      - name: Publish QC BANK Android in-app update
+        if: startsWith(github.ref, 'refs/tags/qc-bank-android-v') || (github.ref == 'refs/heads/feature/qc-bank-desktop-sync' && startsWith(github.event.head_commit.message, '[publish-qc-bank]'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/qc-bank-android-v* ]]; then
+            VERSION_NAME="${GITHUB_REF_NAME#qc-bank-android-v}"
+            RELEASE_TAG="$GITHUB_REF_NAME"
+          else
+            VERSION_NAME=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" app/build.gradle | head -n1)
+            RELEASE_TAG="qc-bank-android-v$VERSION_NAME"
+          fi
+          test -n "$VERSION_NAME"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/QC-BANK.apk"
+          cd "$RUNNER_TEMP"
+          sha256sum QC-BANK.apk > QC-BANK.apk.sha256
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" QC-BANK.apk QC-BANK.apk.sha256 --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$RELEASE_TAG" QC-BANK.apk QC-BANK.apk.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "QC BANK Android $VERSION_NAME" --notes "نسخه QC BANK Android؛ فایل APK با کلید ثابت CI امضا شده و SHA256 آن همراه انتشار است."
           fi
