@@ -164,7 +164,10 @@ public sealed class DatabaseService
             using (var destination = new SqliteConnection(new SqliteConnectionStringBuilder
             {
                 DataSource = snapshot,
-                Mode = SqliteOpenMode.ReadWriteCreate
+                Mode = SqliteOpenMode.ReadWriteCreate,
+                // Do not leave the temporary snapshot file held by the Microsoft.Data.Sqlite pool.
+                // Windows can otherwise reject subsequent ZIP/read/delete operations.
+                Pooling = false
             }.ToString()))
             {
                 destination.Open();
