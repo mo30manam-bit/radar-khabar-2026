@@ -9,6 +9,9 @@
     <SolidColorBrush x:Key="MutedTextBrush" Color="#B8C9DA"/>
     <SolidColorBrush x:Key="InputBrush" Color="#20334D"/>
     <SolidColorBrush x:Key="InputBorderBrush" Color="#6685A3"/>
+    <SolidColorBrush x:Key="ListItemBrush" Color="#20334D"/>
+    <SolidColorBrush x:Key="ListItemHoverBrush" Color="#294563"/>
+    <SolidColorBrush x:Key="ListItemSelectedBrush" Color="#176B78"/>
     <Style TargetType="TextBlock">
       <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     </Style>
@@ -41,6 +44,46 @@
       <Setter Property="Foreground" Value="#FFFFFF"/>
       <Setter Property="Background" Value="#20334D"/>
       <Setter Property="Padding" Value="7"/>
+      <Style.Triggers>
+        <Trigger Property="IsHighlighted" Value="True">
+          <Setter Property="Background" Value="#294563"/>
+          <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Trigger>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="#176B78"/>
+          <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Foreground" Value="#F1F7FF"/>
+      <Setter Property="Background" Value="#20334D"/>
+      <Setter Property="Padding" Value="9,7"/>
+      <Setter Property="Margin" Value="2"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="ItemBorder" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="ItemBorder" Property="Background" Value="#294563"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="ItemBorder" Property="Background" Value="#176B78"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Foreground" Value="#91A4B8"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style TargetType="DataGrid">
       <Setter Property="Foreground" Value="#F1F7FF"/>
@@ -50,12 +93,36 @@
       <Setter Property="GridLinesVisibility" Value="Horizontal"/>
       <Setter Property="HorizontalGridLinesBrush" Value="#42617F"/>
       <Setter Property="BorderBrush" Value="#42617F"/>
+      <Setter Property="SelectionUnit" Value="FullRow"/>
+    </Style>
+    <Style TargetType="DataGridRow">
+      <Setter Property="Foreground" Value="#F1F7FF"/>
+      <Setter Property="Background" Value="#172940"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="#294563"/>
+          <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Trigger>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="#176B78"/>
+          <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Trigger>
+      </Style.Triggers>
     </Style>
     <Style TargetType="DataGridCell">
       <Setter Property="Foreground" Value="#F1F7FF"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="#35516D"/>
       <Setter Property="Padding" Value="5"/>
+      <Style.Triggers>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="#176B78"/>
+          <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Trigger>
+        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+          <Setter Property="BorderBrush" Value="#21D9C2"/>
+        </Trigger>
+      </Style.Triggers>
     </Style>
     <Style TargetType="DataGridColumnHeader">
       <Setter Property="Foreground" Value="#FFFFFF"/>
