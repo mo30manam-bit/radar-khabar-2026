@@ -429,13 +429,7 @@ public partial class MainWindow : Window
             if (string.IsNullOrWhiteSpace(selectedIp))
                 throw new InvalidOperationException("هیچ آدرس IPv4 فعالی پیدا نشد. اتصال Wi-Fi یا هات‌اسپات لپ‌تاپ را بررسی کن.");
 
-            MessageBox.Show(
-                $"ابتدا گوشی و رایانه را به یک شبکه Wi-Fi یا هات‌اسپات وصل کن.\n\n" +
-                $"IP رایانه (فقط همین عدد را در گوشی وارد کن):\n{selectedIp}\n\n" +
-                $"کد اتصال چهاررقمی:\n{_sync.Token}\n\n" +
-                "کد تا ۱۰ دقیقه معتبر است و با توقف سرویس باطل می‌شود. در صورت پایان اعتبار، سینک را متوقف و دوباره شروع کن تا کد جدید ساخته شود.\n\n" +
-                "اگر اتصال برقرار نشد، برای QC BANK در Windows Firewall فقط روی شبکه Private اجازه دسترسی بده. برخی هات‌اسپات‌ها ارتباط بین دستگاه‌ها را محدود می‌کنند.",
-                "اتصال QC BANK");
+            ShowPairingWindow(selectedIp, _sync.Token);
             StatusText.Text = $"سرویس همگام‌سازی فعال است؛ IP: {selectedIp}";
         }
         catch (SocketException ex)
@@ -446,6 +440,58 @@ public partial class MainWindow : Window
             MessageBox.Show("شروع سرویس ناموفق بود: " + ex.Message + hint, "اتصال QC BANK");
         }
         catch (Exception ex) { MessageBox.Show("شروع سرویس ناموفق بود: " + ex.Message); }
+    }
+
+    private void ShowPairingWindow(string ip, string token)
+    {
+        const int size = 420;
+        var payload = $"QCBANK|{ip}|48761|{token}";
+        var matrix = new MultiFormatWriter().encode(payload, BarcodeFormat.QR_CODE, size, size,
+            new Dictionary<EncodeHintType, object>
+            {
+                [EncodeHintType.CHARACTER_SET] = "UTF-8",
+                [EncodeHintType.MARGIN] = 2,
+                [EncodeHintType.ERROR_CORRECTION] = ZXing.QrCode.Internal.ErrorCorrectionLevel.M
+            });
+        var pixels = new byte[size * size * 4];
+        for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                var shade = matrix[x, y] ? (byte)0 : (byte)255;
+                var offset = (y * size + x) * 4;
+                pixels[offset] = shade; pixels[offset + 1] = shade;
+                pixels[offset + 2] = shade; pixels[offset + 3] = 255;
+            }
+        var bitmap = new WriteableBitmap(size, size, 96, 96, PixelFormats.Bgra32, null);
+        bitmap.WritePixels(new Int32Rect(0, 0, size, size), pixels, size * 4, 0);
+        bitmap.Freeze();
+
+        var panel = new StackPanel { Margin = new Thickness(22), FlowDirection = FlowDirection.RightToLeft };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "در گوشی QC BANK گزینه «همگام‌سازی با نسخه کامپیوتر» و سپس «اسکن QR اتصال» را بزن.",
+            TextWrapping = TextWrapping.Wrap, FontSize = 15, Margin = new Thickness(0, 0, 0, 12)
+        });
+        panel.Children.Add(new Image { Source = bitmap, Width = 320, Height = 320, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center });
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"IP: {ip}     کد پشتیبان: {token}\nکد تا ۱۰ دقیقه معتبر است. هر دو دستگاه باید روی یک شبکه باشند.",
+            TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0), FontSize = 14
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "اگر اسکن کار نکرد، IP و کد چهاررقمی را دستی در گوشی وارد کن. در فایروال ویندوز فقط برای شبکه Private اجازه دسترسی بده.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Foreground = Brushes.Gray
+        });
+        var window = new Window
+        {
+            Title = "اتصال خودکار QC BANK",
+            Content = panel,
+            Width = 430, Height = 610, ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this, Background = Brushes.White
+        };
+        window.ShowDialog();
     }
 
     private void StopSync_Click(object sender, RoutedEventArgs e)
