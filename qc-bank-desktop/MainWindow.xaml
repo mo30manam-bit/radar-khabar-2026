@@ -43,9 +43,36 @@
             <TextBox x:Name="SearchBox" ToolTip="جست‌وجو در نام، محتوا و توضیحات" TextChanged="SearchBox_TextChanged"/>
           </StackPanel>
           <DataGrid x:Name="RecordsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
-                    SelectionChanged="RecordsGrid_SelectionChanged" Background="#0B1220" Foreground="#F1F7FF"
-                    RowBackground="#172940" AlternatingRowBackground="#20334D" GridLinesVisibility="Horizontal"
-                    HeadersVisibility="Column" CanUserAddRows="False">
+                    SelectionChanged="RecordsGrid_SelectionChanged"
+                    Background="#0B1220" Foreground="#F7FAFF"
+                    RowBackground="#172940" AlternatingRowBackground="#263D59"
+                    GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#405875"
+                    HeadersVisibility="Column" CanUserAddRows="False"
+                    BorderBrush="#405875" BorderThickness="1"
+                    ColumnHeaderHeight="38" RowHeight="36"
+                    SelectionUnit="FullRow">
+            <DataGrid.Resources>
+              <Style TargetType="{x:Type DataGridColumnHeader}">
+                <Setter Property="Background" Value="#304B6B"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Padding" Value="8,5"/>
+                <Setter Property="BorderBrush" Value="#526D8D"/>
+                <Setter Property="BorderThickness" Value="0,0,1,1"/>
+              </Style>
+              <Style TargetType="{x:Type DataGridCell}">
+                <Setter Property="Foreground" Value="#F7FAFF"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Padding" Value="7,4"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Style.Triggers>
+                  <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#2563A6"/>
+                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                  </Trigger>
+                </Style.Triggers>
+              </Style>
+            </DataGrid.Resources>
             <DataGrid.Columns>
               <DataGridTextColumn Header="عنوان" Binding="{Binding Name}" Width="1.2*"/>
               <DataGridTextColumn Header="نوع" Binding="{Binding Format}" Width="0.8*"/>
