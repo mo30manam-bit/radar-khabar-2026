@@ -28,7 +28,7 @@ public sealed class SyncServer : IDisposable
     {
         if (_app is not null) return;
 
-        Token = RandomNumberGenerator.GetInt32(0, 10000).ToString("D4");
+        Token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         _tokenExpiresAt = DateTimeOffset.UtcNow.Add(PairingCodeLifetime);
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -151,21 +151,21 @@ public sealed class SyncServer : IDisposable
         if (DateTimeOffset.UtcNow >= _tokenExpiresAt || string.IsNullOrEmpty(Token))
         {
             await WriteTextAsync(context, StatusCodes.Status401Unauthorized,
-                "PAIRING_CODE_EXPIRED: کد اتصال منقضی شده است؛ در رایانه همگام‌سازی را متوقف و دوباره شروع کن.");
+                "PAIRING_CODE_EXPIRED: نشست اتصال منقضی شده است؛ در رایانه همگام‌سازی را دوباره شروع کن.");
             return false;
         }
 
         var authorization = context.Request.Headers.Authorization.ToString();
         var suppliedCode = authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-            ? NormalizeDigits(authorization[7..].Trim())
+            ? authorization[7..].Trim()
             : "";
         var expected = Encoding.UTF8.GetBytes(Token);
         var supplied = Encoding.UTF8.GetBytes(suppliedCode);
-        if (suppliedCode.Length != 4 || !suppliedCode.All(char.IsAsciiDigit) ||
+        if (suppliedCode.Length != 43 || !suppliedCode.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_') ||
             !CryptographicOperations.FixedTimeEquals(expected, supplied))
         {
             await WriteTextAsync(context, StatusCodes.Status401Unauthorized,
-                "PAIRING_CODE_INVALID: کد اتصال نادرست است؛ کد چهاررقمی نمایش‌داده‌شده در رایانه را وارد کن.");
+                "PAIRING_CODE_INVALID: شناسه نشست اتصال معتبر نیست؛ دوباره دستگاه را جست‌وجو کن.");
             return false;
         }
         return true;
