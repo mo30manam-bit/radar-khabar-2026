@@ -548,22 +548,68 @@ public class MainActivity extends FragmentActivity {
         }.execute();
     }
     void showDesktopSyncDialog(){
-        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,8,12,4);
-        TextView info=label("روش هات‌اسپات: هات‌اسپات گوشی را روشن کن و لپ‌تاپ را به آن وصل کن. سپس در QC BANK ویندوز «شروع سینک Wi-Fi» را بزن و آدرس IPv4 نمایش‌داده‌شده روی لپ‌تاپ را اینجا وارد کن. اگر اتصال برقرار نشد، فایروال ویندوز و محدودیت ارتباط دستگاه‌ها در هات‌اسپات را بررسی کن.",12,ink);info.setPadding(4,4,4,10);box.addView(info);
-        EditText address=new EditText(this);address.setSingleLine(true);address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);address.setAutofillHints();address.setFilters(new android.text.InputFilter[]{(source,start,end,dest,dstart,dend)->{String candidate=dest.toString().substring(0,dstart)+source.subSequence(start,end)+dest.toString().substring(dend);return candidate.matches("[0-9.]*")?null:"";}});address.setHint("IP رایانه، مثل 192.168.45.67");box.addView(address);
-        EditText token=new EditText(this);token.setSingleLine(true);token.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);token.setHint("کد چهاررقمی نمایش‌داده‌شده در رایانه");box.addView(token);
-        new AlertDialog.Builder(this).setTitle("همگام‌سازی با QC BANK Desktop").setView(box)
-            .setNeutralButton("اسکن QR اتصال",(d,w)->{
-                pendingDesktopPairScan=true;
-                startScan();
-            })
-            .setNegativeButton("انصراف",null).setPositiveButton("اتصال دستی",(d,w)->{
-                String ip=normalizePairingDigits(address.getText().toString().trim());
-                String key=normalizePairingDigits(token.getText().toString().trim());
-                if(!isValidDesktopIp(ip)){toast("IP باید فقط به شکل IPv4 باشد؛ مثل 192.168.1.5");return;}
-                if(!key.matches("[0-9]{4}")){toast("کد اتصال باید دقیقاً ۴ رقم باشد");return;}
-                syncWithDesktop("http://"+ip+":48761",key);
-            }).show();
+        ProgressDialog searching=new ProgressDialog(this);
+        searching.setTitle("جست‌وجوی دستگاه‌ها");
+        searching.setMessage("در حال پیدا کردن رایانه‌های QC BANK روی شبکه محلی…");
+        searching.setCancelable(false);
+        searching.show();
+        new AsyncTask<Void,Void,ArrayList<String>>(){
+            String failure="";
+            protected ArrayList<String> doInBackground(Void... ignored){
+                java.util.LinkedHashMap<String,String> found=new java.util.LinkedHashMap<>();
+                java.net.DatagramSocket socket=null;
+                try{
+                    socket=new java.net.DatagramSocket(48762);
+                    socket.setReuseAddress(true);
+                    socket.setSoTimeout(850);
+                    long until=System.currentTimeMillis()+9000;
+                    byte[] buffer=new byte[2048];
+                    while(System.currentTimeMillis()<until){
+                        java.net.DatagramPacket packet=new java.net.DatagramPacket(buffer,buffer.length);
+                        try{socket.receive(packet);}catch(java.net.SocketTimeoutException timeout){continue;}
+                        String message=new String(packet.getData(),packet.getOffset(),packet.getLength(),StandardCharsets.UTF_8).trim();
+                        String[] parts=message.split("\\|",-1);
+                        if(parts.length!=5||!"QCBANKDISCOVERY".equals(parts[0])||!"1".equals(parts[1]))continue;
+                        String ip=packet.getAddress().getHostAddress();
+                        int port;try{port=Integer.parseInt(parts[3]);}catch(Exception bad){continue;}
+                        String key=normalizePairingDigits(parts[4]);
+                        if(port<1||port>65535||!key.matches("[0-9]{4}")||!isValidDesktopIp(ip))continue;
+                        String name;
+                        try{name=new String(android.util.Base64.decode(parts[2],android.util.Base64.DEFAULT),StandardCharsets.UTF_8);}catch(Exception bad){name="رایانه QC BANK";}
+                        if(name.trim().isEmpty())name="رایانه QC BANK";
+                        String row=name+"  •  "+ip+"  •  "+port;
+                        found.put(ip+"|"+port+"|"+key,row);
+                    }
+                }catch(Exception e){failure=e.getMessage()==null?"خطا در جست‌وجوی شبکه":e.getMessage();}
+                finally{if(socket!=null)socket.close();}
+                ArrayList<String> result=new ArrayList<>();
+                for(java.util.Map.Entry<String,String> item:found.entrySet())result.add(item.getKey()+"\n"+item.getValue());
+                return result;
+            }
+            protected void onPostExecute(ArrayList<String> devices){
+                if(searching.isShowing())searching.dismiss();
+                if(devices==null||devices.isEmpty()){
+                    String reason=failure.isEmpty()?"هیچ رایانه‌ای پیدا نشد. هر دو دستگاه باید به یک Wi-Fi یا هات‌اسپات متصل باشند و ارتباط دستگاه‌به‌دستگاه و مجوز QC BANK در فایروال ویندوز فعال باشد.":failure;
+                    new AlertDialog.Builder(MainActivity.this).setTitle("دستگاهی پیدا نشد").setMessage(reason+"\n\nجست‌وجو را پس از بررسی شبکه دوباره انجام بده.").setPositiveButton("تلاش دوباره",(d,w)->showDesktopSyncDialog()).setNegativeButton("بستن",null).show();
+                    return;
+                }
+                String[] labels=new String[devices.size()];
+                for(int i=0;i<devices.size();i++)labels[i]=devices.get(i).substring(devices.get(i).indexOf('\n')+1);
+                final int[] selected={0};
+                new AlertDialog.Builder(MainActivity.this).setTitle("دستگاه‌های QC BANK پیدا شدند")
+                    .setSingleChoiceItems(labels,0,(d,w)->selected[0]=w)
+                    .setNegativeButton("انصراف",null)
+                    .setPositiveButton("اتصال به دستگاه انتخاب‌شده",(d,w)->{
+                        String[] pair=devices.get(selected[0]).split("\\n",2);
+                        String[] data=pair[0].split("\\|",-1);
+                        if(data.length!=3){toast("اطلاعات دستگاه معتبر نیست");return;}
+                        String base="http://"+data[0]+":"+data[1];
+                        new AlertDialog.Builder(MainActivity.this).setTitle("تأیید اتصال")
+                            .setMessage("اتصال و همگام‌سازی با دستگاه «"+labels[selected[0]]+"» انجام شود؟\n\nاطلاعات موجود حذف نمی‌شوند.")
+                            .setNegativeButton("لغو",null).setPositiveButton("تأیید",(confirm,which)->syncWithDesktop(base,data[2])).show();
+                    }).show();
+            }
+        }.execute();
     }
     String normalizePairingDigits(String value){
         StringBuilder out=new StringBuilder(value.length());
