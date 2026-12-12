@@ -11,7 +11,7 @@ using ZXing.Common;
 namespace QcBank.Desktop;
 
 /// <summary>Live webcam QR receiver for offline QC BANK backup transfers.</summary>
-public sealed class WebcamQrScannerWindow : Window
+public sealed class WebcamQrScannerWindow : System.Windows.Window
 {
     private readonly System.Windows.Controls.Image _preview = new() { Stretch = Stretch.Uniform, Width = 640, Height = 420 };
     private readonly TextBlock _status = new() { Text = "در حال آماده‌سازی دوربین…", Margin = new Thickness(8), FontSize = 15, TextWrapping = TextWrapping.Wrap };
