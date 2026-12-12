@@ -23,7 +23,6 @@ public sealed class WebcamQrScannerWindow : System.Windows.Window
     private string? _transferId;
     private int _expectedCount;
     private string? _expectedHash;
-    private bool _completed;
 
     public event Action<IReadOnlyCollection<string>>? Completed;
 
@@ -35,9 +34,9 @@ public sealed class WebcamQrScannerWindow : System.Windows.Window
         MinWidth = 680;
         MinHeight = 540;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.FromRgb(11, 18, 32));
-        Foreground = Brushes.White;
-        FlowDirection = FlowDirection.RightToLeft;
+        Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(11, 18, 32));
+        Foreground = System.Windows.Media.Brushes.White;
+        FlowDirection = System.Windows.FlowDirection.RightToLeft;
 
         var instructions = new TextBlock
         {
@@ -150,7 +149,6 @@ public sealed class WebcamQrScannerWindow : System.Windows.Window
         try
         {
             _ = QrBackupProtocol.Assemble(_received.Values);
-            _completed = true;
             _timer.Stop();
             StopCamera();
             _status.Text = "تمام قطعات دریافت و صحت فایل تأیید شد؛ پنجره تأیید ادغام باز می‌شود.";
