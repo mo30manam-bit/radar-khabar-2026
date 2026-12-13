@@ -15,7 +15,7 @@ public sealed class WebcamQrScannerWindow : System.Windows.Window
 {
     private readonly System.Windows.Controls.Image _preview = new() { Stretch = Stretch.Uniform, Width = 640, Height = 420 };
     private readonly TextBlock _status = new() { Text = "در حال آماده‌سازی دوربین…", Margin = new Thickness(8), FontSize = 15, TextWrapping = TextWrapping.Wrap };
-    private readonly ComboBox _cameraPicker = new() { MinWidth = 220, Margin = new Thickness(8), Padding = new Thickness(6) };
+    private readonly System.Windows.Controls.ComboBox _cameraPicker = new() { MinWidth = 220, Margin = new Thickness(8), Padding = new Thickness(6) };
     private readonly List<int> _cameraIndexes = new();
     private bool _initializingCameras;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(120) };
