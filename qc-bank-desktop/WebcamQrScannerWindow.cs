@@ -22,6 +22,7 @@ public sealed class WebcamQrScannerWindow : System.Windows.Window
     private VideoCapture? _camera;
     private readonly Mat _frame = new();
     private readonly Mat _bgra = new();
+    private readonly ZXing.QrCode.QRCodeReader _qrReader = new();
     private readonly Dictionary<int, string> _received = new();
     private string? _transferId;
     private int _expectedCount;
@@ -152,7 +153,8 @@ public sealed class WebcamQrScannerWindow : System.Windows.Window
             _preview.Source = bitmap;
 
             var source = new RGBLuminanceSource(pixels, width, height, RGBLuminanceSource.BitmapFormat.BGRA32);
-            var result = new ZXing.QrCode.QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(source)));
+            var hints = new Dictionary<DecodeHintType, object> { [DecodeHintType.TRY_HARDER] = true };
+            var result = _qrReader.decode(new BinaryBitmap(new HybridBinarizer(source)), hints);
             if (result?.Text is not { } payload || !payload.StartsWith("QCBANKQR1|", StringComparison.Ordinal)) return;
             RegisterPayload(payload);
         }
