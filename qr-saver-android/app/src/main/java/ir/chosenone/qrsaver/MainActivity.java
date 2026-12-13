@@ -1310,6 +1310,24 @@ public class MainActivity extends FragmentActivity {
         dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(w->{
             String n=name.getText().toString().trim(),desc=description.getText().toString().trim(),val=value.getText().toString().trim(),fmt=formats[formatSpinner.getSelectedItemPosition()];
             if(n.isEmpty()){toast("نام کد را وارد کن");return;}if(val.isEmpty()){toast("محتوای کد را وارد کن یا از دوربین/گالری بگیر");return;}
+            if(id<0){
+                Cursor duplicates=db.findDuplicateCodes(val,fmt,-1);
+                if(duplicates.moveToFirst()){
+                    long duplicateId=duplicates.getLong(0);String duplicateName=duplicates.getString(1),duplicateFolder=duplicates.getString(2);
+                    StringBuilder locations=new StringBuilder("این کد قبلاً در مسیرهای زیر ذخیره شده است:\\n");
+                    int count=0;
+                    do{count++;locations.append("• ").append(duplicates.getString(1)).append(" — ").append(duplicates.getString(2).isEmpty()?"ریشه":duplicates.getString(2)).append('\\n');}while(duplicates.moveToNext());
+                    duplicates.close();
+                    String target=currentFolder==null||currentFolder.isEmpty()?"ریشه":currentFolder;
+                    new AlertDialog.Builder(this).setTitle("QR تکراری پیدا شد")
+                        .setMessage(locations+"\\nمی‌خواهی رکورد اول («"+duplicateName+"» در "+(duplicateFolder.isEmpty()?"ریشه":duplicateFolder)+") به پوشه «"+target+"» منتقل و با اطلاعات جدید به‌روزرسانی شود؟\\n\\nتعداد موارد مشابه: "+count)
+                        .setPositiveButton("انتقال و به‌روزرسانی",(a,b)->confirmChange("تأیید انتقال کد","رکورد موجود به پوشه «"+target+"» منتقل شود؟ شناسه، تصویر و سوابق آن حفظ می‌شوند.",()->{try{db.moveAndUpdateRecord(duplicateId,n,desc,val,fmt,currentFolder);saveCodeImage(duplicateId,val,fmt);dialog.dismiss();refresh();toast("رکورد قبلی با حفظ شناسه و سوابق منتقل شد");}catch(Exception e){toast("انتقال انجام نشد: "+e.getMessage());}}))
+                        .setNeutralButton("ذخیره نسخه جداگانه",(a,b)->confirmChange("تأیید ذخیره جداگانه","یک نسخه مستقل از این کد نیز ذخیره شود؟",()->{try{long newId=db.add(n,val,desc,currentFolder,fmt);saveCodeImage(newId,val,fmt);dialog.dismiss();refresh();toast("نسخه جداگانه ذخیره شد");}catch(Exception e){toast("ذخیره انجام نشد: "+e.getMessage());}}))
+                        .setNegativeButton("انصراف",null).show();
+                    return;
+                }
+                duplicates.close();
+            }
             confirmChange(id<0?"تأیید نهایی افزودن کد":"تأیید نهایی ویرایش کد",id<0?"کد جدید با نام «"+n+"» ذخیره شود؟":"تغییرات کد «"+oldName+"» ذخیره شود؟",()->{try{if(id<0){long newId=db.add(n,val,desc,currentFolder,fmt);saveCodeImage(newId,val,fmt);}else{db.updateRecord(id,n,desc,val,fmt,oldValue!=null&&oldValue.equals(val)?"EDIT":"REPLACE");saveCodeImage(id,val,fmt);}dialog.dismiss();refresh();toast("کد و نوع آن ذخیره شد");}catch(Exception e){toast("ذخیره انجام نشد: "+e.getMessage());}});
         }));
         dialog.setButton(AlertDialog.BUTTON_POSITIVE,"اسکن با دوربین",(d,w)->{});
