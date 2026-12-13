@@ -783,10 +783,23 @@ public class MainActivity extends FragmentActivity {
                 }
                 calendarEvents.close();
             }
-            target.setTransactionSuccessful();
+            // Copy and validate image assets before marking the database transaction
+            // successful. A failed image write must not leave committed QR rows without PNGs.
+            File liveImages=new File(getFilesDir(),"qr-images");if(!liveImages.exists()&&!liveImages.mkdirs())throw new IOException("ساخت پوشه تصاویر مقصد ناموفق بود");
+            ArrayList<File> createdImages=new ArrayList<>();
+            try{
+                for(Map.Entry<Long,Long> pair:idMap.entrySet()){
+                    File src=new File(images,"qr_"+pair.getKey()+".png");
+                    File dst=new File(liveImages,"qr_"+pair.getValue()+".png");
+                    if(!src.isFile()||src.length()==0)throw new IOException("تصویر رکورد "+pair.getKey()+" در فایل ورودی وجود ندارد؛ ادغام لغو شد.");
+                    if(!dst.exists()){copyFile(src,dst);if(!dst.isFile()||dst.length()!=src.length())throw new IOException("کپی تصویر رکورد "+pair.getKey()+" کامل نشد.");createdImages.add(dst);}
+                }
+                target.setTransactionSuccessful();
+            }catch(Exception imageError){
+                for(File created:createdImages)if(created.exists())created.delete();
+                throw imageError;
+            }
         }finally{target.endTransaction();incoming.close();}
-        File liveImages=new File(getFilesDir(),"qr-images");if(!liveImages.exists())liveImages.mkdirs();
-        for(Map.Entry<Long,Long> pair:idMap.entrySet()){File src=new File(images,"qr_"+pair.getKey()+".png"),dst=new File(liveImages,"qr_"+pair.getValue()+".png");if(src.exists()&&!dst.exists())copyFile(src,dst);}
         deleteTree(staging);ensureAllQrImages();return added;
     }
     void validateBackupImages(List<String> manifestLines,File images)throws Exception{
