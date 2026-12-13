@@ -209,15 +209,26 @@ public sealed class DatabaseService
             {
                 zip.CreateEntryFromFile(snapshot, "database/qrsaver.db", CompressionLevel.Optimal);
                 var imageManifest = new List<string>();
-                if (Directory.Exists(ImagesPath))
+                // Include only images referenced by QR rows in this database snapshot.
+                // Orphan PNGs from deleted records must not inflate the manifest count.
+                var requiredIds = new List<long>();
+                using (var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = snapshot, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()))
                 {
-                    foreach (var file in Directory.EnumerateFiles(ImagesPath, "qr_*.png").Where(file => { var stem = Path.GetFileNameWithoutExtension(file); return stem.StartsWith("qr_", StringComparison.Ordinal) && stem.Length > 3 && stem[3..].All(char.IsAsciiDigit); }).OrderBy(Path.GetFileName, StringComparer.Ordinal))
-                    {
-                        var name = Path.GetFileName(file);
-                        var bytes = AddFileToArchiveWithRetry(zip, file, "images/" + name);
-                        var imageHash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-                        imageManifest.Add($"image={name}|{bytes.Length}|{imageHash}");
-                    }
+                    db.Open();
+                    using var command = db.CreateCommand();
+                    command.CommandText = "SELECT id FROM qr ORDER BY id";
+                    using var reader = command.ExecuteReader();
+                    while (reader.Read()) requiredIds.Add(reader.GetInt64(0));
+                }
+                foreach (var recordId in requiredIds)
+                {
+                    var name = $"qr_{recordId}.png";
+                    var file = Path.Combine(ImagesPath, name);
+                    if (!File.Exists(file))
+                        throw new InvalidDataException($"تصویر رکورد {recordId} در بکاپ وجود ندارد؛ ساخت نسخه پشتیبان متوقف شد.");
+                    var bytes = AddFileToArchiveWithRetry(zip, file, "images/" + name);
+                    var imageHash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+                    imageManifest.Add($"image={name}|{bytes.Length}|{imageHash}");
                 }
 
                 var manifest = zip.CreateEntry("manifest.txt", CompressionLevel.Optimal);
