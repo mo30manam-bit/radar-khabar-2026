@@ -745,8 +745,18 @@ public class MainActivity extends FragmentActivity {
                 if(!image.isFile()||image.length()!=Long.parseLong(meta[0])||!sha256(image).equalsIgnoreCase(meta[1]))throw new IOException("تصویر "+item.getKey()+" ناقص است یا هش آن تطبیق ندارد");
             }
         }
-        if(!createAutomaticBackup(true))throw new IOException("تهیه نسخه امن پیش از همگام‌سازی ناموفق بود");
         SQLiteDatabase incoming=SQLiteDatabase.openDatabase(extractedDb.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY);
+        try{
+            Cursor incomingRows=incoming.rawQuery("SELECT id,name FROM qr",null);
+            try{
+                while(incomingRows.moveToNext()){
+                    File image=new File(images,"qr_"+incomingRows.getLong(0)+".png");
+                    if(!image.isFile()||image.length()==0)
+                        throw new IOException("تصویر رکورد «"+incomingRows.getString(1)+"» در بکاپ وجود ندارد؛ ادغام برای جلوگیری از انتقال ناقص متوقف شد.");
+                }
+            }finally{incomingRows.close();}
+            if(!createAutomaticBackup(true))throw new IOException("تهیه نسخه امن پیش از همگام‌سازی ناموفق بود");
+        }catch(Exception validationError){incoming.close();throw validationError;}
         SQLiteDatabase target=db.getWritableDatabase();int added=0;HashMap<Long,Long> idMap=new HashMap<>();
         target.beginTransaction();
         try{
