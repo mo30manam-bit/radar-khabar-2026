@@ -655,11 +655,11 @@ public class MainActivity extends FragmentActivity {
         ProgressDialog progress=new ProgressDialog(this);progress.setTitle("همگام‌سازی QC BANK");progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);progress.setMax(100);progress.setProgress(0);progress.setMessage("آماده‌سازی اتصال…");progress.setCancelable(false);progress.show();
         new AsyncTask<Void,Integer,String>(){
             int added=0;String failure="";
-            protected void onProgressUpdate(Integer... values){if(progress.isShowing()&&values.length>0){progress.setProgress(values[0]);if(values.length>1)progress.setMessage(values[1].toString());}}
+            protected void onProgressUpdate(Integer... values){if(progress.isShowing()&&values.length>0)progress.setProgress(values[0]);}
             protected String doInBackground(Void...v){
                 File phoneBackup=null,desktopBackup=null;java.net.HttpURLConnection con=null;
                 try{
-                    publishProgress(5,"بررسی اتصال و مجوز دستگاه…");
+                    publishProgress(5);
                     java.net.URL healthUrl=new java.net.URL(base+"/health");
                     java.net.HttpURLConnection probe=(java.net.HttpURLConnection)healthUrl.openConnection();
                     probe.setRequestMethod("GET");probe.setConnectTimeout(10000);probe.setReadTimeout(10000);probe.setUseCaches(false);probe.setInstanceFollowRedirects(false);
@@ -674,24 +674,24 @@ public class MainActivity extends FragmentActivity {
                         if(healthCode==401&&healthBody.contains("PAIRING_CODE_INVALID"))throw new IOException("شناسه نشست معتبر نیست. دوباره دستگاه را جست‌وجو کن.");
                         throw new IOException("پیش‌بررسی اتصال ناموفق بود؛ HTTP "+healthCode+" "+healthBody+". اتصال شبکه و مجوز QC BANK در فایروال را بررسی کن.");
                     }
-                    publishProgress(15,"ساخت و اعتبارسنجی نسخه پشتیبان گوشی…");
+                    publishProgress(15);
                     phoneBackup=createBackupArchive();
-                    publishProgress(20,"ارسال اطلاعات گوشی به رایانه…");
+                    publishProgress(20);
                     java.net.URL postUrl=new java.net.URL(base+"/sync");
                     con=(java.net.HttpURLConnection)postUrl.openConnection();con.setRequestMethod("POST");con.setConnectTimeout(20000);con.setReadTimeout(120000);con.setUseCaches(false);con.setInstanceFollowRedirects(false);con.setDoOutput(true);con.setRequestProperty("Connection","close");con.setRequestProperty("Accept-Encoding","identity");con.setRequestProperty("Authorization","Bearer "+pairingToken);con.setRequestProperty("Content-Type","application/zip");con.setFixedLengthStreamingMode(phoneBackup.length());
-                    try(OutputStream out=con.getOutputStream();InputStream in=new FileInputStream(phoneBackup)){byte[] b=new byte[16384];int n;long sent=0,total=Math.max(1,phoneBackup.length());while((n=in.read(b))>0){out.write(b,0,n);sent+=n;publishProgress(20+(int)Math.min(40,(sent*40)/total),"ارسال اطلاعات گوشی به رایانه… "+(sent*100/total)+"٪");}out.flush();}
+                    try(OutputStream out=con.getOutputStream();InputStream in=new FileInputStream(phoneBackup)){byte[] b=new byte[16384];int n;long sent=0,total=Math.max(1,phoneBackup.length());while((n=in.read(b))>0){out.write(b,0,n);sent+=n;publishProgress(20+(int)Math.min(40,(sent*40)/total));}out.flush();}
                     int code=con.getResponseCode();if(code!=200){String message="";try(InputStream in=con.getErrorStream()){if(in!=null){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[4096];int n;while((n=in.read(z))>0)b.write(z,0,n);message=new String(b.toByteArray(),StandardCharsets.UTF_8);}}throw new IOException("ارسال اطلاعات ناموفق بود؛ HTTP "+code+" "+message);}
                     con.disconnect();con=null;
-                    publishProgress(62,"ارسال گوشی تأیید شد؛ دریافت اطلاعات رایانه…");
+                    publishProgress(62);
                     java.net.URL getUrl=new java.net.URL(base+"/backup");
                     con=(java.net.HttpURLConnection)getUrl.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(20000);con.setReadTimeout(120000);con.setUseCaches(false);con.setInstanceFollowRedirects(false);con.setRequestProperty("Connection","close");con.setRequestProperty("Accept-Encoding","identity");con.setRequestProperty("Accept","application/zip");con.setRequestProperty("Authorization","Bearer "+pairingToken);
                     if(con.getResponseCode()!=200)throw new IOException("دریافت اطلاعات لپ‌تاپ ناموفق بود؛ HTTP "+con.getResponseCode());
                     desktopBackup=new File(getCacheDir(),"QC-Desktop-Sync-"+System.currentTimeMillis()+".qcbak");
                     int expectedLength=con.getContentLength();
-                    try(InputStream in=con.getInputStream();FileOutputStream out=new FileOutputStream(desktopBackup)){byte[] b=new byte[16384];int n;long received=0;while((n=in.read(b))>0){out.write(b,0,n);received+=n;if(expectedLength>0)publishProgress(62+(int)Math.min(28,(received*28)/expectedLength),"دریافت اطلاعات رایانه… "+(received*100/expectedLength)+"٪");}out.flush();if(expectedLength>0&&received!=expectedLength)throw new IOException("حجم فایل دریافتی با مقدار اعلام‌شده تطبیق ندارد");}
-                    publishProgress(92,"بررسی هش و ادغام امن اطلاعات…");
+                    try(InputStream in=con.getInputStream();FileOutputStream out=new FileOutputStream(desktopBackup)){byte[] b=new byte[16384];int n;long received=0;while((n=in.read(b))>0){out.write(b,0,n);received+=n;if(expectedLength>0)publishProgress(62+(int)Math.min(28,(received*28)/expectedLength));}out.flush();if(expectedLength>0&&received!=expectedLength)throw new IOException("حجم فایل دریافتی با مقدار اعلام‌شده تطبیق ندارد");}
+                    publishProgress(92);
                     added=mergeBackupArchive(desktopBackup);
-                    publishProgress(100,"همگام‌سازی تکمیل شد");
+                    publishProgress(100);
                     return "OK";
                 }catch(Exception e){
                     failure=e.getMessage()==null?"خطای ارتباط":e.getMessage();
