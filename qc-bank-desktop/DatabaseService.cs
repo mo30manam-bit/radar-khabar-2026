@@ -95,6 +95,33 @@ public sealed class DatabaseService
         return rows;
     }
 
+    public List<QrRecord> FindDuplicates(string value, string format, long excludeId = -1)
+    {
+        var rows = new List<QrRecord>();
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = """
+            SELECT id,name,value,folder,description,format,marked
+            FROM qr
+            WHERE value=$value AND format=$format AND id<>$exclude
+            ORDER BY folder,name,id
+            """;
+        cmd.Parameters.AddWithValue("$value", value);
+        cmd.Parameters.AddWithValue("$format", format);
+        cmd.Parameters.AddWithValue("$exclude", excludeId);
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            rows.Add(new QrRecord
+            {
+                Id = reader.GetInt64(0), Name = reader.GetString(1), Value = reader.GetString(2),
+                Folder = reader.GetString(3), Description = reader.GetString(4),
+                Format = reader.GetString(5), Marked = reader.GetInt32(6) != 0
+            });
+        }
+        return rows;
+    }
+
     public void Save(QrRecord item)
     {
         using var c = Open();
