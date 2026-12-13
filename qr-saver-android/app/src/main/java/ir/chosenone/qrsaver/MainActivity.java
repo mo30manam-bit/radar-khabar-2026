@@ -305,6 +305,19 @@ public class MainActivity extends FragmentActivity {
     }
     synchronized File createBackupArchive()throws Exception{
         db.getWritableDatabase();
+        // Rebuild any missing/empty QR image before taking the archive snapshot.
+        // This prevents records from being counted while their PNG assets are silently omitted.
+        ensureAllQrImages();
+        int recordCount=0;
+        Cursor imageCheck=db.search("");
+        try{
+            while(imageCheck.moveToNext()){
+                recordCount++;
+                File image=qrImageFile(imageCheck.getLong(0));
+                if(!image.isFile()||image.length()==0)
+                    throw new IOException("تصویر QR رکورد «"+imageCheck.getString(1)+"» ساخته نشد؛ بکاپ ناقص متوقف شد.");
+            }
+        }finally{imageCheck.close();}
         File snapshot=new File(getCacheDir(),"QC-Man-Snapshot-"+UUID.randomUUID()+".sqlite");
         long now=System.currentTimeMillis();
         File target=new File(getCacheDir(),"QC-Man-Backup-"+now+"-"+UUID.randomUUID()+".qcbak");
