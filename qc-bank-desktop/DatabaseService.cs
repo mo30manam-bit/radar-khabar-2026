@@ -647,15 +647,34 @@ public sealed class DatabaseService
                 }
             }
 
-            tx.Commit();
+            // Install every required image before committing database rows. If an image
+            // copy fails, the transaction is rolled back instead of leaving records without PNGs.
             var incomingImages = Path.Combine(temp, "images");
-            if (Directory.Exists(incomingImages))
+            var createdImages = new List<string>();
+            try
+            {
                 foreach (var pair in idMap)
                 {
                     var source = Path.Combine(incomingImages, $"qr_{pair.Key}.png");
                     var dest = Path.Combine(ImagesPath, $"qr_{pair.Value}.png");
-                    if (File.Exists(source) && !File.Exists(dest)) File.Copy(source, dest);
+                    if (!File.Exists(source))
+                        throw new InvalidDataException($"تصویر رکورد ورودی {pair.Key} وجود ندارد؛ ادغام لغو شد.");
+                    if (!File.Exists(dest))
+                    {
+                        File.Copy(source, dest, false);
+                        createdImages.Add(dest);
+                    }
                 }
+                tx.Commit();
+            }
+            catch
+            {
+                foreach (var created in createdImages)
+                {
+                    try { if (File.Exists(created)) File.Delete(created); } catch { }
+                }
+                throw;
+            }
             return added;
         }
         finally { try { Directory.Delete(temp, true); } catch { } }
