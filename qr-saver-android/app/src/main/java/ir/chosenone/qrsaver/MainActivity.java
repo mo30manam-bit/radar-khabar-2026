@@ -655,7 +655,7 @@ public class MainActivity extends FragmentActivity {
         ProgressDialog progress=new ProgressDialog(this);progress.setTitle("همگام‌سازی QC BANK");progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);progress.setMax(100);progress.setProgress(0);progress.setMessage("آماده‌سازی اتصال…");progress.setCancelable(false);progress.show();
         new AsyncTask<Void,Integer,String>(){
             int added=0;String failure="";
-            protected void onProgressUpdate(Integer... values){if(progress.isShowing()&&values.length>0)progress.setProgress(values[0]);}
+            protected void onProgressUpdate(Integer... values){if(progress.isShowing()&&values.length>0){int p=values[0];progress.setProgress(p);progress.setMessage(p<15?"بررسی اتصال و مجوز دستگاه…":p<20?"ساخت نسخه پشتیبان گوشی…":p<62?"ارسال اطلاعات گوشی به رایانه…":p<92?"دریافت اطلاعات رایانه…":"اعتبارسنجی و ادغام امن اطلاعات…");}}
             protected String doInBackground(Void...v){
                 File phoneBackup=null,desktopBackup=null;java.net.HttpURLConnection con=null;
                 try{
