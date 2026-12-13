@@ -309,6 +309,7 @@ public class MainActivity extends FragmentActivity {
         // This prevents records from being counted while their PNG assets are silently omitted.
         ensureAllQrImages();
         int recordCount=0;
+        ArrayList<File> requiredImages=new ArrayList<>();
         Cursor imageCheck=db.search("");
         try{
             while(imageCheck.moveToNext()){
@@ -316,6 +317,7 @@ public class MainActivity extends FragmentActivity {
                 File image=qrImageFile(imageCheck.getLong(0));
                 if(!image.isFile()||image.length()==0)
                     throw new IOException("تصویر QR رکورد «"+imageCheck.getString(1)+"» ساخته نشد؛ بکاپ ناقص متوقف شد.");
+                requiredImages.add(image);
             }
         }finally{imageCheck.close();}
         File snapshot=new File(getCacheDir(),"QC-Man-Snapshot-"+UUID.randomUUID()+".sqlite");
@@ -330,14 +332,12 @@ public class MainActivity extends FragmentActivity {
             try(FileOutputStream fos=new FileOutputStream(target);ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(fos))){
                 zipFile(zip,snapshot,"database/qrsaver.db");
                 ArrayList<String> imageManifest=new ArrayList<>();
-                File[] files=images.listFiles(file->file.isFile()&&file.getName().matches("qr_[0-9]+\\.png"));
-                if(files==null||files.length<recordCount)throw new IOException("تعداد تصاویر آماده‌شده از تعداد رکوردها کمتر است؛ بکاپ برای جلوگیری از انتقال ناقص متوقف شد.");
-                if(files!=null){
-                    Arrays.sort(files,Comparator.comparing(File::getName));
-                    for(File image:files){
-                        byte[] content=zipImageWithRetry(zip,image);
-                        imageManifest.add("image="+image.getName()+"|"+content.length+"|"+sha256(content));
-                    }
+                File[] files=requiredImages.toArray(new File[0]);
+                if(files.length!=recordCount)throw new IOException("تعداد تصاویر مرجع با تعداد رکوردها تطبیق ندارد؛ بکاپ متوقف شد.");
+                Arrays.sort(files,Comparator.comparing(File::getName));
+                for(File image:files){
+                    byte[] content=zipImageWithRetry(zip,image);
+                    imageManifest.add("image="+image.getName()+"|"+content.length+"|"+sha256(content));
                 }
                 zip.putNextEntry(new ZipEntry("manifest.txt"));
                 StringBuilder manifest=new StringBuilder("format=QC-MAN-BACKUP-V2\ncreated=").append(now)
