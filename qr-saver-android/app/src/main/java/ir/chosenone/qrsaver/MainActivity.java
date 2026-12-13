@@ -326,8 +326,8 @@ public class MainActivity extends FragmentActivity {
                     }
                 }
                 zip.putNextEntry(new ZipEntry("manifest.txt"));
-                StringBuilder manifest=new StringBuilder("format=QC-MAN-BACKUP-V2\\ncreated=").append(now)
-                    .append("\\ndatabase_sha256=").append(hash).append("\\nimage_count=").append(imageManifest.size()).append('\n');
+                StringBuilder manifest=new StringBuilder("format=QC-MAN-BACKUP-V2\ncreated=").append(now)
+                    .append("\ndatabase_sha256=").append(hash).append("\nimage_count=").append(imageManifest.size()).append('\n');
                 for(String line:imageManifest)manifest.append(line).append('\n');
                 zip.write(manifest.toString().getBytes(StandardCharsets.UTF_8));
                 zip.closeEntry();zip.finish();fos.getFD().sync();
