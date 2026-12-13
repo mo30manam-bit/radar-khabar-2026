@@ -1314,13 +1314,13 @@ public class MainActivity extends FragmentActivity {
                 Cursor duplicates=db.findDuplicateCodes(val,fmt,-1);
                 if(duplicates.moveToFirst()){
                     long duplicateId=duplicates.getLong(0);String duplicateName=duplicates.getString(1),duplicateFolder=duplicates.getString(2);
-                    StringBuilder locations=new StringBuilder("این کد قبلاً در مسیرهای زیر ذخیره شده است:\\n");
+                    StringBuilder locations=new StringBuilder("این کد قبلاً در مسیرهای زیر ذخیره شده است:\n");
                     int count=0;
-                    do{count++;locations.append("• ").append(duplicates.getString(1)).append(" — ").append(duplicates.getString(2).isEmpty()?"ریشه":duplicates.getString(2)).append('\\n');}while(duplicates.moveToNext());
+                    do{count++;locations.append("• ").append(duplicates.getString(1)).append(" — ").append(duplicates.getString(2).isEmpty()?"ریشه":duplicates.getString(2)).append('\n');}while(duplicates.moveToNext());
                     duplicates.close();
                     String target=currentFolder==null||currentFolder.isEmpty()?"ریشه":currentFolder;
                     new AlertDialog.Builder(this).setTitle("QR تکراری پیدا شد")
-                        .setMessage(locations+"\\nمی‌خواهی رکورد اول («"+duplicateName+"» در "+(duplicateFolder.isEmpty()?"ریشه":duplicateFolder)+") به پوشه «"+target+"» منتقل و با اطلاعات جدید به‌روزرسانی شود؟\\n\\nتعداد موارد مشابه: "+count)
+                        .setMessage(locations+"\nمی‌خواهی رکورد اول («"+duplicateName+"» در "+(duplicateFolder.isEmpty()?"ریشه":duplicateFolder)+") به پوشه «"+target+"» منتقل و با اطلاعات جدید به‌روزرسانی شود؟\n\nتعداد موارد مشابه: "+count)
                         .setPositiveButton("انتقال و به‌روزرسانی",(a,b)->confirmChange("تأیید انتقال کد","رکورد موجود به پوشه «"+target+"» منتقل شود؟ شناسه، تصویر و سوابق آن حفظ می‌شوند.",()->{try{db.moveAndUpdateRecord(duplicateId,n,desc,val,fmt,currentFolder);saveCodeImage(duplicateId,val,fmt);dialog.dismiss();refresh();toast("رکورد قبلی با حفظ شناسه و سوابق منتقل شد");}catch(Exception e){toast("انتقال انجام نشد: "+e.getMessage());}}))
                         .setNeutralButton("ذخیره نسخه جداگانه",(a,b)->confirmChange("تأیید ذخیره جداگانه","یک نسخه مستقل از این کد نیز ذخیره شود؟",()->{try{long newId=db.add(n,val,desc,currentFolder,fmt);saveCodeImage(newId,val,fmt);dialog.dismiss();refresh();toast("نسخه جداگانه ذخیره شد");}catch(Exception e){toast("ذخیره انجام نشد: "+e.getMessage());}}))
                         .setNegativeButton("انصراف",null).show();
