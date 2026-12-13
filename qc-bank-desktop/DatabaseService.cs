@@ -661,8 +661,8 @@ public sealed class DatabaseService
                         throw new InvalidDataException($"تصویر رکورد ورودی {pair.Key} وجود ندارد؛ ادغام لغو شد.");
                     if (!File.Exists(dest))
                     {
-                        File.Copy(source, dest, false);
                         createdImages.Add(dest);
+                        File.Copy(source, dest, false);
                     }
                 }
                 tx.Commit();
