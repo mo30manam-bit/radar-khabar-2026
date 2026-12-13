@@ -53,7 +53,7 @@ public sealed class WebcamQrScannerWindow : System.Windows.Window
         close.Click += (_, _) => Close();
         var panel = new StackPanel { Margin = new Thickness(12) };
         panel.Children.Add(instructions);
-        var cameraRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6) };
+        var cameraRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(6) };
         cameraRow.Children.Add(new TextBlock { Text = "انتخاب دوربین:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4) });
         cameraRow.Children.Add(_cameraPicker);
         panel.Children.Add(cameraRow);
