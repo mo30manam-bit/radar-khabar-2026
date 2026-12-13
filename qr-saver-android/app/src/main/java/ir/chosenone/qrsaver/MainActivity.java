@@ -1795,6 +1795,19 @@ public class MainActivity extends FragmentActivity {
         long add(String n,String v,String f){return add(n,v,"",f,"QR_CODE");}
         long add(String n,String v,String f,String format){return add(n,v,"",f,format);}
         long add(String n,String v,String description,String f,String format){ContentValues x=new ContentValues();x.put("name",n);x.put("value",v);x.put("description",description);x.put("folder",f);x.put("format",format);long id=getWritableDatabase().insert("qr",null,x);addFolderPath(f);logHistory(id,"CREATE",null,null,null,null,n,description,v,format);return id;}
+        Cursor findDuplicateCodes(String value,String format,long excludeId){return getReadableDatabase().rawQuery("SELECT id,name,folder FROM qr WHERE value=? AND format=? AND id<>? ORDER BY folder,name,id",new String[]{value,format,String.valueOf(excludeId)});}
+        void moveAndUpdateRecord(long id,String n,String description,String value,String format,String folder){
+            Cursor c=getRecord(id);String on="",od="",ov="",of="QR_CODE";
+            if(c.moveToFirst()){on=c.getString(1);ov=c.getString(2);of=c.getString(5);od=c.getString(6);}c.close();
+            SQLiteDatabase d=getWritableDatabase();d.beginTransaction();
+            try{
+                addFolderPath(folder);
+                ContentValues x=new ContentValues();x.put("name",n);x.put("description",description);x.put("value",value);x.put("format",format);x.put("folder",folder);
+                d.update("qr",x,"id=?",new String[]{String.valueOf(id)});
+                logHistory(id,"MOVE",on,od,ov,of,n,description,value,format);
+                d.setTransactionSuccessful();
+            }finally{d.endTransaction();}
+        }
         void updateRecord(long id,String n,String description,String value,String format){updateRecord(id,n,description,value,format,"EDIT");}
         void updateRecord(long id,String n,String description,String value,String format,String action){Cursor c=getRecord(id);String on="",od="",ov="",of="QR_CODE";if(c.moveToFirst()){on=c.getString(1);ov=c.getString(2);of=c.getString(5);od=c.getString(6);}c.close();ContentValues x=new ContentValues();x.put("name",n);x.put("description",description);x.put("value",value);x.put("format",format);getWritableDatabase().update("qr",x,"id=?",new String[]{String.valueOf(id)});logHistory(id,action,on,od,ov,of,n,description,value,format);}
         void setMarked(long id,boolean marked){ContentValues x=new ContentValues();x.put("marked",marked?1:0);getWritableDatabase().update("qr",x,"id=?",new String[]{String.valueOf(id)});}
