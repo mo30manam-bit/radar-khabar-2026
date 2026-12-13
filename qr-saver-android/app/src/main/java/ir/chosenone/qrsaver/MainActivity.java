@@ -331,6 +331,7 @@ public class MainActivity extends FragmentActivity {
                 zipFile(zip,snapshot,"database/qrsaver.db");
                 ArrayList<String> imageManifest=new ArrayList<>();
                 File[] files=images.listFiles(file->file.isFile()&&file.getName().matches("qr_[0-9]+\\.png"));
+                if(files==null||files.length<recordCount)throw new IOException("تعداد تصاویر آماده‌شده از تعداد رکوردها کمتر است؛ بکاپ برای جلوگیری از انتقال ناقص متوقف شد.");
                 if(files!=null){
                     Arrays.sort(files,Comparator.comparing(File::getName));
                     for(File image:files){
