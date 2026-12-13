@@ -1815,12 +1815,13 @@ public class MainActivity extends FragmentActivity {
         long add(String n,String v,String description,String f,String format){ContentValues x=new ContentValues();x.put("name",n);x.put("value",v);x.put("description",description);x.put("folder",f);x.put("format",format);long id=getWritableDatabase().insert("qr",null,x);addFolderPath(f);logHistory(id,"CREATE",null,null,null,null,n,description,v,format);return id;}
         Cursor findDuplicateCodes(String value,String format,long excludeId){return getReadableDatabase().rawQuery("SELECT id,name,folder FROM qr WHERE value=? AND format=? AND id<>? ORDER BY folder,name,id",new String[]{value,format,String.valueOf(excludeId)});}
         void moveAndUpdateRecord(long id,String n,String description,String value,String format,String folder){
+            String destination=folder==null?"":folder.trim().replaceAll("^/+|/+$","");
             Cursor c=getRecord(id);String on="",od="",ov="",of="QR_CODE";
             if(c.moveToFirst()){on=c.getString(1);ov=c.getString(2);of=c.getString(5);od=c.getString(6);}c.close();
             SQLiteDatabase d=getWritableDatabase();d.beginTransaction();
             try{
-                addFolderPath(folder);
-                ContentValues x=new ContentValues();x.put("name",n);x.put("description",description);x.put("value",value);x.put("format",format);x.put("folder",folder);
+                addFolderPath(destination);
+                ContentValues x=new ContentValues();x.put("name",n);x.put("description",description);x.put("value",value);x.put("format",format);x.put("folder",destination);
                 d.update("qr",x,"id=?",new String[]{String.valueOf(id)});
                 logHistory(id,"MOVE",on,od,ov,of,n,description,value,format);
                 d.setTransactionSuccessful();
