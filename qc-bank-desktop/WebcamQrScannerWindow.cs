@@ -15,6 +15,9 @@ public sealed class WebcamQrScannerWindow : System.Windows.Window
 {
     private readonly System.Windows.Controls.Image _preview = new() { Stretch = Stretch.Uniform, Width = 640, Height = 420 };
     private readonly TextBlock _status = new() { Text = "در حال آماده‌سازی دوربین…", Margin = new Thickness(8), FontSize = 15, TextWrapping = TextWrapping.Wrap };
+    private readonly ComboBox _cameraPicker = new() { MinWidth = 220, Margin = new Thickness(8), Padding = new Thickness(6) };
+    private readonly List<int> _cameraIndexes = new();
+    private bool _initializingCameras;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(120) };
     private VideoCapture? _camera;
     private readonly Mat _frame = new();
@@ -49,32 +52,79 @@ public sealed class WebcamQrScannerWindow : System.Windows.Window
         close.Click += (_, _) => Close();
         var panel = new StackPanel { Margin = new Thickness(12) };
         panel.Children.Add(instructions);
+        var cameraRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6) };
+        cameraRow.Children.Add(new TextBlock { Text = "انتخاب دوربین:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4) });
+        cameraRow.Children.Add(_cameraPicker);
+        panel.Children.Add(cameraRow);
         panel.Children.Add(_preview);
         panel.Children.Add(_status);
         panel.Children.Add(close);
         Content = panel;
 
         _timer.Tick += (_, _) => ReadCameraFrame();
-        Loaded += (_, _) => StartCamera();
-        Closed += (_, _) => StopCamera();
+        _cameraPicker.SelectionChanged += (_, _) =>
+        {
+            if (!_initializingCameras && IsLoaded) StartCamera();
+        };
+        Loaded += (_, _) => { EnumerateCameras(); StartCamera(); };
+        Closed += (_, _) => { StopCamera(); _frame.Dispose(); _bgra.Dispose(); };
+    }
+
+    private void EnumerateCameras()
+    {
+        _initializingCameras = true;
+        _cameraPicker.Items.Clear();
+        _cameraIndexes.Clear();
+        try
+        {
+            for (var index = 0; index < 8; index++)
+            {
+                using var probe = new VideoCapture(index, VideoCaptureAPIs.DSHOW);
+                if (!probe.IsOpened()) continue;
+                _cameraIndexes.Add(index);
+                _cameraPicker.Items.Add($"دوربین {index + 1}");
+            }
+            if (_cameraIndexes.Count == 0)
+            {
+                for (var index = 0; index < 8; index++)
+                {
+                    using var probe = new VideoCapture(index, VideoCaptureAPIs.ANY);
+                    if (!probe.IsOpened()) continue;
+                    _cameraIndexes.Add(index);
+                    _cameraPicker.Items.Add($"دوربین {index + 1}");
+                }
+            }
+            if (_cameraPicker.Items.Count > 0) _cameraPicker.SelectedIndex = 0;
+            else _status.Text = "هیچ وب‌کمی پیدا نشد؛ اتصال و مجوز دوربین ویندوز را بررسی کن.";
+        }
+        catch (Exception ex)
+        {
+            _status.Text = "شناسایی دوربین‌ها ناموفق بود: " + ex.Message;
+        }
+        finally { _initializingCameras = false; }
     }
 
     private void StartCamera()
     {
+        StopCamera();
         try
         {
-            _camera = new VideoCapture(0, VideoCaptureAPIs.DSHOW);
+            if (_cameraIndexes.Count == 0)
+                throw new InvalidOperationException("وب‌کم پیدا نشد یا مجوز دسترسی به دوربین صادر نشده است.");
+            var selected = _cameraPicker.SelectedIndex >= 0 ? _cameraPicker.SelectedIndex : 0;
+            var cameraIndex = _cameraIndexes[Math.Clamp(selected, 0, _cameraIndexes.Count - 1)];
+            _camera = new VideoCapture(cameraIndex, VideoCaptureAPIs.DSHOW);
             if (!_camera.IsOpened())
             {
                 _camera.Dispose();
-                _camera = new VideoCapture(0, VideoCaptureAPIs.ANY);
+                _camera = new VideoCapture(cameraIndex, VideoCaptureAPIs.ANY);
             }
             if (!_camera.IsOpened())
-                throw new InvalidOperationException("وب‌کم پیدا نشد یا توسط برنامه دیگری استفاده می‌شود. اتصال و مجوز دوربین ویندوز را بررسی کن.");
+                throw new InvalidOperationException("دوربین انتخاب‌شده در دسترس نیست یا توسط برنامه دیگری استفاده می‌شود.");
 
             _camera.Set(VideoCaptureProperties.FrameWidth, 1280);
             _camera.Set(VideoCaptureProperties.FrameHeight, 720);
-            _status.Text = "دوربین فعال است؛ QR را مقابل دوربین نگه دار. ۰ قطعه دریافت شده.";
+            _status.Text = $"دوربین {selected + 1} فعال است؛ QR را مقابل دوربین نگه دار. {_received.Count} قطعه دریافت شده.";
             _timer.Start();
         }
         catch (Exception ex)
