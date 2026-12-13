@@ -792,7 +792,7 @@ public class MainActivity extends FragmentActivity {
                     File src=new File(images,"qr_"+pair.getKey()+".png");
                     File dst=new File(liveImages,"qr_"+pair.getValue()+".png");
                     if(!src.isFile()||src.length()==0)throw new IOException("تصویر رکورد "+pair.getKey()+" در فایل ورودی وجود ندارد؛ ادغام لغو شد.");
-                    if(!dst.exists()){copyFile(src,dst);if(!dst.isFile()||dst.length()!=src.length())throw new IOException("کپی تصویر رکورد "+pair.getKey()+" کامل نشد.");createdImages.add(dst);}
+                    if(!dst.exists()){createdImages.add(dst);copyFile(src,dst);if(!dst.isFile()||dst.length()!=src.length())throw new IOException("کپی تصویر رکورد "+pair.getKey()+" کامل نشد.");}
                 }
                 target.setTransactionSuccessful();
             }catch(Exception imageError){
