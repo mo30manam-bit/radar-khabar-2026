@@ -34,18 +34,41 @@ jobs:
         run: dotnet restore qc-bank-desktop/QcBank.Desktop.csproj
       - name: Build Windows desktop
         run: dotnet build qc-bank-desktop/QcBank.Desktop.csproj --configuration Release --no-restore
-      - name: Publish portable Windows x64 app
-        run: dotnet publish qc-bank-desktop/QcBank.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/windows
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish qc-bank-desktop/QcBank.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true
       - name: Package Windows portable build
-        run: |
-          New-Item -ItemType Directory -Force artifacts/package | Out-Null
-          Compress-Archive -Path artifacts/windows/* -DestinationPath artifacts/package/QC-BANK-Windows-x64.zip -CompressionLevel Optimal
         shell: pwsh
+        run: |
+          $publish = "qc-bank-desktop/bin/Release/net8.0-windows/win-x64/publish"
+          New-Item -ItemType Directory -Force artifacts/package | Out-Null
+          Compress-Archive -Path "$publish/*" -DestinationPath artifacts/package/QC-BANK-Windows-x64.zip -CompressionLevel Optimal
       - name: Upload Windows portable build
         uses: actions/upload-artifact@v4
         with:
           name: qc-bank-windows-x64-portable
           path: artifacts/package/QC-BANK-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command ISCC.exe -ErrorAction Stop).Source
+          & $iscc "qc-bank-desktop/installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          $setup = "dist/QC-BANK-Desktop-Setup.exe"
+          if (!(Test-Path $setup)) { throw "Installer output was not created: $setup" }
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  QC-BANK-Desktop-Setup.exe" | Set-Content "dist/QC-BANK-Desktop-Setup.exe.sha256"
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-windows-x64-installer
+          path: |
+            dist/QC-BANK-Desktop-Setup.exe
+            dist/QC-BANK-Desktop-Setup.exe.sha256
           if-no-files-found: error
           retention-days: 14
 
