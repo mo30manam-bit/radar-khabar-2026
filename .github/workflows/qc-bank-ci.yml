@@ -34,6 +34,20 @@ jobs:
         run: dotnet restore qc-bank-desktop/QcBank.Desktop.csproj
       - name: Build Windows desktop
         run: dotnet build qc-bank-desktop/QcBank.Desktop.csproj --configuration Release --no-restore
+      - name: Publish portable Windows x64 app
+        run: dotnet publish qc-bank-desktop/QcBank.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/windows
+      - name: Package Windows portable build
+        run: |
+          New-Item -ItemType Directory -Force artifacts/package | Out-Null
+          Compress-Archive -Path artifacts/windows/* -DestinationPath artifacts/package/QC-BANK-Windows-x64.zip -CompressionLevel Optimal
+        shell: pwsh
+      - name: Upload Windows portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-windows-x64-portable
+          path: artifacts/package/QC-BANK-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
 
   android:
     runs-on: ubuntu-latest
@@ -52,3 +66,10 @@ jobs:
           keytool -genkeypair -v -keystore qr-saver-android/app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Build Android debug APK
         run: gradle -p qr-saver-android assembleDebug
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-android-debug-apk
+          path: qr-saver-android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
