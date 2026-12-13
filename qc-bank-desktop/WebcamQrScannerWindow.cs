@@ -218,7 +218,5 @@ public sealed class WebcamQrScannerWindow : System.Windows.Window
         try { _camera?.Release(); } catch { }
         try { _camera?.Dispose(); } catch { }
         _camera = null;
-        _frame.Dispose();
-        _bgra.Dispose();
     }
 }
