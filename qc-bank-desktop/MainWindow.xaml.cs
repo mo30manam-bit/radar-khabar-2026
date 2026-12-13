@@ -189,11 +189,34 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(NameBox.Text) || string.IsNullOrWhiteSpace(ValueBox.Text))
         { MessageBox.Show("عنوان و محتوای کد الزامی است."); return; }
         var format = (FormatBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "QR_CODE";
-        _db.Save(new QrRecord { Id = _selectedId, Name = NameBox.Text.Trim(), Value = ValueBox.Text.Trim(),
-            Folder = RecordFolderBox.Text.Trim().Trim('/'), Description = DescriptionBox.Text.Trim(),
+        var value = ValueBox.Text.Trim();
+        var folder = RecordFolderBox.Text.Trim().Trim('/');
+        var id = _selectedId;
+
+        if (id <= 0)
+        {
+            var duplicates = _db.FindDuplicates(value, format);
+            if (duplicates.Count > 0)
+            {
+                var locations = string.Join("\n", duplicates.Take(12).Select(x =>
+                    $"• {x.Name}  —  {(string.IsNullOrWhiteSpace(x.Folder) ? "ریشه" : x.Folder)}"));
+                var more = duplicates.Count > 12 ? $"\nو {duplicates.Count - 12} مورد دیگر…" : "";
+                var answer = MessageBox.Show(
+                    $"این کد با همین محتوا و قالب در {duplicates.Count} رکورد دیگر پیدا شد:\n\n{locations}{more}\n\n" +
+                    $"Yes: رکورد موجود «{duplicates[0].Name}» به‌روزرسانی و به پوشه «{(string.IsNullOrWhiteSpace(folder) ? "ریشه" : folder)}» منتقل شود.\n" +
+                    "No: یک رکورد جداگانه نگه دار.\nCancel: انصراف.",
+                    "کد تکراری در پوشه‌های دیگر", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+                if (answer == MessageBoxResult.Cancel) return;
+                if (answer == MessageBoxResult.Yes) id = duplicates[0].Id;
+            }
+        }
+
+        _db.Save(new QrRecord { Id = id, Name = NameBox.Text.Trim(), Value = value,
+            Folder = folder, Description = DescriptionBox.Text.Trim(),
             Format = format, Marked = MarkedBox.IsChecked == true });
+        _selectedId = id;
         LoadFolders(); LoadRecords();
-        StatusText.Text = "رکورد ذخیره شد.";
+        StatusText.Text = id > 0 ? "رکورد ذخیره شد؛ شناسه و تصویر قبلی حفظ شدند." : "رکورد ذخیره شد.";
     }
 
     private void Clear_Click(object sender, RoutedEventArgs e)
