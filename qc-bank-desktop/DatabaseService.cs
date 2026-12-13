@@ -450,6 +450,8 @@ public sealed class DatabaseService
             ?.Substring("database_sha256=".Length).Trim();
         if (!string.IsNullOrWhiteSpace(expectedDatabaseHash))
         {
+            if (expectedDatabaseHash.Length != 64 || !expectedDatabaseHash.All(Uri.IsHexDigit))
+                throw new InvalidDataException("هش دیتابیس در manifest معتبر نیست.");
             using var database = File.OpenRead(databasePath);
             var actual = Convert.ToHexString(SHA256.HashData(database)).ToLowerInvariant();
             if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(expectedDatabaseHash), Convert.FromHexString(actual)))
@@ -464,25 +466,44 @@ public sealed class DatabaseService
         var imageLines = lines.Where(x => x.StartsWith("image=", StringComparison.Ordinal)).ToArray();
         if (imageLines.Length != expectedCount)
             throw new InvalidDataException("تعداد تصاویر ثبت‌شده در manifest با فهرست تصاویر برابر نیست.");
+
+        var expectedNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var line in imageLines)
+        {
+            var parts = line["image=".Length..].Split('|');
+            if (parts.Length != 3 || parts[0].Length < 8 ||
+                !parts[0].StartsWith("qr_", StringComparison.Ordinal) ||
+                !parts[0].EndsWith(".png", StringComparison.Ordinal) ||
+                !parts[0][3..^4].All(char.IsAsciiDigit) ||
+                Path.GetFileName(parts[0]) != parts[0] ||
+                !long.TryParse(parts[1], out var expectedLength) || expectedLength < 0 ||
+                parts[2].Length != 64 || !parts[2].All(Uri.IsHexDigit))
+                throw new InvalidDataException("رکورد تصویر در manifest معتبر نیست.");
+            if (!expectedNames.Add(parts[0]))
+                throw new InvalidDataException($"تصویر تکراری در manifest ثبت شده است: {parts[0]}");
+        }
+
         var actualFiles = Directory.Exists(imagesPath)
             ? Directory.GetFiles(imagesPath, "qr_*.png", SearchOption.TopDirectoryOnly)
+                .Where(path =>
+                {
+                    var name = Path.GetFileName(path);
+                    return name.StartsWith("qr_", StringComparison.Ordinal) &&
+                           name.EndsWith(".png", StringComparison.Ordinal) &&
+                           name.Length > 7 && name[3..^4].All(char.IsAsciiDigit);
+                }).ToArray()
             : Array.Empty<string>();
-        if (actualFiles.Length != expectedCount)
-            throw new InvalidDataException($"تعداد تصاویر بکاپ ناقص است؛ انتظار {expectedCount} تصویر، دریافت {actualFiles.Length} تصویر.");
+        var actualNames = actualFiles.Select(Path.GetFileName).ToHashSet(StringComparer.Ordinal);
+        if (actualNames.Count != expectedCount || !actualNames.SetEquals(expectedNames))
+            throw new InvalidDataException($"فهرست تصاویر بکاپ با manifest تطبیق ندارد؛ انتظار {expectedCount} تصویر، دریافت {actualNames.Count} تصویر.");
 
         foreach (var line in imageLines)
         {
             var parts = line["image=".Length..].Split('|');
-            if (parts.Length != 3 || Path.GetFileName(parts[0]) != parts[0] ||
-                !parts[0].StartsWith("qr_", StringComparison.Ordinal) || !parts[0].EndsWith(".png", StringComparison.Ordinal) ||
-                !long.TryParse(parts[1], out var expectedLength) || expectedLength < 0 ||
-                parts[2].Length != 64 || !parts[2].All(Uri.IsHexDigit))
-                throw new InvalidDataException("رکورد تصویر در manifest معتبر نیست.");
-
             var imagePath = Path.Combine(imagesPath, parts[0]);
-            if (!File.Exists(imagePath)) throw new InvalidDataException($"تصویر {parts[0]} در بکاپ وجود ندارد.");
             var info = new FileInfo(imagePath);
-            if (info.Length != expectedLength) throw new InvalidDataException($"اندازه تصویر {parts[0]} با manifest تطبیق ندارد.");
+            if (info.Length != long.Parse(parts[1]))
+                throw new InvalidDataException($"اندازه تصویر {parts[0]} با manifest تطبیق ندارد.");
             using var image = File.OpenRead(imagePath);
             var actualHash = Convert.ToHexString(SHA256.HashData(image)).ToLowerInvariant();
             if (!CryptographicOperations.FixedTimeEquals(Convert.FromHexString(parts[2]), Convert.FromHexString(actualHash)))
