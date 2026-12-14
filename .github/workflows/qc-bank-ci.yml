@@ -83,33 +83,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Restore permanent QC BANK signing key
-        env:
-          QC_BANK_KEYSTORE_BASE64: ${{ secrets.QC_BANK_KEYSTORE_BASE64 }}
-          QC_BANK_STORE_PASSWORD: ${{ secrets.QC_BANK_STORE_PASSWORD }}
-          QC_BANK_KEY_ALIAS: ${{ secrets.QC_BANK_KEY_ALIAS }}
-          QC_BANK_KEY_PASSWORD: ${{ secrets.QC_BANK_KEY_PASSWORD }}
-        shell: bash
+      - name: Create temporary debug keystore
         run: |
-          set -euo pipefail
-          test -n "$QC_BANK_KEYSTORE_BASE64" || { echo "Missing QC_BANK_KEYSTORE_BASE64 repository secret"; exit 1; }
-          test -n "$QC_BANK_STORE_PASSWORD" || { echo "Missing QC_BANK_STORE_PASSWORD repository secret"; exit 1; }
-          test -n "$QC_BANK_KEY_ALIAS" || { echo "Missing QC_BANK_KEY_ALIAS repository secret"; exit 1; }
-          test -n "$QC_BANK_KEY_PASSWORD" || { echo "Missing QC_BANK_KEY_PASSWORD repository secret"; exit 1; }
-          echo "$QC_BANK_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/qc-bank-release.jks"
-          echo "QC_BANK_KEYSTORE_PATH=$RUNNER_TEMP/qc-bank-release.jks" >> "$GITHUB_ENV"
-          echo "QC_BANK_STORE_PASSWORD=$QC_BANK_STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "QC_BANK_KEY_ALIAS=$QC_BANK_KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "QC_BANK_KEY_PASSWORD=$QC_BANK_KEY_PASSWORD" >> "$GITHUB_ENV"
-      - name: Build signed Android release APK
-        run: gradle -p qr-saver-android assembleRelease
-      - name: Verify APK signature
-        run: |
-          apksigner verify --verbose qr-saver-android/app/build/outputs/apk/release/app-release.apk
-      - name: Upload permanently signed Android APK
+          mkdir -p qr-saver-android/app
+          keytool -genkeypair -v -keystore qr-saver-android/app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build Android debug APK
+        run: gradle -p qr-saver-android assembleDebug
+      - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: qc-bank-android-release-apk
-          path: qr-saver-android/app/build/outputs/apk/release/*.apk
+          name: qc-bank-android-debug-apk
+          path: qr-saver-android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 14
