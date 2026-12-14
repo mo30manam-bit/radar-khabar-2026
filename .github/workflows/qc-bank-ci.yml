@@ -9,9 +9,15 @@ on:
       - "qr-saver-android/**"
       - ".github/workflows/qc-bank-ci.yml"
   workflow_dispatch:
+    inputs:
+      publish_android_release:
+        description: 'پس از موفقیت ساخت، انتشار رسمی اندروید در GitHub Releases انجام شود'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: qc-bank-validation-${{ github.ref }}
@@ -122,3 +128,22 @@ jobs:
             qr-saver-android/app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
           retention-days: 30
+      - name: Publish Android release for in-app updater
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_android_release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" qr-saver-android/app/build.gradle | head -n 1)"
+          test -n "$VERSION"
+          APK="qr-saver-android/app/build/outputs/apk/release/app-release.apk"
+          mkdir -p release-assets
+          cp "$APK" release-assets/QC-BANK.apk
+          sha256sum release-assets/QC-BANK.apk > release-assets/QC-BANK.apk.sha256
+          gh release create "qc-bank-android-v$VERSION" \
+            release-assets/QC-BANK.apk \
+            release-assets/QC-BANK.apk.sha256 \
+            --target "$GITHUB_SHA" \
+            --title "QC BANK Android $VERSION" \
+            --notes "نسخه رسمی QC BANK برای به‌روزرسانی درون‌برنامه‌ای. فایل نصب و SHA256 تأییدشده پیوست شده‌اند."
