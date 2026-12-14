@@ -72,7 +72,7 @@ internal sealed class WifiDirectTransferService : IDisposable
             var pairing = request.DeviceInformation.Pairing;
             if (pairing is not null && !pairing.IsPaired)
             {
-                var pairingOperation = await System.Windows.System.Windows.Application.Current.Dispatcher.InvokeAsync(() => pairing.PairAsync());
+                var pairingOperation = await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => pairing.PairAsync());
                 var pairingResult = await pairingOperation;
                 if (pairingResult.Status != DevicePairingResultStatus.Paired && pairingResult.Status != DevicePairingResultStatus.AlreadyPaired)
                     throw new InvalidOperationException("Pair کردن دستگاه کامل نشد: " + pairingResult.Status);
@@ -175,7 +175,7 @@ internal sealed class WifiDirectTransferService : IDisposable
                     var count = (int)Math.Min(loaded, remaining);
                     var chunk = new byte[count];
                     reader.ReadBytes(chunk);
-                    System.System.Buffer.BlockCopy(chunk, 0, buffer, 0, count);
+                    System.Buffer.BlockCopy(chunk, 0, buffer, 0, count);
                     await output.WriteAsync(buffer.AsMemory(0, count));
                     hash.AppendData(buffer, 0, count);
                     remaining -= count;
