@@ -4,6 +4,8 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Windows.Devices.WiFiDirect;
+using Windows.Devices.Enumeration;
+using System.Windows;
 using Windows.Networking.Sockets;
 using Windows.Storage.Streams;
 
@@ -67,8 +69,17 @@ internal sealed class WifiDirectTransferService : IDisposable
         try
         {
             _status("درخواست اتصال از " + request.DeviceInformation.Name + " دریافت شد؛ در حال برقراری اتصال مستقیم…");
+            var pairing = request.DeviceInformation.Pairing;
+            if (pairing is not null && !pairing.IsPaired)
+            {
+                var pairingOperation = await Application.Current.Dispatcher.InvokeAsync(() => pairing.PairAsync());
+                var pairingResult = await pairingOperation;
+                if (pairingResult.Status != DevicePairingResultStatus.Paired && pairingResult.Status != DevicePairingResultStatus.AlreadyPaired)
+                    throw new InvalidOperationException("Pair کردن دستگاه کامل نشد: " + pairingResult.Status);
+            }
             _device?.Dispose();
-            _device = await WiFiDirectDevice.FromIdAsync(request.DeviceInformation.Id);
+            var deviceOperation = await Application.Current.Dispatcher.InvokeAsync(() => WiFiDirectDevice.FromIdAsync(request.DeviceInformation.Id));
+            _device = await deviceOperation;
             if (_device is null) throw new InvalidOperationException("Windows اتصال Wi-Fi Direct را نپذیرفت.");
             _device.ConnectionStatusChanged += OnConnectionStatusChanged;
 
