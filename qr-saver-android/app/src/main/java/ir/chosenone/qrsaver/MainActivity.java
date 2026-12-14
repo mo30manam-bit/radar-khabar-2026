@@ -64,7 +64,7 @@ public class MainActivity extends FragmentActivity {
     static final int CAMERA_REQ=77;
     static final int WIFI_DIRECT_PERMISSION_REQ=79;
     static final int WIFI_DIRECT_PORT=48762;
-    WifiP2pManager wifiP2pManager; WifiP2pManager.Channel wifiP2pChannel; BroadcastReceiver wifiP2pReceiver; boolean wifiReceiverRegistered=false; boolean wifiTransferStarted=false; String pendingWifiMode=""; AlertDialog wifiPeerDialog; ArrayList<WifiP2pDevice> wifiPeers=new ArrayList<>();
+    WifiP2pManager wifiP2pManager; WifiP2pManager.Channel wifiP2pChannel; BroadcastReceiver wifiP2pReceiver; boolean wifiReceiverRegistered=false; boolean wifiTransferStarted=false; String pendingWifiMode=""; AlertDialog wifiPeerDialog; ProgressDialog wifiSearchProgress; ArrayList<WifiP2pDevice> wifiPeers=new ArrayList<>();
 
     @Override public void onCreate(Bundle b) { super.onCreate(b); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); if(isSecurityEnabled())showAppLock(); else appUnlocked=true; }
     void applyAppearance(){boolean light=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false);if(light){bg=0xfff3f6fa;panel=0xffffffff;panel2=0xffe4edf6;ink=0xff172536;muted=0xff52677e;blue=0xff1769aa;cyan=0xff087f78;hero1=0xffdcecf5;hero2=0xffe8eef8;hero3=0xffdfe8f4;heroMuted=0xff425b70;accentSoft=0xff1769aa;outline=0xffa9bdcf;}else{bg=0xff080f1b;panel=0xff14243a;panel2=0xff1d3550;ink=0xfff4f8ff;muted=0xffb3c2d4;blue=0xff55c8ff;cyan=0xff21e6c5;hero1=0xff123b50;hero2=0xff15304b;hero3=0xff20294a;heroMuted=0xffc4d9e8;accentSoft=0xff8fe9e0;outline=0xff35516d;}if(getWindow()!=null){getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setBackgroundColor(bg);getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);}}
@@ -617,16 +617,16 @@ public class MainActivity extends FragmentActivity {
             };
             if(Build.VERSION.SDK_INT>=33)registerReceiver(wifiP2pReceiver,filter,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(wifiP2pReceiver,filter);
             wifiReceiverRegistered=true;
-            ProgressDialog searching=new ProgressDialog(this);
-            searching.setTitle("جست‌وجوی دستگاه‌ها");
-            searching.setMessage("در حال جست‌وجوی رایانه‌های نزدیک با Wi-Fi Direct…");
-            searching.setCancelable(true);
-            searching.setOnCancelListener(d->stopWifiDirect());
-            searching.show();
+            wifiSearchProgress=new ProgressDialog(this);
+            wifiSearchProgress.setTitle("جست‌وجوی دستگاه‌ها");
+            wifiSearchProgress.setMessage("در حال جست‌وجوی رایانه‌های نزدیک با Wi-Fi Direct…");
+            wifiSearchProgress.setCancelable(true);
+            wifiSearchProgress.setOnCancelListener(d->stopWifiDirect());
+            wifiSearchProgress.show();
             wifiPeerDialog=null;
             wifiP2pManager.discoverPeers(wifiP2pChannel,new WifiP2pManager.ActionListener(){
                 public void onSuccess(){runOnUiThread(()->toast("جست‌وجو شروع شد؛ QC BANK ویندوز را روشن و حالت Wi-Fi Direct را فعال کن"));}
-                public void onFailure(int reason){runOnUiThread(()->{if(searching.isShowing())searching.dismiss();toast("شروع جست‌وجوی Wi-Fi Direct ناموفق بود؛ کد "+reason);stopWifiDirect();});}
+                public void onFailure(int reason){runOnUiThread(()->{if(wifiSearchProgress!=null&&wifiSearchProgress.isShowing())wifiSearchProgress.dismiss();toast("شروع جست‌وجوی Wi-Fi Direct ناموفق بود؛ کد "+reason);stopWifiDirect();});}
             });
             new Handler(Looper.getMainLooper()).postDelayed(()->{
                 if(searching.isShowing())searching.dismiss();
@@ -642,6 +642,7 @@ public class MainActivity extends FragmentActivity {
     void showWifiDirectPeers(WifiP2pDeviceList list){
         wifiPeers.clear();wifiPeers.addAll(list.getDeviceList());
         if(wifiPeers.isEmpty())return;
+        if(wifiSearchProgress!=null&&wifiSearchProgress.isShowing())wifiSearchProgress.dismiss();
         ArrayList<String> names=new ArrayList<>();
         for(WifiP2pDevice peer:wifiPeers)names.add((peer.deviceName==null||peer.deviceName.trim().isEmpty()?"دستگاه ناشناس":peer.deviceName)+" · "+peer.status);
         runOnUiThread(()->{
@@ -670,6 +671,7 @@ public class MainActivity extends FragmentActivity {
     void onWifiDirectConnected(WifiP2pInfo info){
         if(wifiTransferStarted||info==null)return;
         wifiTransferStarted=true;
+        if(wifiSearchProgress!=null&&wifiSearchProgress.isShowing())wifiSearchProgress.dismiss();
         new AsyncTask<Void,String,String>(){
             String error="";
             protected String doInBackground(Void...v){
@@ -750,7 +752,8 @@ public class MainActivity extends FragmentActivity {
         }catch(Exception e){incoming.delete();throw e;}
     }
     void stopWifiDirect(){
-        try{if(wifiP2pManager!=null&&wifiP2pChannel!=null)wifiP2pManager.stopPeerDiscovery(wifiP2pChannel,null);}catch(Exception ignored){}
+        try{if(wifiP2pManager!=null&&wifiP2pChannel!=null){wifiP2pManager.stopPeerDiscovery(wifiP2pChannel,null);wifiP2pManager.removeGroup(wifiP2pChannel,null);}}catch(Exception ignored){}
+        try{if(wifiSearchProgress!=null&&wifiSearchProgress.isShowing())wifiSearchProgress.dismiss();}catch(Exception ignored){}
         try{if(wifiReceiverRegistered&&wifiP2pReceiver!=null){unregisterReceiver(wifiP2pReceiver);wifiReceiverRegistered=false;}}catch(Exception ignored){}
         wifiTransferStarted=false;wifiPeers.clear();pendingWifiMode="";
     }
