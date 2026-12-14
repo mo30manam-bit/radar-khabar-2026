@@ -1,5 +1,5 @@
 #define MyAppName "QC BANK"
-#define MyAppVersion "1.0.4"
+#define MyAppVersion "1.0.6"
 #define MyAppPublisher "QC BANK"
 
 [Setup]
@@ -26,7 +26,7 @@ WizardStyle=modern
 
 [Files]
 ; Install the complete self-contained publish folder, including WPF native dependencies.
-Source: "bin\Release\net8.0-windows\win-x64\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "bin\Release\net8.0-windows10.0.26100.0\win-x64\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\QC BANK"; Filename: "{app}\QC-BANK.exe"
