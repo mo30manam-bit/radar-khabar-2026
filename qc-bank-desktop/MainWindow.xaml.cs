@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.NetworkInformation;
@@ -82,6 +83,25 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = "آیکون System Tray فعال نشد: " + ex.Message;
+        }
+    }
+
+    private void BluetoothTransfer_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = "fsquirt.exe", UseShellExecute = true });
+            StatusText.Text = "پنجره انتقال بلوتوث ویندوز باز شد؛ دستگاه مقابل را انتخاب کن.";
+            MessageBox.Show(
+                "انتقال مستقیم بلوتوث ویندوز باز شد.\n\n" +
+                "برای ارسال بکاپ QC BANK، گزینه Send files را انتخاب کن و فایل .qcbak را بفرست.\n" +
+                "برای دریافت بکاپ از گوشی، گزینه Receive files را انتخاب کن. پس از دریافت، از دکمه «ادغام فایل پشتیبان» استفاده کن.\n\n" +
+                "این مسیر از Wi-Fi، هات‌اسپات و IP استفاده نمی‌کند. ممکن است لازم باشد ابتدا گوشی و رایانه را در تنظیمات Bluetooth ویندوز Pair کنی.",
+                "انتقال مستقیم با بلوتوث", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("باز کردن انتقال بلوتوث ویندوز ناموفق بود: " + ex.Message);
         }
     }
 
