@@ -572,13 +572,18 @@ public class MainActivity extends FragmentActivity {
     }
 
     void showWifiDirectTransferDialog(){
-        String[] actions={"ارسال بکاپ به رایانه","دریافت بکاپ از رایانه"};
         new AlertDialog.Builder(this).setTitle("انتقال مستقیم Wi-Fi Direct")
-            .setMessage("اتصال مستقیم دستگاه به دستگاه؛ بدون مودم، اینترنت، هات‌اسپات یا وارد کردن IP. بلوتوث همچنان جداگانه در دسترس است.")
+            .setMessage("اتصال مستقیم دستگاه به دستگاه؛ بدون مودم، اینترنت، هات‌اسپات یا وارد کردن IP. برای شروع، ادامه را بزن.")
+            .setNegativeButton("انصراف",null)
+            .setPositiveButton("ادامه",(d,w)->showWifiDirectActionChoices()).show();
+    }
+    void showWifiDirectActionChoices(){
+        String[] actions={"ارسال بکاپ به رایانه","دریافت بکاپ از رایانه"};
+        new AlertDialog.Builder(this).setTitle("چه کاری انجام شود؟")
             .setItems(actions,(d,which)->{
                 pendingWifiMode=which==0?"SEND":"RECEIVE";
                 startWifiDirectDiscovery();
-            }).setNegativeButton("بستن",null).show();
+            }).setNegativeButton("بازگشت",(d,w)->showWifiDirectTransferDialog()).show();
     }
     boolean hasWifiDirectPermissions(){
         if(Build.VERSION.SDK_INT>=33)return checkSelfPermission("android.permission.NEARBY_WIFI_DEVICES")==PackageManager.PERMISSION_GRANTED;
@@ -764,13 +769,18 @@ public class MainActivity extends FragmentActivity {
         wifiTransferStarted=false;wifiPeers.clear();pendingWifiMode="";
     }
     void showBluetoothTransferDialog(){
-        String[] actions={"ارسال بکاپ از طریق بلوتوث","دریافت بکاپ بلوتوثی"};
         new AlertDialog.Builder(this).setTitle("انتقال مستقیم با بلوتوث")
-            .setMessage("این روش از انتقال فایل بلوتوث خود اندروید استفاده می‌کند؛ به Wi-Fi، هات‌اسپات، اینترنت یا IP نیاز ندارد. برای دریافت، ابتدا فایل را از رایانه با بلوتوث بفرست و سپس آن را از پوشه دریافت‌شده انتخاب کن.")
+            .setMessage("انتقال از طریق بلوتوث خود اندروید انجام می‌شود و به Wi-Fi، هات‌اسپات، اینترنت یا IP نیاز ندارد. برای ادامه، یکی از عملیات را انتخاب کن.")
+            .setNegativeButton("انصراف",null)
+            .setPositiveButton("انتخاب عملیات",(dialog,which)->showBluetoothActionChoices()).show();
+    }
+    void showBluetoothActionChoices(){
+        String[] actions={"ارسال بکاپ از طریق بلوتوث","دریافت بکاپ بلوتوثی"};
+        new AlertDialog.Builder(this).setTitle("چه کاری انجام شود؟")
             .setItems(actions,(dialog,which)->{
                 if(which==0)shareBackupForTransfer();
                 else chooseBackupMerge();
-            }).setNegativeButton("بستن",null).show();
+            }).setNegativeButton("بازگشت",(d,w)->showBluetoothTransferDialog()).show();
     }
     void shareBackupForTransfer(){
         ProgressDialog progress=new ProgressDialog(this);
