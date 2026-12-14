@@ -714,6 +714,7 @@ public partial class MainWindow : Window
         _backupTimer.Stop();
         _peerDiscovery?.Dispose();
         _sync?.Dispose();
+        _wifiDirectTransfer?.Dispose();
         if (_trayIcon is not null)
         {
             _trayIcon.Visible = false;
