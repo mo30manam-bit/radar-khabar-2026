@@ -112,7 +112,7 @@ jobs:
       - name: Upload signed Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: qc-bank-android-2.43-signed
+          name: qc-bank-android-2.44-signed
           path: |
             qr-saver-android/app/build/outputs/apk/release/app-release.apk
             qr-saver-android/app/build/outputs/apk/release/app-release.apk.sha256
