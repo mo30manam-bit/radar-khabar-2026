@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private readonly DesktopFeatureService _features = new();
     private SyncServer? _sync;
     private PeerDiscoveryBeacon? _peerDiscovery;
+    private WifiDirectTransferService? _wifiDirectTransfer;
     private long _selectedId = -1;
     private string _folder = "";
     private readonly System.Windows.Threading.DispatcherTimer _backupTimer = new() { Interval = TimeSpan.FromHours(6) };
@@ -102,6 +103,35 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             MessageBox.Show("باز کردن انتقال بلوتوث ویندوز ناموفق بود: " + ex.Message);
+        }
+    }
+
+    private void WifiDirectTransfer_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_wifiDirectTransfer?.IsRunning == true)
+            {
+                _wifiDirectTransfer.Stop();
+                return;
+            }
+
+            _wifiDirectTransfer ??= new WifiDirectTransferService(
+                () => _db.ExportBackup(),
+                path => _db.MergeBackup(path),
+                message => Dispatcher.Invoke(() =>
+                    MessageBox.Show(message, "تأیید دریافت Wi-Fi Direct", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes),
+                message => Dispatcher.BeginInvoke(() => StatusText.Text = message));
+
+            _wifiDirectTransfer.Start();
+            MessageBox.Show(
+                "حالت Wi-Fi Direct فعال شد. حالا در QC BANK گوشی گزینه «انتقال مستقیم با Wi-Fi Direct» را بزن و رایانه را انتخاب کن.\n\nمودم، اینترنت، هات‌اسپات یا وارد کردن IP لازم نیست. برای توقف، همین دکمه را دوباره بزن.",
+                "QC BANK · Wi-Fi Direct", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("فعال‌سازی Wi-Fi Direct ناموفق بود: " + ex.Message,
+                "QC BANK", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
