@@ -221,7 +221,7 @@ public class MainActivity extends FragmentActivity {
         Button backupNow=small("پشتیبان‌گیری الآن");backupNow.setTextColor(cyan);backupNow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupHalf1=new LinearLayout.LayoutParams(0,48,1);backupHalf1.rightMargin=4;backupRow.addView(backupNow,backupHalf1);backupNow.setOnClickListener(v->manualBackupNow());
         Button restoreBackup=small("بازیابی نسخه پشتیبان");restoreBackup.setTextColor(cyan);restoreBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupHalf2=new LinearLayout.LayoutParams(0,48,1);backupHalf2.leftMargin=4;backupRow.addView(restoreBackup,backupHalf2);restoreBackup.setOnClickListener(v->chooseBackupRestore());
         Button exportBackup=small("ذخیره بک‌آپ در حافظه گوشی");exportBackup.setTextColor(cyan);exportBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupExportParams=new LinearLayout.LayoutParams(-1,44);backupExportParams.topMargin=6;tools.addView(exportBackup,backupExportParams);exportBackup.setOnClickListener(v->chooseBackupExport());
-        Button desktopSync=small("همگام‌سازی با نسخه کامپیوتر");desktopSync.setTextColor(cyan);desktopSync.setGravity(Gravity.CENTER);LinearLayout.LayoutParams desktopSyncParams=new LinearLayout.LayoutParams(-1,48);desktopSyncParams.topMargin=7;tools.addView(desktopSync,desktopSyncParams);desktopSync.setOnClickListener(v->showDesktopSyncDialog());
+        Button desktopSync=small("انتقال مستقیم با بلوتوث");desktopSync.setTextColor(cyan);desktopSync.setGravity(Gravity.CENTER);LinearLayout.LayoutParams desktopSyncParams=new LinearLayout.LayoutParams(-1,48);desktopSyncParams.topMargin=7;tools.addView(desktopSync,desktopSyncParams);desktopSync.setOnClickListener(v->showBluetoothTransferDialog());
         LinearLayout transferRow=new LinearLayout(this);transferRow.setOrientation(0);LinearLayout.LayoutParams transferRowParams=new LinearLayout.LayoutParams(-1,46);transferRowParams.topMargin=5;tools.addView(transferRow,transferRowParams);
         Button shareBt=small("انتقال بکاپ با QR");shareBt.setGravity(Gravity.CENTER);transferRow.addView(shareBt,new LinearLayout.LayoutParams(0,46,1));shareBt.setOnClickListener(v->showQrBackupTransferDialog());
         Button importBt=small("ادغام فایل دریافتی");importBt.setGravity(Gravity.CENTER);LinearLayout.LayoutParams importBtParams=new LinearLayout.LayoutParams(0,46,1);importBtParams.leftMargin=6;transferRow.addView(importBt,importBtParams);importBt.setOnClickListener(v->chooseBackupMerge());
@@ -558,9 +558,40 @@ public class MainActivity extends FragmentActivity {
         finally{bitmap.recycle();}
     }
 
+    void showBluetoothTransferDialog(){
+        String[] actions={"ارسال بکاپ از طریق بلوتوث","دریافت بکاپ بلوتوثی"};
+        new AlertDialog.Builder(this).setTitle("انتقال مستقیم با بلوتوث")
+            .setMessage("این روش از انتقال فایل بلوتوث خود اندروید استفاده می‌کند؛ به Wi-Fi، هات‌اسپات، اینترنت یا IP نیاز ندارد. برای دریافت، ابتدا فایل را از رایانه با بلوتوث بفرست و سپس آن را از پوشه دریافت‌شده انتخاب کن.")
+            .setItems(actions,(dialog,which)->{
+                if(which==0)shareBackupForTransfer();
+                else chooseBackupMerge();
+            }).setNegativeButton("بستن",null).show();
+    }
     void shareBackupForTransfer(){
-        try{File archive=createBackupArchive();File shareDir=new File(getCacheDir(),"share");if(!shareDir.exists()&&!shareDir.mkdirs())throw new IOException("ساخت پوشه اشتراک‌گذاری ناموفق بود");File shared=new File(shareDir,"QC-BANK-Transfer-"+System.currentTimeMillis()+".qcbak");copyFile(archive,shared);archive.delete();shareFile(shared,"application/zip","QC BANK Backup");}
-        catch(Exception e){toast("ساخت فایل انتقال ناموفق بود: "+e.getMessage());}
+        ProgressDialog progress=new ProgressDialog(this);
+        progress.setTitle("آماده‌سازی انتقال بلوتوث");
+        progress.setMessage("در حال ساخت بکاپ کامل و بررسی تصاویر…");
+        progress.setCancelable(false);progress.show();
+        new AsyncTask<Void,Void,File>(){
+            String error="";
+            protected File doInBackground(Void...v){
+                File archive=null;
+                try{
+                    archive=createBackupArchive();
+                    File shareDir=new File(getCacheDir(),"share");
+                    if(!shareDir.exists()&&!shareDir.mkdirs())throw new IOException("ساخت پوشه اشتراک‌گذاری ناموفق بود");
+                    File shared=new File(shareDir,"QC-BANK-Bluetooth-"+System.currentTimeMillis()+".qcbak");
+                    copyFile(archive,shared);
+                    return shared;
+                }catch(Exception e){error=e.getMessage()==null?"ساخت بکاپ ناموفق بود":e.getMessage();return null;}
+                finally{if(archive!=null&&archive.exists())archive.delete();}
+            }
+            protected void onPostExecute(File shared){
+                if(progress.isShowing())progress.dismiss();
+                if(shared==null){toast("آماده‌سازی انتقال ناموفق بود: "+error);return;}
+                shareFile(shared,"application/zip","QC BANK Bluetooth Backup");
+            }
+        }.execute();
     }
     void chooseBackupMerge(){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/zip","application/octet-stream"});startActivityForResult(i,20);
