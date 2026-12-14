@@ -20,6 +20,7 @@
           <Button Content="بررسی به‌روزرسانی" Click="CheckUpdates_Click" Background="#3A9D88"/>
           <Button Content="انتقال آفلاین QR" Click="QrTransfer_Click" Background="#38BFAF"/>
           <Button Content="انتقال بلوتوث" Click="BluetoothTransfer_Click" Background="#21D9C2"/>
+          <Button Content="انتقال Wi-Fi Direct" Click="WifiDirectTransfer_Click" Background="#38BFAF"/>
         </StackPanel>
       </DockPanel>
     </Border>
