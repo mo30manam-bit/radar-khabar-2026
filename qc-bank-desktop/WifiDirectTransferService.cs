@@ -72,13 +72,13 @@ internal sealed class WifiDirectTransferService : IDisposable
             var pairing = request.DeviceInformation.Pairing;
             if (pairing is not null && !pairing.IsPaired)
             {
-                var pairingOperation = await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => pairing.PairAsync());
+                var pairingOperation = await System.Windows.System.Windows.Application.Current.Dispatcher.InvokeAsync(() => pairing.PairAsync());
                 var pairingResult = await pairingOperation;
                 if (pairingResult.Status != DevicePairingResultStatus.Paired && pairingResult.Status != DevicePairingResultStatus.AlreadyPaired)
                     throw new InvalidOperationException("Pair کردن دستگاه کامل نشد: " + pairingResult.Status);
             }
             _device?.Dispose();
-            var deviceOperation = await Application.Current.Dispatcher.InvokeAsync(() => WiFiDirectDevice.FromIdAsync(request.DeviceInformation.Id));
+            var deviceOperation = await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => WiFiDirectDevice.FromIdAsync(request.DeviceInformation.Id));
             _device = await deviceOperation;
             if (_device is null) throw new InvalidOperationException("Windows اتصال Wi-Fi Direct را نپذیرفت.");
             _device.ConnectionStatusChanged += OnConnectionStatusChanged;
@@ -175,7 +175,7 @@ internal sealed class WifiDirectTransferService : IDisposable
                     var count = (int)Math.Min(loaded, remaining);
                     var chunk = new byte[count];
                     reader.ReadBytes(chunk);
-                    System.Buffer.BlockCopy(chunk, 0, buffer, 0, count);
+                    System.System.Buffer.BlockCopy(chunk, 0, buffer, 0, count);
                     await output.WriteAsync(buffer.AsMemory(0, count));
                     hash.AppendData(buffer, 0, count);
                     remaining -= count;
@@ -212,7 +212,7 @@ internal sealed class WifiDirectTransferService : IDisposable
             while ((count = await input.ReadAsync(buffer)) > 0)
             {
                 var chunk = new byte[count];
-                Buffer.BlockCopy(buffer, 0, chunk, 0, count);
+                System.Buffer.BlockCopy(buffer, 0, chunk, 0, count);
                 writer.WriteBytes(chunk);
                 await writer.StoreAsync();
             }
