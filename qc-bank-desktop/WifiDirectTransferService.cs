@@ -143,6 +143,7 @@ internal sealed class WifiDirectTransferService : IDisposable
         var magic = await ReadJavaUtfAsync(reader);
         if (magic != "QCBANKP2P1") throw new InvalidDataException("شناسه پروتکل بکاپ معتبر نیست.");
         var fileName = Path.GetFileName(await ReadJavaUtfAsync(reader));
+        await reader.LoadAsync(8);
         var size = reader.ReadInt64();
         var expectedHash = await ReadJavaUtfAsync(reader);
         if (size <= 0 || size > MaxBackupBytes) throw new InvalidDataException("اندازه بکاپ خارج از محدوده مجاز است.");
@@ -217,6 +218,7 @@ internal sealed class WifiDirectTransferService : IDisposable
 
     private static async Task<string> ReadJavaUtfAsync(DataReader reader)
     {
+        await reader.LoadAsync(2);
         var length = reader.ReadUInt16();
         if (length > 4096) throw new InvalidDataException("طول متن پروتکل نامعتبر است.");
         await reader.LoadAsync(length);
