@@ -684,8 +684,14 @@ public class MainActivity extends FragmentActivity {
                         }
                     }else{
                         if(info.groupOwnerAddress==null)throw new IOException("نشانی اتصال مستقیم دریافت نشد");
-                        try(Socket socket=new Socket()){
-                            socket.connect(new InetSocketAddress(info.groupOwnerAddress,WIFI_DIRECT_PORT),20000);
+                        Socket connected=null;IOException lastError=null;
+                        for(int attempt=0;attempt<45&&connected==null;attempt++){
+                            Socket candidate=new Socket();
+                            try{candidate.connect(new InetSocketAddress(info.groupOwnerAddress,WIFI_DIRECT_PORT),1500);connected=candidate;}
+                            catch(IOException retry){lastError=retry;try{candidate.close();}catch(Exception ignored){}try{Thread.sleep(700);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw new IOException("اتصال لغو شد",interrupted);}}
+                        }
+                        if(connected==null)throw new IOException("رایانه هنوز درگاه انتقال را آماده نکرده است؛ "+(lastError==null?"":lastError.getMessage()));
+                        try(Socket socket=connected){
                             socket.setSoTimeout(120000);
                             handleWifiDirectSocket(socket,false);
                         }
