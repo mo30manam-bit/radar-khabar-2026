@@ -83,16 +83,38 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Create temporary debug keystore
+      - name: Configure permanent QC BANK signing
+        env:
+          QC_BANK_KEYSTORE_BASE64: ${{ secrets.QC_BANK_KEYSTORE_BASE64 }}
+          QC_BANK_STORE_PASSWORD: ${{ secrets.QC_BANK_STORE_PASSWORD }}
+          QC_BANK_KEY_ALIAS: ${{ secrets.QC_BANK_KEY_ALIAS }}
+          QC_BANK_KEY_PASSWORD: ${{ secrets.QC_BANK_KEY_PASSWORD }}
         run: |
-          mkdir -p qr-saver-android/app
-          keytool -genkeypair -v -keystore qr-saver-android/app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-      - name: Build Android debug APK
-        run: gradle -p qr-saver-android assembleDebug
-      - name: Upload Android debug APK
+          set -euo pipefail
+          test -n "$QC_BANK_KEYSTORE_BASE64"
+          test -n "$QC_BANK_STORE_PASSWORD"
+          test -n "$QC_BANK_KEY_ALIAS"
+          test -n "$QC_BANK_KEY_PASSWORD"
+          echo "$QC_BANK_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/qc-bank-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/qc-bank-release.jks" -storepass "$QC_BANK_STORE_PASSWORD" -alias "$QC_BANK_KEY_ALIAS" -v | grep -F "42:2E:E3:B0:21:54:F7:2B:45:13:7C:9E:35:74:8F:97:54:9D:88:CD:63:1C:C5:87:E1:2B:E0:BA:B9:45:05:BA"
+          echo "QC_BANK_KEYSTORE_PATH=$RUNNER_TEMP/qc-bank-release.jks" >> "$GITHUB_ENV"
+          echo "QC_BANK_STORE_PASSWORD=$QC_BANK_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "QC_BANK_KEY_ALIAS=$QC_BANK_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "QC_BANK_KEY_PASSWORD=$QC_BANK_KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build signed Android release APK
+        run: gradle -p qr-saver-android assembleRelease
+      - name: Verify APK signature and package
+        run: |
+          APK="qr-saver-android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose --print-certs "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+      - name: Upload signed Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: qc-bank-android-debug-apk
-          path: qr-saver-android/app/build/outputs/apk/debug/*.apk
+          name: qc-bank-android-2.42-signed
+          path: |
+            qr-saver-android/app/build/outputs/apk/release/app-release.apk
+            qr-saver-android/app/build/outputs/apk/release/app-release.apk.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
