@@ -117,11 +117,11 @@ public partial class MainWindow : Window
             }
 
             _wifiDirectTransfer ??= new WifiDirectTransferService(
-                () => _db.ExportBackup(),
-                path => _db.MergeBackup(path),
+                () => Dispatcher.Invoke(() => _db.ExportBackup()),
+                path => Dispatcher.Invoke(() => _db.MergeBackup(path)),
                 message => Dispatcher.Invoke(() =>
                     MessageBox.Show(message, "تأیید دریافت Wi-Fi Direct", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes),
-                message => Dispatcher.BeginInvoke(() => StatusText.Text = message));
+                message => Dispatcher.BeginInvoke(new Action(() => StatusText.Text = message)));
 
             _wifiDirectTransfer.Start();
             MessageBox.Show(
