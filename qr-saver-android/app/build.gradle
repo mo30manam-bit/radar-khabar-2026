@@ -34,8 +34,8 @@ android {
         applicationId 'ir.chosenone.qrsaver'
         minSdk 23
         targetSdk 35
-        versionCode 53
-        versionName '2.42'
+        versionCode 54
+        versionName '2.43'
     }
 }
 dependencies {
