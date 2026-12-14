@@ -629,7 +629,7 @@ public class MainActivity extends FragmentActivity {
                 public void onFailure(int reason){runOnUiThread(()->{if(wifiSearchProgress!=null&&wifiSearchProgress.isShowing())wifiSearchProgress.dismiss();toast("شروع جست‌وجوی Wi-Fi Direct ناموفق بود؛ کد "+reason);stopWifiDirect();});}
             });
             new Handler(Looper.getMainLooper()).postDelayed(()->{
-                if(searching.isShowing())searching.dismiss();
+                if(wifiSearchProgress!=null&&wifiSearchProgress.isShowing())wifiSearchProgress.dismiss();
                 if(wifiPeers.isEmpty()&&!wifiTransferStarted){
                     new AlertDialog.Builder(this).setTitle("دستگاهی پیدا نشد")
                         .setMessage("در رایانه باید QC BANK و حالت Wi-Fi Direct فعال باشد. Wi-Fi هر دو دستگاه روشن باشد؛ اتصال به مودم یا اینترنت لازم نیست.")
