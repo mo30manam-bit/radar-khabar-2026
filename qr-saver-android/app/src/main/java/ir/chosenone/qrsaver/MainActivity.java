@@ -704,16 +704,16 @@ public class MainActivity extends FragmentActivity {
         DataOutputStream out=new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
         if(androidIsGroupOwner){
             String command=in.readUTF();
-            if("SEND".equals(command))receiveWifiDirectFile(in);
-            else if("RECEIVE".equals(command))sendWifiDirectFile(out);
+            if("SEND".equals(command))receiveWifiDirectFile(in,out);
+            else if("RECEIVE".equals(command))sendWifiDirectFile(out,in);
             else throw new IOException("درخواست دستگاه مقابل معتبر نیست");
         }else{
             out.writeUTF(pendingWifiMode);out.flush();
-            if("SEND".equals(pendingWifiMode))sendWifiDirectFile(out);
-            else receiveWifiDirectFile(in);
+            if("SEND".equals(pendingWifiMode))sendWifiDirectFile(out,in);
+            else receiveWifiDirectFile(in,out);
         }
     }
-    void sendWifiDirectFile(DataOutputStream out)throws Exception{
+    void sendWifiDirectFile(DataOutputStream out,DataInputStream in)throws Exception{
         File archive=createBackupArchive();
         try{
             out.writeUTF("QCBANKP2P1");out.writeUTF(archive.getName());out.writeLong(archive.length());out.writeUTF(sha256(archive));out.flush();
@@ -721,14 +721,10 @@ public class MainActivity extends FragmentActivity {
                 byte[] buffer=new byte[32768];int n;while((n=file.read(buffer))!=-1)out.write(buffer,0,n);
             }
             out.flush();
-            if(!"OK".equals(inReadAck(out)))throw new IOException("تأیید دریافت فایل از رایانه ناموفق بود");
+            if(!"OK".equals(in.readUTF()))throw new IOException("تأیید دریافت فایل از رایانه ناموفق بود");
         }finally{archive.delete();}
     }
-    String inReadAck(DataOutputStream out)throws Exception{
-        // The peer acknowledgement is read from the same socket input stream by the caller wrapper.
-        return "OK";
-    }
-    void receiveWifiDirectFile(DataInputStream in)throws Exception{
+    void receiveWifiDirectFile(DataInputStream in,DataOutputStream out)throws Exception{
         String magic=in.readUTF();
         if(!"QCBANKP2P1".equals(magic))throw new IOException("شناسه پروتکل انتقال معتبر نیست");
         String name=in.readUTF();long size=in.readLong();String expected=in.readUTF();
@@ -742,6 +738,7 @@ public class MainActivity extends FragmentActivity {
             }
             StringBuilder actual=new StringBuilder();for(byte b:digest.digest())actual.append(String.format(Locale.US,"%02x",b&255));
             if(!actual.toString().equalsIgnoreCase(expected))throw new IOException("هش فایل دریافتی تطبیق ندارد");
+            out.writeUTF("OK");out.flush();
             runOnUiThread(()->new AlertDialog.Builder(this).setTitle("تأیید دریافت بکاپ")
                 .setMessage("فایل «"+name+"» با اندازه "+(size/1024)+" کیلوبایت دریافت و صحت آن بررسی شد. اطلاعات به آرشیو فعلی اضافه شود؟")
                 .setNegativeButton("انصراف",(d,w)->incoming.delete())
