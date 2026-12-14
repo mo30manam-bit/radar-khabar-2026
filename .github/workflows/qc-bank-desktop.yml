@@ -1,0 +1,73 @@
+name: Build QC BANK Desktop
+on:
+  push:
+    branches:
+      - feature/qc-bank-desktop-sync
+      - fix/qc-bank-wpf-native-deployment
+    tags:
+      - 'qc-bank-desktop-v*'
+    paths:
+      - 'qc-bank-desktop/**'
+      - '.github/workflows/qc-bank-desktop.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish self-contained Windows x64 folder
+        run: dotnet publish qc-bank-desktop/QcBank.Desktop.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=false
+      - name: Verify WPF deployment files
+        shell: pwsh
+        run: |
+          $publish = "qc-bank-desktop/bin/Release/net8.0-windows/win-x64/publish"
+          if (!(Test-Path "$publish/QC-BANK.exe")) { throw "QC-BANK.exe missing from publish output" }
+          if (!(Get-ChildItem $publish -Filter "PresentationNative_cor3.dll" -Recurse)) {
+            Write-Host "PresentationNative_cor3.dll not separately present; checking complete WPF publish output."
+          }
+          if (!(Get-ChildItem $publish -Filter "*.dll" -Recurse | Select-Object -First 1)) {
+            throw "No runtime DLLs found in folder publish output"
+          }
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" qc-bank-desktop\installer.iss
+      - name: Create installer SHA256
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist/QC-BANK-Desktop-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  QC-BANK-Desktop-Setup.exe" | Set-Content dist/QC-BANK-Desktop-Setup.exe.sha256 -Encoding ascii -NoNewline
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-desktop-installer-windows-x64
+          path: |
+            dist/QC-BANK-Desktop-Setup.exe
+            dist/QC-BANK-Desktop-Setup.exe.sha256
+          retention-days: 30
+      - name: Publish versioned GitHub Release
+        if: startsWith(github.ref, 'refs/tags/qc-bank-desktop-v') || (github.ref == 'refs/heads/feature/qc-bank-desktop-sync' && startsWith(github.event.head_commit.message, '[publish-qc-bank]'))
+        env:
+          GH_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME.StartsWith("qc-bank-desktop-v")) {
+            $releaseTag = $env:GITHUB_REF_NAME
+          } else {
+            $project = Get-Content "qc-bank-desktop/QcBank.Desktop.csproj" -Raw
+            $version = [regex]::Match($project, '<Version>([^<]+)</Version>').Groups[1].Value
+            if (!$version) { throw "Desktop version not found in project file" }
+            $releaseTag = "qc-bank-desktop-v$version"
+          }
+          gh release view $releaseTag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $releaseTag dist/QC-BANK-Desktop-Setup.exe dist/QC-BANK-Desktop-Setup.exe.sha256 --clobber --repo $env:GITHUB_REPOSITORY
+          } else {
+            gh release create $releaseTag dist/QC-BANK-Desktop-Setup.exe dist/QC-BANK-Desktop-Setup.exe.sha256 --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "QC BANK Desktop $releaseTag" --generate-notes
+          }

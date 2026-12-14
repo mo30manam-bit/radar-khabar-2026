@@ -1,0 +1,106 @@
+<Window x:Class="QcBank.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="QC BANK Desktop" Icon="app.ico" Height="820" Width="1280" MinHeight="650" MinWidth="980"
+        Background="{StaticResource PageBrush}" FlowDirection="RightToLeft" WindowStartupLocation="CenterScreen">
+  <Grid Margin="18">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Border Grid.Row="0" Background="#14243A" CornerRadius="16" Padding="16" Margin="0,0,0,12">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right">
+          <TextBlock Text="QC BANK" FontSize="26" FontWeight="Bold"/>
+          <TextBlock Text="نسخه دسکتاپ · آرشیو QR و بارکد" Foreground="#9BB0C9" Margin="0,4,0,0"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+          <Button Content="تقویم" Click="Calendar_Click"/>
+          <Button Content="دفترچه گزارش" Click="Journal_Click"/>
+          <Button Content="پشتیبان‌گیری" Click="Export_Click"/>
+          <Button Content="ادغام فایل پشتیبان" Click="Import_Click"/>
+          <Button Content="بازیابی کامل" Click="Restore_Click" Background="#D97878"/>
+          <Button Content="بررسی به‌روزرسانی" Click="CheckUpdates_Click" Background="#3A9D88"/>
+          <Button Content="شروع سینک Wi-Fi" Click="StartSync_Click"/>
+          <Button Content="توقف سینک" Click="StopSync_Click" Background="#F0B45D"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="280"/><ColumnDefinition Width="*"/><ColumnDefinition Width="390"/></Grid.ColumnDefinitions>
+      <Border Grid.Column="0" Background="#14243A" CornerRadius="14" Padding="12" Margin="0,0,10,0">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="پوشه‌ها" FontSize="18" FontWeight="Bold" Margin="4,4,4,10"/>
+            <Button Content="＋ پوشه جدید" Click="NewFolder_Click" HorizontalAlignment="Stretch"/>
+            <WrapPanel><Button Content="تغییر نام پوشه" Click="RenameFolder_Click" Width="120"/><Button Content="حذف پوشه خالی" Click="DeleteFolder_Click" Width="120" Background="#D97878"/></WrapPanel>
+          </StackPanel>
+          <ListBox x:Name="FoldersList" Background="Transparent" BorderThickness="0" Foreground="#F1F7FF"
+                   SelectionChanged="FoldersList_SelectionChanged" DisplayMemberPath="DisplayName"/>
+        </DockPanel>
+      </Border>
+      <Border Grid.Column="1" Background="#14243A" CornerRadius="14" Padding="12" Margin="0,0,10,0">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock x:Name="FolderTitle" Text="همه کدها" FontSize="19" FontWeight="Bold" Margin="4"/>
+            <TextBox x:Name="SearchBox" ToolTip="جست‌وجو در نام، محتوا و توضیحات" TextChanged="SearchBox_TextChanged"/>
+          </StackPanel>
+          <DataGrid x:Name="RecordsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                    SelectionChanged="RecordsGrid_SelectionChanged" Background="#0B1220" Foreground="#F1F7FF"
+                    RowBackground="#172940" AlternatingRowBackground="#20334D" GridLinesVisibility="Horizontal"
+                    HeadersVisibility="Column" CanUserAddRows="False">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="عنوان" Binding="{Binding Name}" Width="1.2*"/>
+              <DataGridTextColumn Header="نوع" Binding="{Binding Format}" Width="0.8*"/>
+              <DataGridTextColumn Header="پوشه" Binding="{Binding DisplayFolder}" Width="1.1*"/>
+              <DataGridTextColumn Header="محتوا" Binding="{Binding Value}" Width="2*"/>
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </Border>
+      <Border Grid.Column="2" Background="#14243A" CornerRadius="14" Padding="14">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <TextBlock Text="مشخصات کد" FontSize="19" FontWeight="Bold" Margin="4,4,4,12"/>
+            <TextBlock Text="عنوان"/>
+            <TextBox x:Name="NameBox"/>
+            <TextBlock Text="محتوای QR یا بارکد"/>
+            <TextBox x:Name="ValueBox" MinHeight="90" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="ValueBox_TextChanged"/>
+            <TextBlock Text="پیش‌نمایش تصویری QR / بارکد" FontWeight="Bold" Margin="4,8,4,2"/>
+            <Border Background="#FFFFFF" BorderBrush="#6685A3" BorderThickness="1" CornerRadius="8" Padding="8" Margin="4">
+              <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" MaxHeight="220">
+                <Image x:Name="CodePreview" Width="220" Height="160" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
+                  <Image.RenderTransform><ScaleTransform x:Name="PreviewScale" ScaleX="1" ScaleY="1"/></Image.RenderTransform>
+                </Image>
+              </ScrollViewer>
+            </Border>
+            <DockPanel Margin="4">
+              <TextBlock Text="بزرگ‌نمایی" VerticalAlignment="Center"/>
+              <Slider x:Name="ZoomSlider" Minimum="0.5" Maximum="3" Value="1" Width="150" ValueChanged="ZoomSlider_ValueChanged"/>
+              <Button Content="ذخیره PNG" Click="SaveCodeImage_Click"/>
+            </DockPanel>
+            <TextBlock Text="پوشه مقصد"/>
+            <TextBox x:Name="RecordFolderBox"/>
+            <TextBlock Text="توضیحات"/>
+            <TextBox x:Name="DescriptionBox" MinHeight="75" AcceptsReturn="True" TextWrapping="Wrap"/>
+            <TextBlock Text="قالب کد"/>
+            <ComboBox x:Name="FormatBox" Margin="4" Padding="7" SelectedIndex="0" SelectionChanged="FormatBox_SelectionChanged">
+              <ComboBoxItem Content="QR_CODE"/><ComboBoxItem Content="CODE_128"/><ComboBoxItem Content="CODE_39"/>
+              <ComboBoxItem Content="EAN_13"/><ComboBoxItem Content="EAN_8"/><ComboBoxItem Content="UPC_A"/>
+              <ComboBoxItem Content="UPC_E"/><ComboBoxItem Content="ITF"/><ComboBoxItem Content="CODABAR"/>
+              <ComboBoxItem Content="PDF_417"/><ComboBoxItem Content="DATA_MATRIX"/><ComboBoxItem Content="AZTEC"/>
+            </ComboBox>
+            <CheckBox x:Name="MarkedBox" Content="نشان‌دار" Foreground="#F1F7FF" Margin="6"/>
+            <WrapPanel Margin="0,12,0,0">
+              <Button Content="ذخیره" Click="Save_Click" Width="100"/>
+              <Button Content="رکورد جدید" Click="Clear_Click" Width="100" Background="#8FA9C2"/>
+              <Button Content="حذف" Click="Delete_Click" Width="80" Background="#D97878"/>
+              <Button Content="سوابق تغییرات" Click="History_Click" Width="120" Background="#3A9D88"/>
+            </WrapPanel>
+            <TextBlock x:Name="EditorStatus" Foreground="#9BB0C9" TextWrapping="Wrap" Margin="5,12,5,0"/>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+    <Border Grid.Row="2" Background="#14243A" CornerRadius="10" Padding="10" Margin="0,12,0,0">
+      <TextBlock x:Name="StatusText" Text="آماده · اطلاعات به‌صورت محلی روی لپ‌تاپ ذخیره می‌شوند." Foreground="#9BB0C9"/>
+    </Border>
+  </Grid>
+</Window>

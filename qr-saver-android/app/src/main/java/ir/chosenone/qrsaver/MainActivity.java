@@ -50,7 +50,7 @@ import com.google.zxing.integration.android.IntentResult;
 // QC Man 2.22 - selectable folder exports to PDF and XLSX.
 // QC Man 2.13 - compact archive action rows.
 public class MainActivity extends FragmentActivity {
-    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; boolean pendingFolderScan=false; String pendingFolderScanTarget=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; String pendingFolderExportFile=""; String bankTemplateQuery="";
+    DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; boolean pendingFolderScan=false; String pendingFolderScanTarget=""; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; boolean updateVerificationRunning=false; String pendingFolderExportFile=""; String bankTemplateQuery="";
     int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2, hero1=0xff123b50, hero2=0xff15304b, hero3=0xff20294a, outline=0xff35516d, heroMuted=0xffc4d9e8, accentSoft=0xff8fe9e0; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
     static final int CAMERA_REQ=77;
 
@@ -221,6 +221,10 @@ public class MainActivity extends FragmentActivity {
         Button backupNow=small("پشتیبان‌گیری الآن");backupNow.setTextColor(cyan);backupNow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupHalf1=new LinearLayout.LayoutParams(0,48,1);backupHalf1.rightMargin=4;backupRow.addView(backupNow,backupHalf1);backupNow.setOnClickListener(v->manualBackupNow());
         Button restoreBackup=small("بازیابی نسخه پشتیبان");restoreBackup.setTextColor(cyan);restoreBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupHalf2=new LinearLayout.LayoutParams(0,48,1);backupHalf2.leftMargin=4;backupRow.addView(restoreBackup,backupHalf2);restoreBackup.setOnClickListener(v->chooseBackupRestore());
         Button exportBackup=small("ذخیره بک‌آپ در حافظه گوشی");exportBackup.setTextColor(cyan);exportBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupExportParams=new LinearLayout.LayoutParams(-1,44);backupExportParams.topMargin=6;tools.addView(exportBackup,backupExportParams);exportBackup.setOnClickListener(v->chooseBackupExport());
+        Button desktopSync=small("همگام‌سازی با نسخه کامپیوتر");desktopSync.setTextColor(cyan);desktopSync.setGravity(Gravity.CENTER);LinearLayout.LayoutParams desktopSyncParams=new LinearLayout.LayoutParams(-1,48);desktopSyncParams.topMargin=7;tools.addView(desktopSync,desktopSyncParams);desktopSync.setOnClickListener(v->showDesktopSyncDialog());
+        LinearLayout transferRow=new LinearLayout(this);transferRow.setOrientation(0);LinearLayout.LayoutParams transferRowParams=new LinearLayout.LayoutParams(-1,46);transferRowParams.topMargin=5;tools.addView(transferRow,transferRowParams);
+        Button shareBt=small("ارسال فایل با بلوتوث");shareBt.setGravity(Gravity.CENTER);transferRow.addView(shareBt,new LinearLayout.LayoutParams(0,46,1));shareBt.setOnClickListener(v->shareBackupForTransfer());
+        Button importBt=small("ادغام فایل دریافتی");importBt.setGravity(Gravity.CENTER);LinearLayout.LayoutParams importBtParams=new LinearLayout.LayoutParams(0,46,1);importBtParams.leftMargin=6;transferRow.addView(importBt,importBtParams);importBt.setOnClickListener(v->chooseBackupMerge());
         backupStatusView=label("پشتیبان خودکار: در حال آماده‌سازی…",11,muted);backupStatusView.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams backupStatusParams=new LinearLayout.LayoutParams(-1,-2);backupStatusParams.topMargin=5;tools.addView(backupStatusView,backupStatusParams);
 
         LinearLayout listHead=new LinearLayout(this);listHead.setGravity(Gravity.CENTER_VERTICAL);
@@ -299,33 +303,56 @@ public class MainActivity extends FragmentActivity {
         File[] images=imageDir.listFiles();if(images!=null){Arrays.sort(images,Comparator.comparing(File::getName));for(File f:images)if(f.isFile())sig.append('|').append(f.getName()).append(':').append(f.length()).append(':').append(f.lastModified());}
         return sig.toString();
     }
-    File createBackupArchive()throws Exception{
+    synchronized File createBackupArchive()throws Exception{
         db.getWritableDatabase();
-        Cursor checkpoint=db.getWritableDatabase().rawQuery("PRAGMA wal_checkpoint(FULL)",null);while(checkpoint.moveToNext()){}checkpoint.close();
-        File database=getDatabasePath("qrsaver.db");
-        if(!database.exists()||database.length()==0)throw new IOException("فایل دیتابیس پیدا نشد");
-        File images=new File(getFilesDir(),"qr-images");
+        File snapshot=new File(getCacheDir(),"QC-Man-Snapshot-"+UUID.randomUUID()+".sqlite");
         long now=System.currentTimeMillis();
-        File target=new File(getCacheDir(),"QC-Man-Backup-"+now+".qcbak");
-        String hash=sha256(database);
-        try(FileOutputStream fos=new FileOutputStream(target);ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(fos))){
-            zipFile(zip,database,"database/qrsaver.db");
-            File[] files=images.listFiles();
-            if(files!=null){Arrays.sort(files,Comparator.comparing(File::getName));for(File f:files)if(f.isFile()&&f.getName().matches("qr_[0-9]+\\.png"))zipFile(zip,f,"images/"+f.getName());}
-            zip.putNextEntry(new ZipEntry("manifest.txt"));
-            zip.write(("format=QC-MAN-BACKUP-V1\ncreated="+now+"\ndatabase_sha256="+hash+"\n").getBytes(StandardCharsets.UTF_8));
-            zip.closeEntry();zip.finish();fos.getFD().sync();
+        File target=new File(getCacheDir(),"QC-Man-Backup-"+now+"-"+UUID.randomUUID()+".qcbak");
+        try{
+            // VACUUM INTO creates a consistent SQLite snapshot and includes committed WAL data.
+            db.getWritableDatabase().execSQL("VACUUM INTO ?",new Object[]{snapshot.getAbsolutePath()});
+            if(!snapshot.exists()||snapshot.length()==0)throw new IOException("ساخت تصویر پایدار دیتابیس ناموفق بود");
+            File images=new File(getFilesDir(),"qr-images");
+            String hash=sha256(snapshot);
+            try(FileOutputStream fos=new FileOutputStream(target);ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(fos))){
+                zipFile(zip,snapshot,"database/qrsaver.db");
+                File[] files=images.listFiles();
+                if(files!=null){
+                    Arrays.sort(files,Comparator.comparing(File::getName));
+                    for(File image:files)if(image.isFile()&&image.getName().matches("qr_[0-9]+\\.png"))zipImageWithRetry(zip,image);
+                }
+                zip.putNextEntry(new ZipEntry("manifest.txt"));
+                zip.write(("format=QC-MAN-BACKUP-V2\\ncreated="+now+"\\ndatabase_sha256="+hash+"\\n").getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();zip.finish();fos.getFD().sync();
+            }
+            if(!target.exists()||target.length()==0)throw new IOException("فایل پشتیبان خالی ساخته شد");
+            return target;
+        }catch(Exception e){
+            if(target.exists())target.delete();
+            throw e;
+        }finally{if(snapshot.exists())snapshot.delete();}
+    }
+    void zipImageWithRetry(ZipOutputStream zip,File image)throws Exception{
+        byte[] content=null;Exception last=null;
+        for(int attempt=1;attempt<=4;attempt++){
+            try(ByteArrayOutputStream bytes=new ByteArrayOutputStream();InputStream input=new FileInputStream(image)){
+                byte[] buffer=new byte[8192];int count;while((count=input.read(buffer))>0)bytes.write(buffer,0,count);
+                content=bytes.toByteArray();break;
+            }catch(IOException e){last=e;if(attempt<4)Thread.sleep(150L*attempt);}
         }
-        return target;
+        if(content==null)throw new IOException("تصویر "+image.getName()+" در حال استفاده است؛ برای جلوگیری از بکاپ ناقص عملیات متوقف شد",last);
+        zip.putNextEntry(new ZipEntry("images/"+image.getName()));
+        zip.write(content);zip.closeEntry();
     }
     void copyFile(File src,File dst)throws Exception{
         File parent=dst.getParentFile();if(parent!=null&&!parent.exists())parent.mkdirs();
         try(InputStream in=new FileInputStream(src);OutputStream out=new FileOutputStream(dst)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
     }
+    static final long BACKUP_RETENTION_MS=30L*24L*60L*60L*1000L;
     void rotateInternalBackups(){
         File[] files=backupDirectory().listFiles((d,n)->n.endsWith(".qcbak"));
-        if(files==null)return;Arrays.sort(files,(a,b)->Long.compare(b.lastModified(),a.lastModified()));
-        for(int i=7;i<files.length;i++)files[i].delete();
+        if(files==null)return;long cutoff=System.currentTimeMillis()-BACKUP_RETENTION_MS;
+        for(File file:files)if(file.isFile()&&file.lastModified()<cutoff)file.delete();
     }
     void copyBackupToDownloads(File backup){
         if(Build.VERSION.SDK_INT<29)return;
@@ -346,8 +373,9 @@ public class MainActivity extends FragmentActivity {
         if(Build.VERSION.SDK_INT<29)return;
         Cursor c=null;try{
             String[] projection={android.provider.MediaStore.MediaColumns._ID,android.provider.MediaStore.MediaColumns.DATE_MODIFIED};
-            c=getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,projection,android.provider.MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{Environment.DIRECTORY_DOWNLOADS+"/QC-Man-Backups/"},android.provider.MediaStore.MediaColumns.DATE_MODIFIED+" DESC");
-            if(c==null)return;int n=0;while(c.moveToNext()){n++;if(n>7){Uri old=android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI,c.getLong(0));getContentResolver().delete(old,null,null);}}
+            c=getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,projection,android.provider.MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{Environment.DIRECTORY_DOWNLOADS+"/QC-Man-Backups/"},null);
+            if(c==null)return;long cutoff=System.currentTimeMillis()/1000L-(30L*24L*60L*60L);
+            while(c.moveToNext()){long modified=c.getLong(1);if(modified>0&&modified<cutoff){Uri old=android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI,c.getLong(0));getContentResolver().delete(old,null,null);}}
         }catch(Exception e){android.util.Log.w("QCManBackup","Backup rotation failed",e);}finally{if(c!=null)c.close();}
     }
     boolean createAutomaticBackup(boolean force){
@@ -374,7 +402,7 @@ public class MainActivity extends FragmentActivity {
             return false;
         }finally{if(archive!=null&&archive.exists())archive.delete();backupRunning=false;}
     }
-    void updateBackupStatus(String text){if(backupStatusView!=null)backupStatusView.setText(text);}
+    void updateBackupStatus(String text){runOnUiThread(()->{if(backupStatusView!=null)backupStatusView.setText(text);});}
     void manualBackupNow(){
         confirmChange("ساخت نسخه پشتیبان","یک نسخه کامل از دیتابیس، تمام پوشه‌ها، توضیحات، سوابق و تصاویر QR و بارکد ساخته شود؟",()->{
             createAutomaticBackup(true);
@@ -396,6 +424,147 @@ public class MainActivity extends FragmentActivity {
     }
     void chooseBackupRestore(){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");startActivityForResult(i,18);
+    }
+    void shareBackupForTransfer(){
+        try{File archive=createBackupArchive();File shareDir=new File(getCacheDir(),"share");if(!shareDir.exists()&&!shareDir.mkdirs())throw new IOException("ساخت پوشه اشتراک‌گذاری ناموفق بود");File shared=new File(shareDir,"QC-BANK-Transfer-"+System.currentTimeMillis()+".qcbak");copyFile(archive,shared);archive.delete();shareFile(shared,"application/zip","QC BANK Backup");}
+        catch(Exception e){toast("ساخت فایل انتقال ناموفق بود: "+e.getMessage());}
+    }
+    void chooseBackupMerge(){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/zip","application/octet-stream"});startActivityForResult(i,20);
+    }
+    void mergeBackupFromUri(Uri uri){
+        ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال ادغام نسخه پشتیبان…");progress.setCancelable(false);progress.show();
+        new AsyncTask<Void,Void,Integer>(){
+            String error="";
+            protected Integer doInBackground(Void...v){File file=new File(getCacheDir(),"QC-BANK-Bluetooth-"+System.currentTimeMillis()+".qcbak");try(InputStream in=getContentResolver().openInputStream(uri);FileOutputStream out=new FileOutputStream(file)){if(in==null)throw new IOException("فایل انتخاب‌شده قابل خواندن نیست");byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();return mergeBackupArchive(file);}catch(Exception e){error=e.getMessage()==null?"خطای فایل":e.getMessage();return null;}finally{file.delete();}}
+            protected void onPostExecute(Integer count){if(progress.isShowing())progress.dismiss();if(count!=null){refresh();createAutomaticBackup(true);toast("ادغام انجام شد؛ "+count+" رکورد جدید اضافه شد");}else toast("ادغام ناموفق بود: "+error);}
+        }.execute();
+    }
+    void showDesktopSyncDialog(){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(12,8,12,4);
+        TextView info=label("روش هات‌اسپات: هات‌اسپات گوشی را روشن کن و لپ‌تاپ را به آن وصل کن. سپس در QC BANK ویندوز «شروع سینک Wi-Fi» را بزن و آدرس IPv4 نمایش‌داده‌شده روی لپ‌تاپ را اینجا وارد کن. اگر اتصال برقرار نشد، فایروال ویندوز و محدودیت ارتباط دستگاه‌ها در هات‌اسپات را بررسی کن.",12,ink);info.setPadding(4,4,4,10);box.addView(info);
+        EditText address=new EditText(this);address.setSingleLine(true);address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);address.setAutofillHints();address.setFilters(new android.text.InputFilter[]{(source,start,end,dest,dstart,dend)->{String candidate=dest.toString().substring(0,dstart)+source.subSequence(start,end)+dest.toString().substring(dend);return candidate.matches("[0-9.]*")?null:"";}});address.setHint("IP رایانه، مثل 192.168.45.67");box.addView(address);
+        EditText token=new EditText(this);token.setSingleLine(true);token.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);token.setHint("کد چهاررقمی نمایش‌داده‌شده در رایانه");box.addView(token);
+        new AlertDialog.Builder(this).setTitle("همگام‌سازی با QC BANK Desktop").setView(box).setNegativeButton("انصراف",null).setPositiveButton("اتصال و همگام‌سازی",(d,w)->{
+            String ip=normalizePairingDigits(address.getText().toString().trim());
+            String key=normalizePairingDigits(token.getText().toString().trim());
+            if(!isValidDesktopIp(ip)){toast("IP باید فقط به شکل IPv4 باشد؛ مثل 192.168.1.5");return;}
+            if(!key.matches("[0-9]{4}")){toast("کد اتصال باید دقیقاً ۴ رقم باشد");return;}
+            syncWithDesktop("http://"+ip+":48761",key);
+        }).show();
+    }
+    String normalizePairingDigits(String value){
+        StringBuilder out=new StringBuilder(value.length());
+        for(int i=0;i<value.length();i++){char ch=value.charAt(i);if(ch>=0x06F0&&ch<=0x06F9)out.append((char)('0'+ch-0x06F0));else if(ch>=0x0660&&ch<=0x0669)out.append((char)('0'+ch-0x0660));else out.append(ch);}
+        return out.toString();
+    }
+    boolean isValidDesktopIp(String ip){
+        if(!ip.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}"))return false;
+        String[] parts=ip.split("\\.");
+        for(String part:parts){int value;try{value=Integer.parseInt(part);}catch(Exception e){return false;}if(value>255)return false;}
+        return true;
+    }
+    // Desktop pairing accepts only a dotted IPv4 and a short-lived four-digit local code.
+    void syncWithDesktop(String base,String token){
+        final String pairingToken=normalizePairingDigits(token);
+        if(!pairingToken.matches("[0-9]{4}")){toast("کد اتصال باید دقیقاً ۴ رقم باشد");return;}
+        ProgressDialog progress=new ProgressDialog(this);progress.setMessage("در حال همگام‌سازی؛ برنامه را نبند…");progress.setCancelable(false);progress.show();
+        new AsyncTask<Void,Void,String>(){
+            int added=0;String failure="";
+            protected String doInBackground(Void...v){
+                File phoneBackup=null,desktopBackup=null;java.net.HttpURLConnection con=null;
+                try{
+                    java.net.URL healthUrl=new java.net.URL(base+"/health");
+                    java.net.HttpURLConnection probe=(java.net.HttpURLConnection)healthUrl.openConnection();
+                    probe.setRequestMethod("GET");probe.setConnectTimeout(10000);probe.setReadTimeout(10000);probe.setUseCaches(false);probe.setInstanceFollowRedirects(false);
+                    probe.setRequestProperty("Connection","close");probe.setRequestProperty("Accept-Encoding","identity");probe.setRequestProperty("Accept","text/plain");
+                    probe.setRequestProperty("Authorization","Bearer "+pairingToken);
+                    int healthCode=probe.getResponseCode();String healthBody="";
+                    InputStream healthStream=healthCode>=200&&healthCode<400?probe.getInputStream():probe.getErrorStream();
+                    if(healthStream!=null){try(InputStream healthIn=healthStream){ByteArrayOutputStream healthOut=new ByteArrayOutputStream();byte[] hb=new byte[512];int hn;while((hn=healthIn.read(hb))>0)healthOut.write(hb,0,hn);healthBody=new String(healthOut.toByteArray(),StandardCharsets.UTF_8).trim();}}
+                    probe.disconnect();
+                    if(healthCode!=200||!"QC-BANK-SYNC/1".equals(healthBody)){
+                        if(healthCode==401&&healthBody.contains("PAIRING_CODE_EXPIRED"))throw new IOException("کد اتصال منقضی شده است. در رایانه سینک را متوقف و دوباره شروع کن تا کد جدید بگیری.");
+                        if(healthCode==401&&healthBody.contains("PAIRING_CODE_INVALID"))throw new IOException("کد اتصال اشتباه است. کد چهاررقمی رایانه را دوباره وارد کن.");
+                        throw new IOException("پیش‌بررسی اتصال ناموفق بود؛ HTTP "+healthCode+" "+healthBody+". IP و دسترسی فایروال را بررسی کن.");
+                    }
+                    phoneBackup=createBackupArchive();
+                    java.net.URL postUrl=new java.net.URL(base+"/sync");
+                    con=(java.net.HttpURLConnection)postUrl.openConnection();con.setRequestMethod("POST");con.setConnectTimeout(20000);con.setReadTimeout(120000);con.setUseCaches(false);con.setInstanceFollowRedirects(false);con.setDoOutput(true);con.setRequestProperty("Connection","close");con.setRequestProperty("Accept-Encoding","identity");con.setRequestProperty("Authorization","Bearer "+pairingToken);con.setRequestProperty("Content-Type","application/zip");con.setFixedLengthStreamingMode(phoneBackup.length());
+                    try(OutputStream out=con.getOutputStream();InputStream in=new FileInputStream(phoneBackup)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
+                    int code=con.getResponseCode();if(code!=200){String message="";try(InputStream in=con.getErrorStream()){if(in!=null){ByteArrayOutputStream b=new ByteArrayOutputStream();byte[] z=new byte[4096];int n;while((n=in.read(z))>0)b.write(z,0,n);message=new String(b.toByteArray(),StandardCharsets.UTF_8);}}throw new IOException("ارسال اطلاعات ناموفق بود؛ HTTP "+code+" "+message);}
+                    con.disconnect();con=null;
+                    java.net.URL getUrl=new java.net.URL(base+"/backup");
+                    con=(java.net.HttpURLConnection)getUrl.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(20000);con.setReadTimeout(120000);con.setUseCaches(false);con.setInstanceFollowRedirects(false);con.setRequestProperty("Connection","close");con.setRequestProperty("Accept-Encoding","identity");con.setRequestProperty("Accept","application/zip");con.setRequestProperty("Authorization","Bearer "+pairingToken);
+                    if(con.getResponseCode()!=200)throw new IOException("دریافت اطلاعات لپ‌تاپ ناموفق بود؛ HTTP "+con.getResponseCode());
+                    desktopBackup=new File(getCacheDir(),"QC-Desktop-Sync-"+System.currentTimeMillis()+".qcbak");
+                    try(InputStream in=con.getInputStream();FileOutputStream out=new FileOutputStream(desktopBackup)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
+                    added=mergeBackupArchive(desktopBackup);
+                    return "OK";
+                }catch(Exception e){
+                    failure=e.getMessage()==null?"خطای ارتباط":e.getMessage();
+                    String lower=failure.toLowerCase(java.util.Locale.ROOT);
+                    if(lower.contains("timeout")||lower.contains("timed out")||lower.contains("refused")||lower.contains("unreachable")||lower.contains("failed to connect")||lower.contains("no route")){
+                        failure="ارتباط با لپ‌تاپ برقرار نشد. بررسی کن گوشی و لپ‌تاپ به هات‌اسپات گوشی وصل باشند، آدرس IPv4 لپ‌تاپ درست باشد و Windows Firewall اجازه دسترسی QC BANK در شبکه Private را بدهد. بعضی هات‌اسپات‌ها ارتباط بین دستگاه‌ها را مسدود می‌کنند.\n\n"+failure;
+                    }
+                    return null;
+                }
+                finally{if(con!=null)con.disconnect();if(phoneBackup!=null)phoneBackup.delete();if(desktopBackup!=null)desktopBackup.delete();}
+            }
+            protected void onPostExecute(String result){
+                if(progress.isShowing())progress.dismiss();
+                if(result!=null){refresh();createAutomaticBackup(true);new AlertDialog.Builder(MainActivity.this).setTitle("همگام‌سازی انجام شد").setMessage("اتصال برقرار شد و "+added+" رکورد جدید از لپ‌تاپ به گوشی اضافه شد. اطلاعات قبلی حذف نشدند.").setPositiveButton("باشه",null).show();}
+                else new AlertDialog.Builder(MainActivity.this).setTitle("همگام‌سازی ناموفق بود").setMessage(failure+"\n\nآدرس، کد اتصال، شبکه Wi-Fi و اجازه دسترسی در فایروال ویندوز را بررسی کن.").setPositiveButton("باشه",null).show();
+            }
+        }.execute();
+    }
+    int mergeBackupArchive(File archive)throws Exception{
+        File staging=new File(getCacheDir(),"desktop-sync-merge");if(staging.exists())deleteTree(staging);staging.mkdirs();
+        File extractedDb=new File(staging,"qrsaver.db"),images=new File(staging,"images");images.mkdirs();
+        String expectedHash=null;boolean foundDb=false;
+        try(ZipInputStream zip=new ZipInputStream(new BufferedInputStream(new FileInputStream(archive)))){
+            ZipEntry entry;byte[] b=new byte[16384];
+            while((entry=zip.getNextEntry())!=null){String name=entry.getName();
+                if(name.equals("manifest.txt")){ByteArrayOutputStream text=new ByteArrayOutputStream();int n;while((n=zip.read(b))>0)text.write(b,0,n);for(String line:new String(text.toByteArray(),StandardCharsets.UTF_8).split("\\n"))if(line.startsWith("database_sha256="))expectedHash=line.substring("database_sha256=".length()).trim();}
+                else if(name.equals("database/qrsaver.db")){try(FileOutputStream out=new FileOutputStream(extractedDb)){int n;while((n=zip.read(b))>0)out.write(b,0,n);}foundDb=true;}
+                else if(name.startsWith("images/")&&name.matches("images/qr_[0-9]+\\.png")){File target=new File(images,name.substring(7));try(FileOutputStream out=new FileOutputStream(target)){int n;while((n=zip.read(b))>0)out.write(b,0,n);}}
+                zip.closeEntry();
+            }
+        }
+        if(!foundDb||expectedHash==null||!sha256(extractedDb).equals(expectedHash))throw new IOException("فایل پشتیبان لپ‌تاپ معتبر نیست یا هش آن تطبیق ندارد");
+        if(!createAutomaticBackup(true))throw new IOException("تهیه نسخه امن پیش از همگام‌سازی ناموفق بود");
+        SQLiteDatabase incoming=SQLiteDatabase.openDatabase(extractedDb.getAbsolutePath(),null,SQLiteDatabase.OPEN_READONLY);
+        SQLiteDatabase target=db.getWritableDatabase();int added=0;HashMap<Long,Long> idMap=new HashMap<>();
+        target.beginTransaction();
+        try{
+            Cursor folders=incoming.rawQuery("SELECT path FROM folders",null);while(folders.moveToNext())db.addFolderPath(folders.getString(0));folders.close();
+            Cursor records=incoming.rawQuery("SELECT id,name,value,folder,description,format,marked FROM qr",null);
+            while(records.moveToNext()){
+                long oldId=records.getLong(0);String name=records.getString(1),value=records.getString(2),folder=records.getString(3),description=records.isNull(4)?"":records.getString(4),format=records.isNull(5)?"QR_CODE":records.getString(5);int marked=records.isNull(6)?0:records.getInt(6);
+                Cursor exists=target.rawQuery("SELECT id FROM qr WHERE name=? AND value=? AND folder=? AND description=? AND format=? LIMIT 1",new String[]{name,value,folder,description,format});
+                long newId;if(exists.moveToFirst())newId=exists.getLong(0);else{ContentValues item=new ContentValues();item.put("name",name);item.put("value",value);item.put("folder",folder);item.put("description",description);item.put("format",format);item.put("marked",marked);newId=target.insert("qr",null,item);added++;}exists.close();idMap.put(oldId,newId);
+            }records.close();
+            Cursor templates=incoming.rawQuery("SELECT name,folder FROM bank_templates_v2",null);while(templates.moveToNext()){ContentValues item=new ContentValues();item.put("name",templates.getString(0));item.put("folder",templates.getString(1));target.insertWithOnConflict("bank_templates_v2",null,item,SQLiteDatabase.CONFLICT_IGNORE);}templates.close();
+            Cursor meta=incoming.rawQuery("SELECT key,value FROM bank_template_meta",null);while(meta.moveToNext()){ContentValues item=new ContentValues();item.put("key",meta.getString(0));item.put("value",meta.getString(1));target.insertWithOnConflict("bank_template_meta",null,item,SQLiteDatabase.CONFLICT_IGNORE);}meta.close();
+            Cursor history=incoming.rawQuery("SELECT qr_id,action,old_name,old_description,old_value,old_format,new_name,new_description,new_value,new_format,created_at FROM qr_history",null);
+            while(history.moveToNext()){long oldQr=history.getLong(0);Long mapped=idMap.get(oldQr);if(mapped==null)continue;long created=history.getLong(10);Cursor duplicate=target.rawQuery("SELECT 1 FROM qr_history WHERE qr_id=? AND action=? AND created_at=? LIMIT 1",new String[]{String.valueOf(mapped),history.getString(1),String.valueOf(created)});boolean found=duplicate.moveToFirst();duplicate.close();if(found)continue;ContentValues h=new ContentValues();h.put("qr_id",mapped);h.put("action",history.getString(1));h.put("old_name",history.isNull(2)?null:history.getString(2));h.put("old_description",history.isNull(3)?null:history.getString(3));h.put("old_value",history.isNull(4)?null:history.getString(4));h.put("old_format",history.isNull(5)?null:history.getString(5));h.put("new_name",history.isNull(6)?null:history.getString(6));h.put("new_description",history.isNull(7)?null:history.getString(7));h.put("new_value",history.isNull(8)?null:history.getString(8));h.put("new_format",history.isNull(9)?null:history.getString(9));h.put("created_at",created);target.insert("qr_history",null,h);}history.close();
+            Cursor calendarTable=incoming.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='calendar_events'",null);
+            boolean hasCalendar=calendarTable.moveToFirst();calendarTable.close();
+            if(hasCalendar){
+                Cursor calendarEvents=incoming.rawQuery("SELECT event_date,title,created_at FROM calendar_events",null);
+                while(calendarEvents.moveToNext()){
+                    String eventDate=calendarEvents.getString(0),eventTitle=calendarEvents.getString(1),createdAt=calendarEvents.isNull(2)?null:calendarEvents.getString(2);
+                    Cursor duplicate=target.rawQuery("SELECT 1 FROM calendar_events WHERE event_date=? AND title=? LIMIT 1",new String[]{eventDate,eventTitle});
+                    boolean exists=duplicate.moveToFirst();duplicate.close();
+                    if(!exists){ContentValues event=new ContentValues();event.put("event_date",eventDate);event.put("title",eventTitle);if(createdAt!=null)event.put("created_at",createdAt);target.insert("calendar_events",null,event);}
+                }
+                calendarEvents.close();
+            }
+            target.setTransactionSuccessful();
+        }finally{target.endTransaction();incoming.close();}
+        File liveImages=new File(getFilesDir(),"qr-images");if(!liveImages.exists())liveImages.mkdirs();
+        for(Map.Entry<Long,Long> pair:idMap.entrySet()){File src=new File(images,"qr_"+pair.getKey()+".png"),dst=new File(liveImages,"qr_"+pair.getValue()+".png");if(src.exists()&&!dst.exists())copyFile(src,dst);}
+        deleteTree(staging);ensureAllQrImages();return added;
     }
     void restoreBackupFromUri(Uri uri){
         File staging=new File(getCacheDir(),"restore-qc-backup");if(staging.exists())deleteTree(staging);staging.mkdirs();
@@ -432,7 +601,7 @@ public class MainActivity extends FragmentActivity {
     @Override protected void onStop(){super.onStop();scheduleAutoBackup();}
     void confirmChange(String title,String message,Runnable action){new AlertDialog.Builder(this).setTitle(tr(title)).setMessage(tr(message)+"\n\n"+tr("این تغییر فقط پس از تأیید نهایی تو انجام می‌شود.")).setNegativeButton(tr("انصراف"),(d,w)->{if(pendingRecordId!=-1){pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;}replaceId=-1;}).setPositiveButton(tr("تأیید نهایی"),(d,w)->action.run()).show();}
     @Override protected void onResume(){super.onResume();if(!appUnlocked&&isSecurityEnabled()&&lockDialog==null)showAppLock();if(bubbleToggleButton!=null)bubbleToggleButton.setText(getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("bubble_enabled",false)?"خاموش کردن حباب شناور":"فعال‌سازی پس‌زمینه و حباب");resumePendingUpdate();}
-    void resumePendingUpdate(){try{android.content.SharedPreferences prefs=getSharedPreferences("qrsaver",MODE_PRIVATE);long id=prefs.getLong("update_download_id",-1);if(id<0||prefs.getBoolean("update_install_prompted",false))return;DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);Cursor c=dm.query(new DownloadManager.Query().setFilterById(id));if(c==null)return;int status=-1;int reason=0;if(c.moveToFirst()){status=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));reason=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));}c.close();if(status==DownloadManager.STATUS_SUCCESSFUL){updateDownloadId=id;installDownloadedUpdate();}else if(status==DownloadManager.STATUS_FAILED){prefs.edit().remove("update_download_id").remove("update_download_version").putBoolean("update_install_prompted",false).apply();toast("دانلود به‌روزرسانی ناموفق بود؛ دوباره تلاش کن. کد: "+reason);}}catch(Exception e){android.util.Log.e("QCBANK","Resume update check failed",e);}}
+    void resumePendingUpdate(){try{android.content.SharedPreferences prefs=getSharedPreferences("qrsaver",MODE_PRIVATE);long id=prefs.getLong("update_download_id",-1);if(id<0||prefs.getBoolean("update_install_prompted",false))return;DownloadManager dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);Cursor c=dm.query(new DownloadManager.Query().setFilterById(id));if(c==null)return;int status=-1;int reason=0;if(c.moveToFirst()){status=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));reason=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));}c.close();if(status==DownloadManager.STATUS_SUCCESSFUL){updateDownloadId=id;installDownloadedUpdate();}else if(status==DownloadManager.STATUS_FAILED){prefs.edit().remove("update_download_id").remove("update_download_version").remove("update_checksum_url").putBoolean("update_install_prompted",false).apply();toast("دانلود به‌روزرسانی ناموفق بود؛ دوباره تلاش کن. کد: "+reason);}}catch(Exception e){android.util.Log.e("QCBANK","Resume update check failed",e);}}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("quick_scan",false)){intent.removeExtra("quick_scan");new Handler().postDelayed(this::startScan,350);}}
     void startFolderScan(){
         if(currentFolder==null||currentFolder.trim().isEmpty()){toast("ابتدا یک پوشه را باز کن");return;}
@@ -447,10 +616,11 @@ public class MainActivity extends FragmentActivity {
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else {pendingFolderScan=false;pendingFolderScanTarget="";new AlertDialog.Builder(this).setTitle("دسترسی دوربین لازم است").setMessage("برای اسکن QR، مجوز دوربین را از تنظیمات برنامه فعال کن.").setPositiveButton("متوجه شدم",null).show();}}else if(requestCode==78){activateBubbleService();}}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
-        if(requestCode==99){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().remove("update_download_id").remove("update_download_version").putBoolean("update_install_prompted",false).apply();updateDownloadId=-1;return;}
+        if(requestCode==99){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().remove("update_download_id").remove("update_download_version").remove("update_checksum_url").putBoolean("update_install_prompted",false).apply();updateDownloadId=-1;return;}
         if(requestCode==16){if(Build.VERSION.SDK_INT<23||Settings.canDrawOverlays(this))startBubbleService();else toast("مجوز نمایش حباب داده نشد؛ حالت شناور فعال نشد");return;}
         if(requestCode==17&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeBackupToUri(data.getData());return;}else if(requestCode==17){if(!pendingBackupExport.isEmpty())new File(pendingBackupExport).delete();pendingBackupExport="";return;}
         if(requestCode==18&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri backupUri=data.getData();confirmChange("تأیید نهایی بازیابی","اطلاعات فعلی با محتوای نسخه پشتیبان جایگزین شود؟ قبل از جایگزینی یک نسخه از اطلاعات فعلی هم نگه می‌داریم.",()->restoreBackupFromUri(backupUri));return;}
+        if(requestCode==20&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){Uri backupUri=data.getData();confirmChange("تأیید ادغام فایل","اطلاعات فایل پشتیبان به آرشیو فعلی اضافه شود؟ رکوردهای موجود حذف یا جایگزین نمی‌شوند.",()->mergeBackupFromUri(backupUri));return;}
         if(requestCode==19&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){writeFolderExport(data.getData());return;}else if(requestCode==19){if(!pendingFolderExportFile.isEmpty())new File(pendingFolderExportFile).delete();pendingFolderExportFile="";return;}
         IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data);
         if(result!=null && result.getContents()!=null) { String f=result.getFormatName(); acceptValue(result.getContents(),f==null?"QR_CODE":f); return; }
@@ -1040,7 +1210,7 @@ public class MainActivity extends FragmentActivity {
                 java.net.HttpURLConnection con=null;
                 try{
                     java.net.URL url=new java.net.URL("https://api.github.com/repos/mo30manam-bit/radar-khabar-2026/releases?per_page=100");
-                    con=(java.net.HttpURLConnection)url.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(15000);con.setReadTimeout(20000);con.setRequestProperty("Accept","application/vnd.github+json");con.setRequestProperty("User-Agent","QC-Man-Android");
+                    con=(java.net.HttpURLConnection)url.openConnection();con.setRequestMethod("GET");con.setConnectTimeout(15000);con.setReadTimeout(20000);con.setRequestProperty("Accept","application/vnd.github+json");con.setRequestProperty("User-Agent","QC-BANK-Android-Updater");
                     int code=con.getResponseCode();if(code!=200)throw new Exception("HTTP "+code);
                     ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=con.getInputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);}
                     return new org.json.JSONObject().put("releases",new org.json.JSONArray(new String(out.toByteArray(),StandardCharsets.UTF_8)));
@@ -1048,23 +1218,35 @@ public class MainActivity extends FragmentActivity {
             }
             protected void onPostExecute(org.json.JSONObject release){
                 if(progress.isShowing())progress.dismiss();
-                if(release==null){new AlertDialog.Builder(MainActivity.this).setTitle("بررسی به‌روزرسانی ناموفق بود").setMessage("اتصال به سرور نسخه‌ها برقرار نشد. اینترنت را بررسی کن و دوباره تلاش کن.\n"+error).setPositiveButton("تلاش دوباره",(d,w)->checkForUpdates()).setNegativeButton("بستن",null).show();return;}
+                if(release==null){new AlertDialog.Builder(MainActivity.this).setTitle("بررسی به‌روزرسانی ناموفق بود").setMessage("اتصال به سرور نسخه‌ها برقرار نشد. اینترنت را بررسی کن و دوباره تلاش کن.\\n"+error).setPositiveButton("تلاش دوباره",(d,w)->checkForUpdates()).setNegativeButton("بستن",null).show();return;}
                 try{
+                    final String prefix="qc-bank-android-v";
                     org.json.JSONArray releases=release.getJSONArray("releases");org.json.JSONObject selected=null;String latest="";
-                    for(int r=0;r<releases.length();r++){org.json.JSONObject candidate=releases.getJSONObject(r);String candidateTag=candidate.optString("tag_name","");if(!candidateTag.startsWith("qc-man-v"))continue;String candidateVersion=candidateTag.substring(8);if(selected==null||compareVersions(candidateVersion,latest)>0){selected=candidate;latest=candidateVersion;}}
-                    if(selected==null)throw new Exception("هیچ نسخه‌ای از QC BANK در انتشارها پیدا نشد");
-                    String apkUrl="";org.json.JSONArray assets=selected.getJSONArray("assets");
-                    for(int i=0;i<assets.length();i++){org.json.JSONObject a=assets.getJSONObject(i);if("QC-Man.apk".equals(a.optString("name"))){apkUrl=a.optString("browser_download_url");break;}}
-                    if(apkUrl.isEmpty()||!apkUrl.startsWith("https://github.com/"))throw new Exception("فایل نصب در انتشار پیدا نشد");
-                    if(compareVersions(latest,BuildConfig.VERSION_NAME)<=0){new AlertDialog.Builder(MainActivity.this).setTitle("برنامه به‌روز است").setMessage("نسخه نصب‌شده: "+BuildConfig.VERSION_NAME+"\nآخرین نسخه: "+latest).setPositiveButton("باشه",null).show();return;}
-                    final String download=apkUrl,version=latest;
-                    new AlertDialog.Builder(MainActivity.this).setTitle("نسخه جدید QC BANK").setMessage("نسخه فعلی: "+BuildConfig.VERSION_NAME+"\nنسخه جدید: "+version+"\n\nاطلاعات و آرشیو QRها هنگام به‌روزرسانی حفظ می‌شوند.").setNegativeButton("بعداً",null).setPositiveButton("دانلود و نصب",(d,w)->downloadUpdate(download,version)).show();
+                    for(int r=0;r<releases.length();r++){
+                        org.json.JSONObject candidate=releases.getJSONObject(r);
+                        if(candidate.optBoolean("draft",false)||candidate.optBoolean("prerelease",false))continue;
+                        String candidateTag=candidate.optString("tag_name","");
+                        if(!candidateTag.startsWith(prefix))continue;
+                        String candidateVersion=candidateTag.substring(prefix.length());
+                        if(selected==null||compareVersions(candidateVersion,latest)>0){selected=candidate;latest=candidateVersion;}
+                    }
+                    if(selected==null)throw new Exception("هنوز انتشار رسمی QC BANK Android پیدا نشد.");
+                    String apkUrl="",checksumUrl="";org.json.JSONArray assets=selected.getJSONArray("assets");
+                    for(int i=0;i<assets.length();i++){
+                        org.json.JSONObject a=assets.getJSONObject(i);String name=a.optString("name");
+                        if("QC-BANK.apk".equals(name))apkUrl=a.optString("browser_download_url");
+                        if("QC-BANK.apk.sha256".equals(name))checksumUrl=a.optString("browser_download_url");
+                    }
+                    if(!apkUrl.startsWith("https://github.com/")||!checksumUrl.startsWith("https://github.com/"))throw new Exception("فایل نصب یا فایل SHA256 در انتشار پیدا نشد.");
+                    if(compareVersions(latest,BuildConfig.VERSION_NAME)<=0){new AlertDialog.Builder(MainActivity.this).setTitle("برنامه به‌روز است").setMessage("نسخه نصب‌شده: "+BuildConfig.VERSION_NAME+"\\nآخرین نسخه: "+latest).setPositiveButton("باشه",null).show();return;}
+                    final String download=apkUrl,version=latest,checksum=checksumUrl;
+                    new AlertDialog.Builder(MainActivity.this).setTitle("نسخه جدید QC BANK").setMessage("نسخه فعلی: "+BuildConfig.VERSION_NAME+"\\nنسخه جدید: "+version+"\\n\\nفایل دانلودشده پیش از نصب از نظر SHA256 بررسی می‌شود. اطلاعات و آرشیو کدها حفظ می‌شوند.").setNegativeButton("بعداً",null).setPositiveButton("دانلود و نصب",(d,w)->downloadUpdate(download,version,checksum)).show();
                 }catch(Exception e){new AlertDialog.Builder(MainActivity.this).setTitle("اطلاعات انتشار نامعتبر است").setMessage(e.getMessage()).setPositiveButton("باشه",null).show();}
             }
         }.execute();
     }
     int compareVersions(String a,String b){try{String[] x=a.split("\\."),y=b.split("\\.");for(int i=0;i<Math.max(x.length,y.length);i++){int p=i<x.length?Integer.parseInt(x[i].replaceAll("[^0-9].*$","")):0,q=i<y.length?Integer.parseInt(y[i].replaceAll("[^0-9].*$","")):0;if(p!=q)return p>q?1:-1;}return 0;}catch(Exception e){return a.compareTo(b);}}
-    void downloadUpdate(String url,String version){
+    void downloadUpdate(String url,String version,String checksumUrl){
         if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
             new AlertDialog.Builder(this).setTitle("اجازه نصب به‌روزرسانی").setMessage("برای نصب نسخه جدید، اجازه نصب برنامه از این منبع را فعال کن. بعد از برگشت، دوباره روی «به‌روزرسانی» بزن.").setNegativeButton("انصراف",null).setPositiveButton("رفتن به تنظیمات",(d,w)->{try{startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));}catch(Exception e){toast("تنظیمات نصب در دسترس نیست");}}).show();return;
         }
@@ -1074,15 +1256,16 @@ public class MainActivity extends FragmentActivity {
             updateReceiver=new BroadcastReceiver(){@Override public void onReceive(Context context,Intent intent){if(DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())&&intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1)==getSharedPreferences("qrsaver",MODE_PRIVATE).getLong("update_download_id",-1)){updateDownloadId=intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1);installDownloadedUpdate();}}};
             IntentFilter filter=new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);if(Build.VERSION.SDK_INT>=33)registerReceiver(updateReceiver,filter,Context.RECEIVER_EXPORTED);else registerReceiver(updateReceiver,filter);
             DownloadManager.Request request=new DownloadManager.Request(Uri.parse(url));
-            request.setTitle("به‌روزرسانی QC BANK "+version);request.setDescription("فایل نصب در پوشه Downloads ذخیره می‌شود");request.setMimeType("application/vnd.android.package-archive");
+            request.setTitle("به‌روزرسانی QC BANK "+version);request.setDescription("دریافت و بررسی فایل نصب");request.setMimeType("application/vnd.android.package-archive");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"QC-Man-v"+version+".apk");
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"QC-BANK-v"+version+".apk");
             updateDownloadId=dm.enqueue(request);
-            getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putLong("update_download_id",updateDownloadId).putBoolean("update_install_prompted",false).putString("update_download_version",version).apply();
-            toast("دانلود آغاز شد؛ پس از اتمام، نصب‌کننده باز می‌شود");
+            getSharedPreferences("qrsaver",MODE_PRIVATE).edit().putLong("update_download_id",updateDownloadId).putBoolean("update_install_prompted",false).putString("update_download_version",version).putString("update_checksum_url",checksumUrl).apply();
+            toast("دانلود آغاز شد؛ پس از اتمام، صحت فایل بررسی می‌شود");
         }catch(Exception e){toast("شروع دانلود ناموفق بود: "+e.getMessage());}
     }
     void installDownloadedUpdate(){
+        if(updateVerificationRunning)return;
         try{
             android.content.SharedPreferences updatePrefs=getSharedPreferences("qrsaver",MODE_PRIVATE);
             updateDownloadId=updatePrefs.getLong("update_download_id",updateDownloadId);
@@ -1093,13 +1276,56 @@ public class MainActivity extends FragmentActivity {
             DownloadManager.Query q=new DownloadManager.Query().setFilterById(updateDownloadId);Cursor c=dm.query(q);boolean ok=false;String statusMessage="";
             if(c!=null&&c.moveToFirst()){int status=c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));ok=status==DownloadManager.STATUS_SUCCESSFUL;if(!ok)statusMessage=c.getString(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));}if(c!=null)c.close();
             if(!ok)throw new Exception("دانلود کامل نشد. کد وضعیت: "+statusMessage);
-            Uri uri=dm.getUriForDownloadedFile(updateDownloadId);if(uri==null)throw new Exception("فایل دانلودشده پیدا نشد؛ پوشه Downloads را بررسی کن");
-            Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);install.setDataAndType(uri,"application/vnd.android.package-archive");
-            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);install.putExtra(Intent.EXTRA_RETURN_RESULT,true);
-            updatePrefs.edit().putBoolean("update_install_prompted",true).apply();
-            startActivityForResult(install,99);
-            toast("فایل در Downloads ذخیره شد؛ نصب‌کننده باز شد");
-        }catch(Exception e){new AlertDialog.Builder(this).setTitle("نصب خودکار باز نشد").setMessage(e.getMessage()+"\nفایل APK در پوشه Downloads ذخیره شده است و می‌توانی آن را دستی نصب کنی.").setPositiveButton("باشه",null).show();}
+            final Uri uri=dm.getUriForDownloadedFile(updateDownloadId);if(uri==null)throw new Exception("فایل دانلودشده پیدا نشد؛ پوشه Downloads را بررسی کن");
+            final String checksumUrl=updatePrefs.getString("update_checksum_url","");
+            if(!checksumUrl.startsWith("https://github.com/"))throw new Exception("آدرس فایل بررسی SHA256 معتبر نیست.");
+            updateVerificationRunning=true;
+            new AsyncTask<Void,Void,String>(){
+                protected String doInBackground(Void...v){
+                    java.net.HttpURLConnection con=null;
+                    try{
+                        con=(java.net.HttpURLConnection)new java.net.URL(checksumUrl).openConnection();
+                        con.setConnectTimeout(15000);con.setReadTimeout(20000);con.setRequestProperty("User-Agent","QC-BANK-Android-Updater");
+                        if(con.getResponseCode()!=200)throw new Exception("دریافت SHA256 ناموفق بود.");
+                        ByteArrayOutputStream textOut=new ByteArrayOutputStream();
+                        try(InputStream in=con.getInputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))>0)textOut.write(b,0,n);}
+                        String checksumText=new String(textOut.toByteArray(),StandardCharsets.UTF_8).trim();
+                        String expected=checksumText.split("\\s+")[0].toLowerCase(Locale.US);
+                        if(expected.length()!=64||!expected.matches("[0-9a-f]{64}"))throw new Exception("مقدار SHA256 انتشار معتبر نیست.");
+                        MessageDigest digest=MessageDigest.getInstance("SHA-256");
+                        try(InputStream in=getContentResolver().openInputStream(uri)){
+                            if(in==null)throw new Exception("فایل APK برای بررسی باز نشد.");
+                            byte[] b=new byte[16384];int n;while((n=in.read(b))>0)digest.update(b,0,n);
+                        }
+                        StringBuilder actual=new StringBuilder();for(byte x:digest.digest())actual.append(String.format(Locale.US,"%02x",x&255));
+                        if(!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),actual.toString().getBytes(StandardCharsets.US_ASCII)))throw new Exception("هش فایل نصب مطابقت ندارد؛ فایل دانلودشده قابل اعتماد نیست.");
+                        return "";
+                    }catch(Exception e){return e.getMessage()==null?"بررسی فایل ناموفق بود.":e.getMessage();}
+                    finally{if(con!=null)con.disconnect();}
+                }
+                protected void onPostExecute(String error){
+                    updateVerificationRunning=false;
+                    if(!error.isEmpty()){
+                        try{dm.remove(updateDownloadId);}catch(Exception ignored){}
+                        updatePrefs.edit().remove("update_download_id").remove("update_download_version").remove("update_checksum_url").putBoolean("update_install_prompted",false).apply();
+                        new AlertDialog.Builder(MainActivity.this).setTitle("بررسی امنیتی به‌روزرسانی ناموفق بود").setMessage(error+"\\nفایل نصب حذف شد و اجرا نمی‌شود.").setPositiveButton("باشه",null).show();
+                        return;
+                    }
+                    try{
+                        if(!createAutomaticBackup(true)){
+                            updatePrefs.edit().putBoolean("update_install_prompted",false).apply();
+                            new AlertDialog.Builder(MainActivity.this).setTitle("به‌روزرسانی متوقف شد").setMessage("ساخت نسخه پشتیبان پیش از نصب ناموفق بود؛ برای محافظت از اطلاعات، نصب شروع نشد. فضای خالی حافظه را بررسی کن.").setPositiveButton("باشه",null).show();
+                            return;
+                        }
+                        Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);install.setDataAndType(uri,"application/vnd.android.package-archive");
+                        install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);install.putExtra(Intent.EXTRA_RETURN_RESULT,true);
+                        updatePrefs.edit().putBoolean("update_install_prompted",true).apply();
+                        startActivityForResult(install,99);
+                        toast("صحت فایل تأیید شد؛ نصب‌کننده اندروید باز شد");
+                    }catch(Exception e){updatePrefs.edit().putBoolean("update_install_prompted",false).apply();new AlertDialog.Builder(MainActivity.this).setTitle("نصب به‌روزرسانی باز نشد").setMessage(e.getMessage()).setPositiveButton("باشه",null).show();}
+                }
+            }.execute();
+        }catch(Exception e){new AlertDialog.Builder(this).setTitle("نصب خودکار باز نشد").setMessage(e.getMessage()+"\\nفایل دانلودشده در پوشه Downloads باقی می‌ماند.").setPositiveButton("باشه",null).show();}
     }
     @Override protected void onDestroy(){if(updateReceiver!=null){try{unregisterReceiver(updateReceiver);}catch(Exception ignored){}}super.onDestroy();}
     void showCodeImage(long id,String value,String format){
@@ -1283,9 +1509,9 @@ public class MainActivity extends FragmentActivity {
     }
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     static class DB extends SQLiteOpenHelper{
-        DB(Context c){super(c,"qrsaver.db",null,8);}
-        public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE qr(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,value TEXT NOT NULL,folder TEXT NOT NULL DEFAULT '',description TEXT NOT NULL DEFAULT '')");d.execSQL("CREATE TABLE folders(path TEXT PRIMARY KEY)");d.execSQL("ALTER TABLE qr ADD COLUMN marked INTEGER NOT NULL DEFAULT 0");d.execSQL("ALTER TABLE qr ADD COLUMN format TEXT NOT NULL DEFAULT 'QR_CODE'");d.execSQL("CREATE TABLE qr_history(id INTEGER PRIMARY KEY AUTOINCREMENT,qr_id INTEGER NOT NULL,action TEXT NOT NULL,old_name TEXT,old_description TEXT,old_value TEXT,old_format TEXT,new_name TEXT,new_description TEXT,new_value TEXT,new_format TEXT,created_at INTEGER NOT NULL)");d.execSQL("CREATE TABLE bank_templates(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE)");d.execSQL("CREATE TABLE bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder))");d.execSQL("CREATE TABLE bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)");}
-        public void onUpgrade(SQLiteDatabase d,int oldV,int newV){if(oldV<2){d.execSQL("CREATE TABLE IF NOT EXISTS folders(path TEXT PRIMARY KEY)");Cursor c=d.rawQuery("SELECT DISTINCT folder FROM qr WHERE folder<>''",null);while(c.moveToNext()){String path=c.getString(0),cur="";for(String part:path.split("/")){if(part.isEmpty())continue;cur=cur.isEmpty()?part:cur+"/"+part;ContentValues x=new ContentValues();x.put("path",cur);d.insertWithOnConflict("folders",null,x,SQLiteDatabase.CONFLICT_IGNORE);}}c.close();}if(oldV<3)d.execSQL("ALTER TABLE qr ADD COLUMN marked INTEGER NOT NULL DEFAULT 0");if(oldV<4)d.execSQL("ALTER TABLE qr ADD COLUMN format TEXT NOT NULL DEFAULT 'QR_CODE'");if(oldV<5)d.execSQL("ALTER TABLE qr ADD COLUMN description TEXT NOT NULL DEFAULT ''");if(oldV<6)d.execSQL("CREATE TABLE IF NOT EXISTS qr_history(id INTEGER PRIMARY KEY AUTOINCREMENT,qr_id INTEGER NOT NULL,action TEXT NOT NULL,old_name TEXT,old_description TEXT,old_value TEXT,old_format TEXT,new_name TEXT,new_description TEXT,new_value TEXT,new_format TEXT,created_at INTEGER NOT NULL)");if(oldV<7)d.execSQL("CREATE TABLE IF NOT EXISTS bank_templates(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE)");if(oldV<8){d.execSQL("CREATE TABLE IF NOT EXISTS bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder))");d.execSQL("CREATE TABLE IF NOT EXISTS bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)");d.execSQL("INSERT OR IGNORE INTO bank_templates_v2(name,folder) SELECT name,'بانک' FROM bank_templates");}}
+        DB(Context c){super(c,"qrsaver.db",null,9);}
+        public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE qr(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,value TEXT NOT NULL,folder TEXT NOT NULL DEFAULT '',description TEXT NOT NULL DEFAULT '')");d.execSQL("CREATE TABLE folders(path TEXT PRIMARY KEY)");d.execSQL("ALTER TABLE qr ADD COLUMN marked INTEGER NOT NULL DEFAULT 0");d.execSQL("ALTER TABLE qr ADD COLUMN format TEXT NOT NULL DEFAULT 'QR_CODE'");d.execSQL("CREATE TABLE qr_history(id INTEGER PRIMARY KEY AUTOINCREMENT,qr_id INTEGER NOT NULL,action TEXT NOT NULL,old_name TEXT,old_description TEXT,old_value TEXT,old_format TEXT,new_name TEXT,new_description TEXT,new_value TEXT,new_format TEXT,created_at INTEGER NOT NULL)");d.execSQL("CREATE TABLE bank_templates(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE)");d.execSQL("CREATE TABLE bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder))");d.execSQL("CREATE TABLE bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)");d.execSQL("CREATE TABLE calendar_events(id INTEGER PRIMARY KEY AUTOINCREMENT,event_date TEXT NOT NULL,title TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");}
+        public void onUpgrade(SQLiteDatabase d,int oldV,int newV){if(oldV<2){d.execSQL("CREATE TABLE IF NOT EXISTS folders(path TEXT PRIMARY KEY)");Cursor c=d.rawQuery("SELECT DISTINCT folder FROM qr WHERE folder<>''",null);while(c.moveToNext()){String path=c.getString(0),cur="";for(String part:path.split("/")){if(part.isEmpty())continue;cur=cur.isEmpty()?part:cur+"/"+part;ContentValues x=new ContentValues();x.put("path",cur);d.insertWithOnConflict("folders",null,x,SQLiteDatabase.CONFLICT_IGNORE);}}c.close();}if(oldV<3)d.execSQL("ALTER TABLE qr ADD COLUMN marked INTEGER NOT NULL DEFAULT 0");if(oldV<4)d.execSQL("ALTER TABLE qr ADD COLUMN format TEXT NOT NULL DEFAULT 'QR_CODE'");if(oldV<5)d.execSQL("ALTER TABLE qr ADD COLUMN description TEXT NOT NULL DEFAULT ''");if(oldV<6)d.execSQL("CREATE TABLE IF NOT EXISTS qr_history(id INTEGER PRIMARY KEY AUTOINCREMENT,qr_id INTEGER NOT NULL,action TEXT NOT NULL,old_name TEXT,old_description TEXT,old_value TEXT,old_format TEXT,new_name TEXT,new_description TEXT,new_value TEXT,new_format TEXT,created_at INTEGER NOT NULL)");if(oldV<7)d.execSQL("CREATE TABLE IF NOT EXISTS bank_templates(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE)");if(oldV<8){d.execSQL("CREATE TABLE IF NOT EXISTS bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder))");d.execSQL("CREATE TABLE IF NOT EXISTS bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)");d.execSQL("INSERT OR IGNORE INTO bank_templates_v2(name,folder) SELECT name,'بانک' FROM bank_templates");}if(oldV<9)d.execSQL("CREATE TABLE IF NOT EXISTS calendar_events(id INTEGER PRIMARY KEY AUTOINCREMENT,event_date TEXT NOT NULL,title TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");}
         String[] bankDefaults(){return new String[]{"ادورستاتینگ لایت","اروکی چپ","اروکی راست","اسپشیال الکترونیک","استکر","اس اُ پی","اس آی یو","ای پی پی","آر اف یونیت","آر بی","آی بی سی","آی دایرکت","بارکد خوان","برد زک","برد وی دی","پاور دیستری بیوتر","پرزنتر استکر","پرینتر","پین پد ۱","پین پد ۲","پی سی","تاچ اسکرین","دستگاه اصلی","دوربین","دیستری بورد","دی آی یو","سنترال پاور","شاتر آی دی کی جی","شاتر دیسپنسر","شوک سنسور","فینگر پرینت","کاتر پرینتر","کارتخوان","کاستومتر پنل لایت","کاست ۱","کاست ۲","کاست ۳","کاست ۴","کاست ۵","کلمپ","مانیتور","وای آداپتور","وی ان بی","وی ماژول ۱ و ۲","وی ماژول ۳ و ۴"};}
         void seedBankFolder(String folder){SQLiteDatabase d=getWritableDatabase();for(String n:bankDefaults()){ContentValues x=new ContentValues();x.put("name",n);x.put("folder",folder);d.insertWithOnConflict("bank_templates_v2",null,x,SQLiteDatabase.CONFLICT_IGNORE);}}
         void ensureBankDefaults(){SQLiteDatabase d=getWritableDatabase();d.execSQL("CREATE TABLE IF NOT EXISTS bank_templates_v2(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,folder TEXT NOT NULL,UNIQUE(name,folder))");d.execSQL("CREATE TABLE IF NOT EXISTS bank_template_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)");}
