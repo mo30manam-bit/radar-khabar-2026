@@ -154,7 +154,7 @@ internal sealed class WifiDirectTransferService : IDisposable
         var magic = await ReadJavaUtfAsync(reader);
         if (magic != "QCBANKP2P1") throw new InvalidDataException("شناسه پروتکل بکاپ معتبر نیست.");
         var fileName = Path.GetFileName(await ReadJavaUtfAsync(reader));
-        if (await reader.LoadAsync(8) < 8) throw new EndOfStreamException("اندازه فایل ناقص است.");
+        await EnsureBufferedAsync(reader, 8);
         var size = reader.ReadInt64();
         var expectedHash = await ReadJavaUtfAsync(reader);
         if (size <= 0 || size > MaxBackupBytes) throw new InvalidDataException("اندازه بکاپ خارج از محدوده مجاز است.");
@@ -231,12 +231,22 @@ internal sealed class WifiDirectTransferService : IDisposable
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
+    private static async Task EnsureBufferedAsync(DataReader reader, uint required)
+    {
+        while (reader.UnconsumedBufferLength < required)
+        {
+            var missing = required - reader.UnconsumedBufferLength;
+            var loaded = await reader.LoadAsync(missing);
+            if (loaded == 0) throw new EndOfStreamException("داده انتقال ناقص است.");
+        }
+    }
+
     private static async Task<string> ReadJavaUtfAsync(DataReader reader)
     {
-        if (await reader.LoadAsync(2) < 2) throw new EndOfStreamException("سرآیند متن ناقص است.");
+        await EnsureBufferedAsync(reader, 2);
         var length = reader.ReadUInt16();
         if (length > 4096) throw new InvalidDataException("طول متن پروتکل نامعتبر است.");
-        if (length > 0 && await reader.LoadAsync(length) < length) throw new EndOfStreamException("متن پروتکل ناقص است.");
+        if (length > 0) await EnsureBufferedAsync(reader, length);
         var bytes = new byte[length];
         reader.ReadBytes(bytes);
         return System.Text.Encoding.UTF8.GetString(bytes);
