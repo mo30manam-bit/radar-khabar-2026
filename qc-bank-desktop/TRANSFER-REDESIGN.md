@@ -2,6 +2,13 @@
 
 This document defines the requested Android ↔ Windows transfer behavior. It is a target specification, not a claim that the features below are already implemented.
 
+## Bluetooth-only transfer implementation status (first integration)
+- Android exposes a dedicated Bluetooth transfer action. Sending creates a complete .qcbak archive with the existing integrity checks and opens Android's system share flow so the user can select Bluetooth.
+- Android receiving uses the existing backup-file picker and safe additive merge confirmation after the file has arrived through the OS Bluetooth receiver.
+- Windows exposes a Bluetooth transfer action that opens the built-in Windows Bluetooth File Transfer wizard (fsquirt.exe) for Send files / Receive files. Received archives are then imported through the existing reviewed merge flow.
+- This path does not use Wi-Fi, hotspot, IP address, internet, or a cloud relay.
+- This is a first OS-assisted Bluetooth file-transfer path, not yet a fully embedded SHAREit-style radio discovery/RFCOMM session. Pairing and the actual Bluetooth link are handled by Android/Windows; in-app peer discovery, live speed/ETA, resumable chunk transport, and automatic receive-to-merge remain future work and require physical device testing.
+
 ## Product behavior
 - SHAREit-like Send / Receive flow on Android and Windows.
 - Discover nearby QC BANK peers automatically while the transfer screen is open.
