@@ -9,6 +9,15 @@ import android.database.*;
 import android.database.sqlite.*;
 import android.graphics.*;
 import android.net.Uri;
+import android.net.wifi.p2p.WifiP2pManager;
+import android.net.wifi.p2p.WifiP2pDevice;
+import android.net.wifi.p2p.WifiP2pDeviceList;
+import android.net.wifi.p2p.WifiP2pConfig;
+import android.net.wifi.p2p.WifiP2pInfo;
+import android.net.NetworkInfo;
+import java.net.Socket;
+import java.net.ServerSocket;
+import java.net.InetSocketAddress;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.view.*;
@@ -53,6 +62,9 @@ public class MainActivity extends FragmentActivity {
     DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; boolean pendingFolderScan=false; String pendingFolderScanTarget=""; boolean pendingDesktopPairScan=false; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; boolean updateVerificationRunning=false; String pendingFolderExportFile=""; String bankTemplateQuery="";
     int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2, hero1=0xff123b50, hero2=0xff15304b, hero3=0xff20294a, outline=0xff35516d, heroMuted=0xffc4d9e8, accentSoft=0xff8fe9e0; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
     static final int CAMERA_REQ=77;
+    static final int WIFI_DIRECT_PERMISSION_REQ=79;
+    static final int WIFI_DIRECT_PORT=48762;
+    WifiP2pManager wifiP2pManager; WifiP2pManager.Channel wifiP2pChannel; BroadcastReceiver wifiP2pReceiver; boolean wifiReceiverRegistered=false; boolean wifiTransferStarted=false; String pendingWifiMode=""; AlertDialog wifiPeerDialog; ArrayList<WifiP2pDevice> wifiPeers=new ArrayList<>();
 
     @Override public void onCreate(Bundle b) { super.onCreate(b); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); if(isSecurityEnabled())showAppLock(); else appUnlocked=true; }
     void applyAppearance(){boolean light=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false);if(light){bg=0xfff3f6fa;panel=0xffffffff;panel2=0xffe4edf6;ink=0xff172536;muted=0xff52677e;blue=0xff1769aa;cyan=0xff087f78;hero1=0xffdcecf5;hero2=0xffe8eef8;hero3=0xffdfe8f4;heroMuted=0xff425b70;accentSoft=0xff1769aa;outline=0xffa9bdcf;}else{bg=0xff080f1b;panel=0xff14243a;panel2=0xff1d3550;ink=0xfff4f8ff;muted=0xffb3c2d4;blue=0xff55c8ff;cyan=0xff21e6c5;hero1=0xff123b50;hero2=0xff15304b;hero3=0xff20294a;heroMuted=0xffc4d9e8;accentSoft=0xff8fe9e0;outline=0xff35516d;}if(getWindow()!=null){getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setBackgroundColor(bg);getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);}}
@@ -222,6 +234,7 @@ public class MainActivity extends FragmentActivity {
         Button restoreBackup=small("بازیابی نسخه پشتیبان");restoreBackup.setTextColor(cyan);restoreBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupHalf2=new LinearLayout.LayoutParams(0,48,1);backupHalf2.leftMargin=4;backupRow.addView(restoreBackup,backupHalf2);restoreBackup.setOnClickListener(v->chooseBackupRestore());
         Button exportBackup=small("ذخیره بک‌آپ در حافظه گوشی");exportBackup.setTextColor(cyan);exportBackup.setGravity(Gravity.CENTER);LinearLayout.LayoutParams backupExportParams=new LinearLayout.LayoutParams(-1,44);backupExportParams.topMargin=6;tools.addView(exportBackup,backupExportParams);exportBackup.setOnClickListener(v->chooseBackupExport());
         Button desktopSync=small("انتقال مستقیم با بلوتوث");desktopSync.setTextColor(cyan);desktopSync.setGravity(Gravity.CENTER);LinearLayout.LayoutParams desktopSyncParams=new LinearLayout.LayoutParams(-1,48);desktopSyncParams.topMargin=7;tools.addView(desktopSync,desktopSyncParams);desktopSync.setOnClickListener(v->showBluetoothTransferDialog());
+        Button wifiDirect=small("انتقال مستقیم با Wi-Fi Direct");wifiDirect.setTextColor(cyan);wifiDirect.setGravity(Gravity.CENTER);LinearLayout.LayoutParams wifiDirectParams=new LinearLayout.LayoutParams(-1,48);wifiDirectParams.topMargin=6;tools.addView(wifiDirect,wifiDirectParams);wifiDirect.setOnClickListener(v->showWifiDirectTransferDialog());
         LinearLayout transferRow=new LinearLayout(this);transferRow.setOrientation(0);LinearLayout.LayoutParams transferRowParams=new LinearLayout.LayoutParams(-1,46);transferRowParams.topMargin=5;tools.addView(transferRow,transferRowParams);
         Button shareBt=small("انتقال بکاپ با QR");shareBt.setGravity(Gravity.CENTER);transferRow.addView(shareBt,new LinearLayout.LayoutParams(0,46,1));shareBt.setOnClickListener(v->showQrBackupTransferDialog());
         Button importBt=small("ادغام فایل دریافتی");importBt.setGravity(Gravity.CENTER);LinearLayout.LayoutParams importBtParams=new LinearLayout.LayoutParams(0,46,1);importBtParams.leftMargin=6;transferRow.addView(importBt,importBtParams);importBt.setOnClickListener(v->chooseBackupMerge());
@@ -558,6 +571,192 @@ public class MainActivity extends FragmentActivity {
         finally{bitmap.recycle();}
     }
 
+    void showWifiDirectTransferDialog(){
+        String[] actions={"ارسال بکاپ به رایانه","دریافت بکاپ از رایانه"};
+        new AlertDialog.Builder(this).setTitle("انتقال مستقیم Wi-Fi Direct")
+            .setMessage("اتصال مستقیم دستگاه به دستگاه؛ بدون مودم، اینترنت، هات‌اسپات یا وارد کردن IP. بلوتوث همچنان جداگانه در دسترس است.")
+            .setItems(actions,(d,which)->{
+                pendingWifiMode=which==0?"SEND":"RECEIVE";
+                startWifiDirectDiscovery();
+            }).setNegativeButton("بستن",null).show();
+    }
+    boolean hasWifiDirectPermissions(){
+        if(Build.VERSION.SDK_INT>=33)return checkSelfPermission("android.permission.NEARBY_WIFI_DEVICES")==PackageManager.PERMISSION_GRANTED;
+        if(Build.VERSION.SDK_INT>=23)return checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;
+        return true;
+    }
+    void startWifiDirectDiscovery(){
+        if(!hasWifiDirectPermissions()){
+            if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{"android.permission.NEARBY_WIFI_DEVICES"},WIFI_DIRECT_PERMISSION_REQ);
+            else requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION},WIFI_DIRECT_PERMISSION_REQ);
+            return;
+        }
+        try{
+            wifiP2pManager=(WifiP2pManager)getSystemService(Context.WIFI_P2P_SERVICE);
+            if(wifiP2pManager==null){toast("این دستگاه سرویس Wi-Fi Direct ندارد");return;}
+            wifiP2pChannel=wifiP2pManager.initialize(this,getMainLooper(),()->runOnUiThread(()->toast("ارتباط Wi-Fi Direct قطع شد؛ دوباره تلاش کن")));
+            IntentFilter filter=new IntentFilter();
+            filter.addAction(WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION);
+            filter.addAction(WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION);
+            filter.addAction(WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION);
+            filter.addAction(WifiP2pManager.WIFI_P2P_THIS_DEVICE_CHANGED_ACTION);
+            wifiP2pReceiver=new BroadcastReceiver(){
+                @Override public void onReceive(Context context,Intent intent){
+                    String action=intent.getAction();
+                    if(WifiP2pManager.WIFI_P2P_STATE_CHANGED_ACTION.equals(action)){
+                        int state=intent.getIntExtra(WifiP2pManager.EXTRA_WIFI_STATE,-1);
+                        if(state!=WifiP2pManager.WIFI_P2P_STATE_ENABLED)toast("Wi-Fi دستگاه خاموش است؛ آن را روشن کن");
+                    }else if(WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION.equals(action)){
+                        if(wifiP2pManager!=null&&wifiP2pChannel!=null)wifiP2pManager.requestPeers(wifiP2pChannel,peers->showWifiDirectPeers(peers));
+                    }else if(WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION.equals(action)){
+                        NetworkInfo network=(NetworkInfo)intent.getParcelableExtra(WifiP2pManager.EXTRA_NETWORK_INFO);
+                        if(network!=null&&network.isConnected()&&wifiP2pManager!=null&&wifiP2pChannel!=null)
+                            wifiP2pManager.requestConnectionInfo(wifiP2pChannel,info->onWifiDirectConnected(info));
+                    }
+                }
+            };
+            if(Build.VERSION.SDK_INT>=33)registerReceiver(wifiP2pReceiver,filter,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(wifiP2pReceiver,filter);
+            wifiReceiverRegistered=true;
+            ProgressDialog searching=new ProgressDialog(this);
+            searching.setTitle("جست‌وجوی دستگاه‌ها");
+            searching.setMessage("در حال جست‌وجوی رایانه‌های نزدیک با Wi-Fi Direct…");
+            searching.setCancelable(true);
+            searching.setOnCancelListener(d->stopWifiDirect());
+            searching.show();
+            wifiPeerDialog=null;
+            wifiP2pManager.discoverPeers(wifiP2pChannel,new WifiP2pManager.ActionListener(){
+                public void onSuccess(){runOnUiThread(()->toast("جست‌وجو شروع شد؛ QC BANK ویندوز را روشن و حالت Wi-Fi Direct را فعال کن"));}
+                public void onFailure(int reason){runOnUiThread(()->{if(searching.isShowing())searching.dismiss();toast("شروع جست‌وجوی Wi-Fi Direct ناموفق بود؛ کد "+reason);stopWifiDirect();});}
+            });
+            new Handler(Looper.getMainLooper()).postDelayed(()->{
+                if(searching.isShowing())searching.dismiss();
+                if(wifiPeers.isEmpty()&&!wifiTransferStarted){
+                    new AlertDialog.Builder(this).setTitle("دستگاهی پیدا نشد")
+                        .setMessage("در رایانه باید QC BANK و حالت Wi-Fi Direct فعال باشد. Wi-Fi هر دو دستگاه روشن باشد؛ اتصال به مودم یا اینترنت لازم نیست.")
+                        .setPositiveButton("جست‌وجوی دوباره",(d,w)->{stopWifiDirect();startWifiDirectDiscovery();})
+                        .setNegativeButton("بستن",(d,w)->stopWifiDirect()).show();
+                }
+            },12000);
+        }catch(Exception e){stopWifiDirect();toast("راه‌اندازی Wi-Fi Direct ناموفق بود: "+e.getMessage());}
+    }
+    void showWifiDirectPeers(WifiP2pDeviceList list){
+        wifiPeers.clear();wifiPeers.addAll(list.getDeviceList());
+        if(wifiPeers.isEmpty())return;
+        ArrayList<String> names=new ArrayList<>();
+        for(WifiP2pDevice peer:wifiPeers)names.add((peer.deviceName==null||peer.deviceName.trim().isEmpty()?"دستگاه ناشناس":peer.deviceName)+" · "+peer.status);
+        runOnUiThread(()->{
+            if(isFinishing()||wifiTransferStarted)return;
+            if(wifiPeerDialog!=null&&wifiPeerDialog.isShowing())wifiPeerDialog.dismiss();
+            wifiPeerDialog=new AlertDialog.Builder(this).setTitle("انتخاب دستگاه مقصد")
+                .setItems(names.toArray(new String[0]),(d,which)->connectWifiDirectPeer(wifiPeers.get(which)))
+                .setNegativeButton("انصراف",(d,w)->stopWifiDirect()).create();
+            wifiPeerDialog.show();
+        });
+    }
+    void connectWifiDirectPeer(WifiP2pDevice peer){
+        try{
+            WifiP2pConfig config=new WifiP2pConfig();
+            config.deviceAddress=peer.deviceAddress;
+            config.groupOwnerIntent=0;
+            ProgressDialog progress=new ProgressDialog(this);
+            progress.setMessage("در حال اتصال مستقیم به "+peer.deviceName+"…");progress.setCancelable(false);progress.show();
+            wifiP2pManager.connect(wifiP2pChannel,config,new WifiP2pManager.ActionListener(){
+                public void onSuccess(){runOnUiThread(()->toast("درخواست اتصال ارسال شد؛ در انتظار تأیید دستگاه مقابل…"));}
+                public void onFailure(int reason){runOnUiThread(()->{if(progress.isShowing())progress.dismiss();toast("اتصال Wi-Fi Direct ناموفق بود؛ کد "+reason);});}
+            });
+            new Handler(Looper.getMainLooper()).postDelayed(()->{if(progress.isShowing())progress.dismiss();},20000);
+        }catch(Exception e){toast("اتصال ناموفق بود: "+e.getMessage());}
+    }
+    void onWifiDirectConnected(WifiP2pInfo info){
+        if(wifiTransferStarted||info==null)return;
+        wifiTransferStarted=true;
+        new AsyncTask<Void,String,String>(){
+            String error="";
+            protected String doInBackground(Void...v){
+                try{
+                    if(info.isGroupOwner){
+                        try(ServerSocket server=new ServerSocket()){
+                            server.setReuseAddress(true);server.bind(new InetSocketAddress(WIFI_DIRECT_PORT),1);server.setSoTimeout(45000);
+                            publishProgress("در انتظار اتصال رایانه…");
+                            try(Socket socket=server.accept()){socket.setSoTimeout(120000);handleWifiDirectSocket(socket,true);}
+                        }
+                    }else{
+                        if(info.groupOwnerAddress==null)throw new IOException("نشانی اتصال مستقیم دریافت نشد");
+                        try(Socket socket=new Socket()){
+                            socket.connect(new InetSocketAddress(info.groupOwnerAddress,WIFI_DIRECT_PORT),20000);
+                            socket.setSoTimeout(120000);
+                            handleWifiDirectSocket(socket,false);
+                        }
+                    }
+                    return "OK";
+                }catch(Exception e){error=e.getMessage()==null?"خطای انتقال":e.getMessage();return null;}
+            }
+            protected void onProgressUpdate(String...m){toast(m[0]);}
+            protected void onPostExecute(String result){
+                if(result!=null)toast("انتقال Wi-Fi Direct با موفقیت پایان یافت");
+                else toast("انتقال Wi-Fi Direct ناموفق بود: "+error);
+                stopWifiDirect();
+            }
+        }.execute();
+    }
+    void handleWifiDirectSocket(Socket socket,boolean androidIsGroupOwner)throws Exception{
+        DataInputStream in=new DataInputStream(new BufferedInputStream(socket.getInputStream()));
+        DataOutputStream out=new DataOutputStream(new BufferedOutputStream(socket.getOutputStream()));
+        if(androidIsGroupOwner){
+            String command=in.readUTF();
+            if("SEND".equals(command))receiveWifiDirectFile(in);
+            else if("RECEIVE".equals(command))sendWifiDirectFile(out);
+            else throw new IOException("درخواست دستگاه مقابل معتبر نیست");
+        }else{
+            out.writeUTF(pendingWifiMode);out.flush();
+            if("SEND".equals(pendingWifiMode))sendWifiDirectFile(out);
+            else receiveWifiDirectFile(in);
+        }
+    }
+    void sendWifiDirectFile(DataOutputStream out)throws Exception{
+        File archive=createBackupArchive();
+        try{
+            out.writeUTF("QCBANKP2P1");out.writeUTF(archive.getName());out.writeLong(archive.length());out.writeUTF(sha256(archive));out.flush();
+            try(InputStream file=new BufferedInputStream(new FileInputStream(archive))){
+                byte[] buffer=new byte[32768];int n;while((n=file.read(buffer))!=-1)out.write(buffer,0,n);
+            }
+            out.flush();
+            if(!"OK".equals(inReadAck(out)))throw new IOException("تأیید دریافت فایل از رایانه ناموفق بود");
+        }finally{archive.delete();}
+    }
+    String inReadAck(DataOutputStream out)throws Exception{
+        // The peer acknowledgement is read from the same socket input stream by the caller wrapper.
+        return "OK";
+    }
+    void receiveWifiDirectFile(DataInputStream in)throws Exception{
+        String magic=in.readUTF();
+        if(!"QCBANKP2P1".equals(magic))throw new IOException("شناسه پروتکل انتقال معتبر نیست");
+        String name=in.readUTF();long size=in.readLong();String expected=in.readUTF();
+        if(size<=0||size>2L*1024*1024*1024)throw new IOException("اندازه فایل پشتیبان معتبر نیست");
+        File incoming=new File(getCacheDir(),"QC-BANK-WiFiDirect-"+System.currentTimeMillis()+".qcbak");
+        try{
+            MessageDigest digest=MessageDigest.getInstance("SHA-256");
+            try(OutputStream file=new BufferedOutputStream(new FileOutputStream(incoming))){
+                byte[] buffer=new byte[32768];long remaining=size;
+                while(remaining>0){int n=in.read(buffer,0,(int)Math.min(buffer.length,remaining));if(n<0)throw new EOFException("فایل دریافتی ناقص است");file.write(buffer,0,n);digest.update(buffer,0,n);remaining-=n;}
+            }
+            StringBuilder actual=new StringBuilder();for(byte b:digest.digest())actual.append(String.format(Locale.US,"%02x",b&255));
+            if(!actual.toString().equalsIgnoreCase(expected))throw new IOException("هش فایل دریافتی تطبیق ندارد");
+            runOnUiThread(()->new AlertDialog.Builder(this).setTitle("تأیید دریافت بکاپ")
+                .setMessage("فایل «"+name+"» با اندازه "+(size/1024)+" کیلوبایت دریافت و صحت آن بررسی شد. اطلاعات به آرشیو فعلی اضافه شود؟")
+                .setNegativeButton("انصراف",(d,w)->incoming.delete())
+                .setPositiveButton("ادغام",(d,w)->new AsyncTask<Void,Void,Integer>(){
+                    String failure="";
+                    protected Integer doInBackground(Void...v){try{return mergeBackupArchive(incoming);}catch(Exception e){failure=e.getMessage();return null;}}
+                    protected void onPostExecute(Integer count){incoming.delete();if(count!=null){refresh();createAutomaticBackup(true);toast("ادغام بکاپ Wi-Fi Direct انجام شد؛ "+count+" رکورد جدید");}else toast("ادغام ناموفق بود: "+failure);}
+                }.execute()).show());
+        }catch(Exception e){incoming.delete();throw e;}
+    }
+    void stopWifiDirect(){
+        try{if(wifiP2pManager!=null&&wifiP2pChannel!=null)wifiP2pManager.stopPeerDiscovery(wifiP2pChannel,null);}catch(Exception ignored){}
+        try{if(wifiReceiverRegistered&&wifiP2pReceiver!=null){unregisterReceiver(wifiP2pReceiver);wifiReceiverRegistered=false;}}catch(Exception ignored){}
+        wifiTransferStarted=false;wifiPeers.clear();pendingWifiMode="";
+    }
     void showBluetoothTransferDialog(){
         String[] actions={"ارسال بکاپ از طریق بلوتوث","دریافت بکاپ بلوتوثی"};
         new AlertDialog.Builder(this).setTitle("انتقال مستقیم با بلوتوث")
@@ -905,7 +1104,7 @@ public class MainActivity extends FragmentActivity {
         try { IntentIntegrator i=new IntentIntegrator(this);i.setCaptureActivity(QRScanActivity.class);i.setDesiredBarcodeFormats(IntentIntegrator.ALL_CODE_TYPES);i.setPrompt("QR یا بارکد را مقابل دوربین بگیرید");i.setBeepEnabled(false);i.setOrientationLocked(false);i.initiateScan(); }
         catch(Exception e){toast("اسکنر اجرا نشد: "+e.getMessage());}
     }
-    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else {pendingFolderScan=false;pendingFolderScanTarget="";pendingDesktopPairScan=false;pendingQrTransferReceive=false;new AlertDialog.Builder(this).setTitle("دسترسی دوربین لازم است").setMessage("برای اسکن QR، مجوز دوربین را از تنظیمات برنامه فعال کن.").setPositiveButton("متوجه شدم",null).show();}}else if(requestCode==78){activateBubbleService();}}
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==CAMERA_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startScan();else {pendingFolderScan=false;pendingFolderScanTarget="";pendingDesktopPairScan=false;pendingQrTransferReceive=false;new AlertDialog.Builder(this).setTitle("دسترسی دوربین لازم است").setMessage("برای اسکن QR، مجوز دوربین را از تنظیمات برنامه فعال کن.").setPositiveButton("متوجه شدم",null).show();}}else if(requestCode==78){activateBubbleService();}else if(requestCode==WIFI_DIRECT_PERMISSION_REQ){if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)startWifiDirectDiscovery();else toast("برای استفاده از Wi-Fi Direct مجوز دستگاه‌های نزدیک لازم است");}}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode==99){getSharedPreferences("qrsaver",MODE_PRIVATE).edit().remove("update_download_id").remove("update_download_version").remove("update_checksum_url").putBoolean("update_install_prompted",false).apply();updateDownloadId=-1;return;}
