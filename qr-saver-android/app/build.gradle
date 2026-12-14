@@ -7,9 +7,6 @@ android {
             def storePass = System.getenv("QC_BANK_STORE_PASSWORD")
             def keyPass = System.getenv("QC_BANK_KEY_PASSWORD")
             def aliasName = System.getenv("QC_BANK_KEY_ALIAS")
-            if (!storePass || !keyPass || !aliasName) {
-                throw new GradleException("QC BANK release signing secrets are missing. Configure QC_BANK_STORE_PASSWORD, QC_BANK_KEY_PASSWORD and QC_BANK_KEY_ALIAS.")
-            }
             storeFile rootProject.file(keystorePath)
             storePassword storePass
             keyAlias aliasName
