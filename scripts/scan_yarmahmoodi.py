@@ -11,7 +11,7 @@ import time
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 from urllib.request import Request, urlopen
 
 BASE = "https://yarmahmoodi.com/namha/rokhdad/خیزش-دی-۱۴۰۴/"
@@ -87,10 +87,10 @@ def fetch_page(page):
     if not parser.rows:
         raise RuntimeError(f"page {page}: no table rows parsed")
     max_page = 0
-    base_path = urlparse(BASE).path.rstrip("/") + "/"
+    base_path = unquote(urlparse(BASE).path).rstrip("/") + "/"
     for href in parser.links:
         absolute = urljoin(url, href)
-        path = urlparse(absolute).path
+        path = unquote(urlparse(absolute).path)
         if path.startswith(base_path):
             suffix = path[len(base_path):].strip("/")
             if suffix.isdigit():
