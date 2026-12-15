@@ -135,7 +135,7 @@ def collect_telegram(person,account):
         if row: found.append(row)
     return found[-80:],{"platform":"telegram","account":handle,"ok":True,"status":"ok","items":len(found[-80:])}
 
-def collect_youtube(person,account):
+def collect_youtube(person,account,known_ids):
     channel=account.get("channel_id","").strip()
     if not channel: return [],{"platform":"youtube","account":account.get("handle",""),"ok":False,"status":"channel_id_needed","items":0}
     import xml.etree.ElementTree as ET
@@ -148,6 +148,8 @@ def collect_youtube(person,account):
         link=entry.find("a:link",ns)
         url=link.attrib.get("href","") if link is not None else "https://www.youtube.com/watch?v="+video
         published=entry.findtext("a:published",default="",namespaces=ns)
+        if item_id("youtube",url,video) in known_ids:
+            continue
         description=entry.findtext("a:content",default="",namespaces=ns)
         body=description or title
         kind="video"
@@ -185,7 +187,7 @@ def main():
             if platform=="x": jobs.append((collect_x,(person,account,old)))
             elif platform=="bluesky": jobs.append((collect_bluesky,(person,account,{x.get("id") for x in old_items if x.get("platform")=="bluesky" and x.get("person_id")==person["id"]})))
             elif platform=="telegram": jobs.append((collect_telegram,(person,account)))
-            elif platform=="youtube": jobs.append((collect_youtube,(person,account)))
+            elif platform=="youtube": jobs.append((collect_youtube,(person,account,{x.get("id") for x in old_items if x.get("platform")=="youtube" and x.get("person_id")==person["id"]})))
             else: statuses.append({"person":person["name"],"platform":platform,"account":account.get("handle"),
                                     "ok":False,"status":"requires_platform_access","items":0})
     def run(job):
