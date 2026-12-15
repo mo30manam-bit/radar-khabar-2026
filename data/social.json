@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15T04:31:30.962972+00:00",
+  "updated": "2026-12-15T04:57:08.956073+00:00",
   "items": [
     {
       "id": "bd3cd8e5cfd3aea5d8e4dd6f",
@@ -259,6 +259,16 @@
       "items": 0
     },
     {
+      "person": "دونالد ترامپ",
+      "platform": "youtube",
+      "account": "DonaldJTrumpforPresident",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
+      "items": 0,
+      "error": "Platform API returned HTTP 503"
+    },
+    {
       "platform": "x",
       "account": "netanyahu",
       "ok": false,
@@ -273,6 +283,16 @@
       "items": 5
     },
     {
+      "person": "بنیامین نتانیاهو",
+      "platform": "youtube",
+      "account": "netanyahu",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
+      "items": 0,
+      "error": "Platform API returned HTTP 503"
+    },
+    {
       "platform": "x",
       "account": "SecScottBessent",
       "ok": false,
@@ -285,6 +305,16 @@
       "ok": false,
       "status": "needs_token",
       "items": 0
+    },
+    {
+      "person": "مارکو روبیو",
+      "platform": "youtube",
+      "account": "SenatorMarcoRubio",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
+      "items": 0,
+      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
@@ -350,11 +380,31 @@
       "items": 0
     },
     {
+      "person": "دونالد ترامپ",
+      "platform": "youtube",
+      "account": "DonaldJTrumpforPresident",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
+      "items": 0,
+      "error": "Platform API returned HTTP 503"
+    },
+    {
       "platform": "x",
       "account": "netanyahu",
       "ok": false,
       "status": "needs_token",
       "items": 0
+    },
+    {
+      "person": "بنیامین نتانیاهو",
+      "platform": "youtube",
+      "account": "netanyahu",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
+      "items": 0,
+      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
@@ -369,6 +419,16 @@
       "ok": false,
       "status": "needs_token",
       "items": 0
+    },
+    {
+      "person": "مارکو روبیو",
+      "platform": "youtube",
+      "account": "SenatorMarcoRubio",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
+      "items": 0,
+      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
