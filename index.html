@@ -276,19 +276,22 @@ html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color
 <section class="section-view" id="social">
 <style>
 .social-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
-.social-status{background:#fff;border:1px solid var(--line);padding:12px;font-size:11px;line-height:1.8}
-.social-status strong{display:block;font-size:13px;margin-bottom:4px}
+.social-status{background:var(--white);color:var(--ink);border:1px solid var(--line);padding:12px;font-size:11px;line-height:1.8}
+.social-status strong{display:block;color:var(--ink);font-size:13px;margin-bottom:4px}
+.social-status span,.social-status div{color:var(--ink)}
 .social-toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:15px 0}
-.social-toolbar input,.social-toolbar select{border:1px solid var(--line);background:#fff;padding:11px 12px;font:inherit;font-size:12px;min-width:180px}
+.social-toolbar input,.social-toolbar select{border:1px solid var(--line);background:var(--white);color:var(--ink);padding:11px 12px;font:inherit;font-size:12px;min-width:180px}
+.social-toolbar input::placeholder{color:var(--muted);opacity:1}
 .social-feed{display:grid;gap:12px}
-.social-post{background:#fff;border:1px solid var(--line);padding:16px 18px;box-shadow:var(--shadow)}
+.social-post{background:var(--white);color:var(--ink);border:1px solid var(--line);padding:16px 18px;box-shadow:var(--shadow)}
 .social-post-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:10px}
-.social-post h3{margin:8px 0;font-size:14px}
-.social-post .social-translation{font-size:13px;line-height:2;white-space:pre-wrap}
-.social-post details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:11px}
-.social-post details p{white-space:pre-wrap;line-height:1.9}
+.social-post h3{margin:8px 0;font-size:14px;color:var(--ink)}
+.social-post .social-translation{color:var(--ink);font-size:13px;line-height:2;white-space:pre-wrap}
+.social-post details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:11px;color:var(--ink)}
+.social-post details summary{color:var(--ink);cursor:pointer}
+.social-post details p{color:var(--ink);white-space:pre-wrap;line-height:1.9}
 .social-post a{color:var(--red);font-weight:800;font-size:11px}
-.social-chip{display:inline-block;background:#f1eee8;padding:3px 8px;margin-left:5px}
+.social-chip{display:inline-block;background:var(--soft);color:var(--ink);padding:3px 8px;margin-left:5px}
 @media(max-width:700px){.social-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.social-post{padding:13px}}
 </style>
 <div class="section-heading"><h2>پایش زنده اظهارات و شبکه‌های اجتماعی</h2><p>رصد مطالب عمومی، ترجمه فارسی و پیوند به منبع اصلی</p></div>
