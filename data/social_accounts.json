@@ -41,6 +41,13 @@
           "handle": "DonaldTrump",
           "url": "https://www.facebook.com/DonaldTrump/",
           "verification": "directory-confirmed"
+        },
+        {
+          "platform": "youtube",
+          "handle": "DonaldJTrumpforPresident",
+          "channel_id": "UCAql2DyGU2un1Ei2nMYsqOA",
+          "url": "https://www.youtube.com/@DonaldJTrumpforPresident",
+          "verification": "channel-id-verified"
         }
       ]
     },
@@ -66,6 +73,13 @@
           "handle": "b.netanyahu",
           "url": "https://www.instagram.com/b.netanyahu/",
           "verification": "directory-confirmed"
+        },
+        {
+          "platform": "youtube",
+          "handle": "netanyahu",
+          "channel_id": "UCzuhZvXZVi7KQAPbOQfBIgw",
+          "url": "https://www.youtube.com/@netanyahu",
+          "verification": "channel-id-verified"
         }
       ]
     },
@@ -129,6 +143,13 @@
           "handle": "marcorubio",
           "url": "https://www.instagram.com/marcorubio/",
           "verification": "directory-confirmed"
+        },
+        {
+          "platform": "youtube",
+          "handle": "SenatorMarcoRubio",
+          "channel_id": "UCh8t7sV_DBKz4A-RkL9feyg",
+          "url": "https://www.youtube.com/user/SenatorMarcoRubio",
+          "verification": "channel-id-verified"
         }
       ]
     },
