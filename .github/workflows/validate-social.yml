@@ -1,0 +1,61 @@
+name: Validate Social Monitor
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/collect_social.py"
+      - "data/social_accounts.json"
+      - "data/social.json"
+      - "index.html"
+      - ".github/workflows/validate-social.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Validate Python syntax
+        run: python -m py_compile scripts/collect_social.py
+      - name: Validate inline JavaScript in the site
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.active=False; self.parts=[]; self.current=[]
+              def handle_starttag(self, tag, attrs):
+                  if tag=="script":
+                      attrs=dict(attrs)
+                      if attrs.get("src") or attrs.get("type","").lower() in ("application/json","application/ld+json","importmap"):
+                          self.active=False
+                      else:
+                          self.active=True; self.current=[]
+              def handle_data(self, data):
+                  if self.active: self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag=="script" and self.active:
+                      self.parts.append("".join(self.current)); self.active=False
+          parser=Scripts()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          for i, script in enumerate(parser.parts):
+              Path(f"/tmp/radar-inline-{i}.js").write_text(script,encoding="utf-8")
+          print("Extracted",len(parser.parts),"inline scripts")
+          PY
+          for file in /tmp/radar-inline-*.js; do node --check "$file"; done
+      - name: Validate social JSON files
+        run: |
+          python - <<'PY'
+          import json
+          for path in ("data/social_accounts.json", "data/social.json"):
+              with open(path, encoding="utf-8") as handle:
+                  json.load(handle)
+              print("Valid JSON:", path)
+          PY
