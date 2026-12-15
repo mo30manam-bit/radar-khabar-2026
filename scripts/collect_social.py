@@ -93,8 +93,8 @@ def collect_x(person,account,old):
         else: url=None
     return found,{"platform":"x","account":handle,"ok":True,"status":"ok","items":len(found),"pages":pages,"newest_id":newest}
 
-def collect_bluesky(person,account):
-    handle=account["handle"].lstrip("@"); cursor=None; found=[]; pages=0
+def collect_bluesky(person,account,known_ids):
+    handle=account["handle"].lstrip("@"); cursor=None; found=[]; pages=0; stop_at_existing=False
     while pages<20:
         params={"actor":handle,"limit":100}
         if cursor: params["cursor"]=cursor
@@ -103,6 +103,9 @@ def collect_bluesky(person,account):
         for entry in feed:
             post=entry.get("post") or {}; record=post.get("record") or {}
             uri=post.get("uri",""); rkey=uri.rsplit("/",1)[-1]
+            if item_id("bluesky","",uri) in known_ids:
+                stop_at_existing=True
+                break
             author=(post.get("author") or {}).get("handle",handle)
             reason=entry.get("reason") or {}
             kind="repost" if reason.get("$type","").endswith("reasonRepost") else ("reply" if record.get("reply") else "post")
@@ -110,7 +113,9 @@ def collect_bluesky(person,account):
               "https://bsky.app/profile/"+author+"/post/"+rkey,record.get("createdAt"),uri,kind)
             if row: found.append(row)
         cursor=data.get("cursor")
-        if not cursor or len(feed)<100: break
+        # On the first run, seed only the latest page. Later runs page backward
+        # only until the first previously stored post is reached.
+        if stop_at_existing or not known_ids or not cursor or len(feed)<100: break
     return found,{"platform":"bluesky","account":handle,"ok":True,"status":"ok","items":len(found),"pages":pages}
 
 def collect_telegram(person,account):
@@ -158,7 +163,7 @@ def main():
                 statuses.append({"person":person["name"],"platform":platform,"account":account.get("handle"),
                                  "ok":False,"status":"needs_manual_confirmation","items":0}); continue
             if platform=="x": jobs.append((collect_x,(person,account,old)))
-            elif platform=="bluesky": jobs.append((collect_bluesky,(person,account)))
+            elif platform=="bluesky": jobs.append((collect_bluesky,(person,account,{x.get("id") for x in old_items if x.get("platform")=="bluesky" and x.get("person_id")==person["id"]})))
             elif platform=="telegram": jobs.append((collect_telegram,(person,account)))
             elif platform=="youtube": jobs.append((collect_youtube,(person,account)))
             else: statuses.append({"person":person["name"],"platform":platform,"account":account.get("handle"),
