@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15T11:42:17.170632+00:00",
+  "updated": "2026-12-15T13:08:56.761177+00:00",
   "items": [
     {
       "id": "bd3cd8e5cfd3aea5d8e4dd6f",
@@ -1118,9 +1118,9 @@
       "account": "DonaldJTrumpforPresident",
       "ok": true,
       "status": "ok",
-      "items": 15,
+      "items": 0,
       "transcripts": 0,
-      "transcript_unavailable": 15
+      "transcript_unavailable": 0
     },
     {
       "platform": "x",
@@ -1141,9 +1141,9 @@
       "account": "netanyahu",
       "ok": true,
       "status": "ok",
-      "items": 15,
+      "items": 0,
       "transcripts": 0,
-      "transcript_unavailable": 15
+      "transcript_unavailable": 0
     },
     {
       "platform": "x",
@@ -1164,9 +1164,9 @@
       "account": "SenatorMarcoRubio",
       "ok": true,
       "status": "ok",
-      "items": 15,
+      "items": 0,
       "transcripts": 0,
-      "transcript_unavailable": 15
+      "transcript_unavailable": 0
     },
     {
       "platform": "x",
