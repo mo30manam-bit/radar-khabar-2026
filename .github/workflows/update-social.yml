@@ -30,6 +30,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Install optional YouTube transcript support
+        run: python -m pip install --disable-pip-version-check youtube-transcript-api
       - name: Collect public posts and translate full text
         env:
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
