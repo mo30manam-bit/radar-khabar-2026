@@ -332,8 +332,8 @@
     },
     {
       "platform": "bluesky",
-      "status": "ready",
-      "detail": "خوراک عمومی حساب‌ها."
+      "status": "not_configured",
+      "detail": "خوراک عمومی Bluesky فقط پس از ثبت شناسه حساب‌های تأییدشده قابل پایش است؛ در حال حاضر حسابی در فهرست ثبت نشده است."
     },
     {
       "platform": "telegram",
@@ -362,8 +362,8 @@
     },
     {
       "platform": "youtube",
-      "status": "channel_ids_needed",
-      "detail": "شناسه کانال‌های رسمی باید در فهرست ثبت شود."
+      "status": "error",
+      "detail": "شناسه کانال‌ها برای سه حساب ثبت شده، اما آخرین دریافت خوراک برای هر سه با HTTP 503 ناموفق بوده است."
     },
     {
       "platform": "tiktok",
