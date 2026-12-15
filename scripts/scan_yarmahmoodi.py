@@ -17,6 +17,7 @@ from urllib.request import Request, urlopen
 BASE = "https://yarmahmoodi.com/namha/rokhdad/خیزش-دی-۱۴۰۴/"
 OUT = Path("data/yarmahmoodi-candidates.json")
 MAX_PAGES = 60
+MIN_EXPECTED_ROWS = 4000
 HEADERS = {
     "User-Agent": "RadarKhabar/1.0 (memorial source discovery; attribution retained)",
     "Accept": "text/html",
@@ -168,14 +169,16 @@ def main():
     per_page = {}
     for page in range(1, discovered_max + 1):
         rows = parse_rows(pages[page][0], page)
+        if not rows:
+            raise SystemExit(f"Page {page} returned no parsed memorial rows; refusing a partial scan.")
         per_page[str(page)] = len(rows)
         for row in rows:
             if normalize_name(row["name"]) in existing:
                 row["review_status"] = "already_in_memorial"
             candidates[row["id"]] = row
 
-    if not candidates:
-        raise SystemExit("No candidates parsed; previous candidate file preserved.")
+    if len(candidates) < MIN_EXPECTED_ROWS:
+        raise SystemExit(f"Only {len(candidates)} candidates parsed; expected at least {MIN_EXPECTED_ROWS}. Previous candidate file preserved.")
     payload = {
         "updated": datetime.now(timezone.utc).isoformat(),
         "source": "اندیشکده یارمحمودی – جاویدنامان خیزش دی ۱۴۰۴",
