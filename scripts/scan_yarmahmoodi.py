@@ -76,6 +76,24 @@ def normalize_name(value):
 def page_url(page):
     return BASE if page == 1 else urljoin(BASE, f"{page}/")
 
+def candidate_id(name, age, date, city, reported_status, under18):
+    identity = "|".join((
+        normalize_name(name), clean(age), clean(date), normalize_name(city),
+        clean(reported_status), str(bool(under18))
+    ))
+    return hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
+
+def existing_match_status(row, existing_records):
+    matches = [p for p in existing_records if normalize_name(p.get("name", "")) == normalize_name(row["name"])]
+    if not matches:
+        return "needs_independent_crosscheck"
+    for p in matches:
+        same_city = bool(row["city_as_listed"]) and normalize_name(row["city_as_listed"]) == normalize_name(p.get("city", ""))
+        same_day = bool(row["date_as_listed"]) and normalize_name(row["date_as_listed"]) == normalize_name(p.get("day", ""))
+        if same_city and same_day:
+            return "already_in_memorial_exact"
+    return "possible_name_match"
+
 def fetch_page(page):
     url = page_url(page)
     request = Request(url, headers=HEADERS)
@@ -120,10 +138,10 @@ def parse_rows(parser, page):
             if link.get("href"):
                 individual = urljoin(page_url(page), link["href"])
                 break
-        identity = "|".join((normalize_name(name), date, city))
-        record_id = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
+        record_id = candidate_id(name, age, date, city, reported_status, under18)
         output.append({
             "id": record_id,
+            "variant_group_key": normalize_name(name),
             "name": name,
             "age_as_listed": age,
             "under_18_label": under18,
@@ -141,12 +159,12 @@ def main():
     if not memorial_path.exists():
         raise SystemExit("data/memorial.json is missing; refusing to run.")
     memorial = json.loads(memorial_path.read_text(encoding="utf-8"))
-    existing = {
-        normalize_name(person.get("name", ""))
+    existing_records = [
+        {"name": person.get("name", ""), "day": day.get("date", ""), "city": person.get("city", "")}
         for day in memorial.get("days", [])
         for person in day.get("people", [])
         if person.get("name")
-    }
+    ]
 
     first, discovered_max = fetch_page(1)
     if discovered_max < 2:
@@ -173,8 +191,7 @@ def main():
             raise SystemExit(f"Page {page} returned no parsed memorial rows; refusing a partial scan.")
         per_page[str(page)] = len(rows)
         for row in rows:
-            if normalize_name(row["name"]) in existing:
-                row["review_status"] = "already_in_memorial"
+            row["review_status"] = existing_match_status(row, existing_records)
             candidates[row["id"]] = row
 
     if len(candidates) < MIN_EXPECTED_ROWS:
