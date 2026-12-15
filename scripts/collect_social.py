@@ -218,15 +218,25 @@ def main():
     x_failures=[x for x in statuses if x.get("platform")=="x" and not x.get("ok")]
     x_token=os.getenv("X_BEARER_TOKEN","").strip()
     x_state="token_rejected" if any(x.get("status")=="unauthorized" for x in x_failures) else ("needs_token" if not x_token else "ready")
+    bluesky_accounts=[a for p in config.get("people",[]) for a in p.get("accounts",[]) if a.get("platform")=="bluesky"]
+    youtube_statuses=[x for x in statuses if x.get("platform")=="youtube"]
+    bluesky_state="ready" if bluesky_accounts else "not_configured"
+    youtube_state=("ready" if any(x.get("ok") for x in youtube_statuses)
+                   else ("error" if youtube_statuses else "channel_ids_needed"))
+    youtube_detail=("حداقل یک خوراک کانال عمومی با موفقیت دریافت شد."
+                    if youtube_state=="ready" else
+                    ("شناسه‌ها ثبت شده‌اند، اما دریافت خوراک ناموفق بوده است: "+
+                     "; ".join(str(x.get("http_status") or x.get("status")) for x in youtube_statuses[:4])
+                     if youtube_statuses else "شناسه کانال‌های رسمی باید در فهرست ثبت شود."))
     platforms=[
       {"platform":"x","status":x_state,"detail":"API رسمی X؛ recent search دارای پنجره زمانی و سهمیه است. در صورت HTTP 401 توکن باید در تنظیمات GitHub اصلاح شود."},
-      {"platform":"bluesky","status":"ready","detail":"خوراک عمومی حساب‌ها."},
+      {"platform":"bluesky","status":bluesky_state,"detail":"خوراک عمومی Bluesky فقط پس از ثبت شناسه حساب‌های تأییدشده قابل پایش است." if not bluesky_accounts else "خوراک عمومی حساب‌های ثبت‌شده."},
       {"platform":"telegram","status":"ready","detail":"پیش‌نمایش عمومی کانال‌ها؛ بهترین تلاش."},
       {"platform":"truth_social","status":"requires_licensed_access","detail":"نیازمند Truth API یا ارائه‌دهنده دارای مجوز و مستندات رسمی."},
       {"platform":"threads","status":"requires_meta_review","detail":"نیازمند مجوز کشف پروفایل عمومی و توکن تأییدشده Meta."},
       {"platform":"instagram","status":"limited","detail":"API عمومی برای پایش نامحدود حساب‌های دلخواه وجود ندارد."},
       {"platform":"facebook","status":"limited","detail":"دسترسی به محتوای صفحات تابع مجوزهای Meta است."},
-      {"platform":"youtube","status":"channel_ids_needed","detail":"شناسه کانال‌های رسمی باید در فهرست ثبت شود."},
+      {"platform":"youtube","status":youtube_state,"detail":youtube_detail},
       {"platform":"tiktok","status":"limited","detail":"API پژوهشی/تجاری محدود و نیازمند تأیید است."}
     ]
     payload={"updated":now(),"items":all_items[:5000],"accounts":statuses,"platforms":platforms,
