@@ -1,5 +1,5 @@
 import unittest
-from scripts.scan_yarmahmoodi import PageParser, parse_rows, normalize_name
+from scripts.scan_yarmahmoodi import PageParser, parse_rows, normalize_name, page_url
 
 class YarmahmoodiParserTests(unittest.TestCase):
     def test_extracts_pagination_and_row_fields(self):
@@ -19,6 +19,9 @@ class YarmahmoodiParserTests(unittest.TestCase):
         self.assertEqual(rows[0]["date_as_listed"], "۱۳ دی ۱۴۰۴")
         self.assertEqual(rows[0]["city_as_listed"], "هفشجان")
         self.assertIn("/namha/person/soroush/", rows[0]["individual_source_url"])
+
+    def test_source_url_is_ascii_safe(self):
+        self.assertTrue(page_url(1).isascii())
 
     def test_name_normalization(self):
         self.assertEqual(normalize_name("سروش‌ سلیمانی"), normalize_name("سروش سلیمانی"))
