@@ -141,16 +141,36 @@ def collect_youtube(person,account):
     import xml.etree.ElementTree as ET
     root=ET.fromstring(get_text("https://www.youtube.com/feeds/videos.xml?channel_id="+channel))
     ns={"a":"http://www.w3.org/2005/Atom","yt":"http://www.youtube.com/xml/schemas/2015"}
-    found=[]
+    found=[]; transcript_count=0; transcript_errors=0
     for entry in root.findall("a:entry",ns):
         video=entry.findtext("yt:videoId",default="",namespaces=ns)
         title=entry.findtext("a:title",default="",namespaces=ns)
         link=entry.find("a:link",ns)
         url=link.attrib.get("href","") if link is not None else "https://www.youtube.com/watch?v="+video
         published=entry.findtext("a:published",default="",namespaces=ns)
-        row=make_item(person,"youtube",account.get("handle",""),title,url,published,video,"video")
-        if row: found.append(row)
-    return found,{"platform":"youtube","account":account.get("handle",""),"ok":True,"status":"ok","items":len(found)}
+        description=entry.findtext("a:content",default="",namespaces=ns)
+        body=description or title
+        kind="video"
+        transcript_status="unavailable"
+        if video:
+            try:
+                from youtube_transcript_api import YouTubeTranscriptApi
+                transcript=YouTubeTranscriptApi().fetch(video)
+                lines=[getattr(x,"text","") for x in transcript]
+                spoken=" ".join(x.strip() for x in lines if x and x.strip())
+                if spoken:
+                    body=spoken
+                    kind="video_transcript"
+                    transcript_status="available"
+                    transcript_count+=1
+            except Exception:
+                transcript_errors+=1
+        row=make_item(person,"youtube",account.get("handle",""),body,url,published,video,kind)
+        if row:
+            row["video_title"]=title
+            row["transcript_status"]=transcript_status
+            found.append(row)
+    return found,{"platform":"youtube","account":account.get("handle",""),"ok":True,"status":"ok","items":len(found),"transcripts":transcript_count,"transcript_unavailable":transcript_errors}
 
 def main():
     config=read(CONFIG,{"people":[]}); old=read(OUTPUT,{})
