@@ -28,7 +28,7 @@ jobs:
           node-version: "22"
       - name: Validate Yarmahmoodi scanner and parser tests
         run: |
-          python -m py_compile scripts/scan_yarmahmoodi.py
+          python -m py_compile scripts/update_memorial.py scripts/scan_yarmahmoodi.py
           python -m unittest discover -s tests -v
       - name: Validate memorial JSON and dynamic rendering hooks
         run: |
