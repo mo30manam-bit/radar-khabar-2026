@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15T06:19:32.491090+00:00",
+  "updated": "2026-12-15T06:21:17.919207+00:00",
   "source": "اندیشکده یارمحمودی – جاویدنامان خیزش دی ۱۴۰۴",
   "source_url": "https://yarmahmoodi.com/namha/rokhdad/%D8%AE%DB%8C%D8%B2%D8%B4-%D8%AF%DB%8C-%DB%B1%DB%B4%DB%B0%DB%B4/",
   "pages_scanned": 15,
@@ -125,7 +125,7 @@
       "reported_status": "در اعتراضات کشته شد",
       "source_page": "https://yarmahmoodi.com/namha/rokhdad/%D8%AE%DB%8C%D8%B2%D8%B4-%D8%AF%DB%8C-%DB%B1%DB%B4%DB%B0%DB%B4/",
       "individual_source_url": null,
-      "review_status": "needs_independent_crosscheck"
+      "review_status": "already_in_memorial_exact"
     },
     {
       "id": "50b007f1d4926c5e3a03",
@@ -151,7 +151,7 @@
       "reported_status": "در اعتراضات کشته شد",
       "source_page": "https://yarmahmoodi.com/namha/rokhdad/%D8%AE%DB%8C%D8%B2%D8%B4-%D8%AF%DB%8C-%DB%B1%DB%B4%DB%B0%DB%B4/",
       "individual_source_url": null,
-      "review_status": "needs_independent_crosscheck"
+      "review_status": "possible_name_match"
     },
     {
       "id": "e7e62f87011a7649f525",
@@ -177,7 +177,7 @@
       "reported_status": "در اعتراضات کشته شد",
       "source_page": "https://yarmahmoodi.com/namha/rokhdad/%D8%AE%DB%8C%D8%B2%D8%B4-%D8%AF%DB%8C-%DB%B1%DB%B4%DB%B0%DB%B4/",
       "individual_source_url": "https://yarmahmoodi.com/namha/nam/07065/",
-      "review_status": "needs_independent_crosscheck"
+      "review_status": "possible_name_match"
     },
     {
       "id": "5534961678c25494e5a8",
@@ -359,7 +359,7 @@
       "reported_status": "در اعتراضات کشته شد",
       "source_page": "https://yarmahmoodi.com/namha/rokhdad/%D8%AE%DB%8C%D8%B2%D8%B4-%D8%AF%DB%8C-%DB%B1%DB%B4%DB%B0%DB%B4/",
       "individual_source_url": "https://yarmahmoodi.com/namha/nam/02044/",
-      "review_status": "needs_independent_crosscheck"
+      "review_status": "already_in_memorial_exact"
     },
     {
       "id": "ab9dfe24f0bce40bc5e3",
@@ -502,7 +502,7 @@
       "reported_status": "در اعتراضات کشته شد",
       "source_page": "https://yarmahmoodi.com/namha/rokhdad/%D8%AE%DB%8C%D8%B2%D8%B4-%D8%AF%DB%8C-%DB%B1%DB%B4%DB%B0%DB%B4/",
       "individual_source_url": null,
-      "review_status": "needs_independent_crosscheck"
+      "review_status": "possible_name_match"
     },
     {
       "id": "aa64b900d4b845642271",
@@ -7262,7 +7262,7 @@
       "reported_status": "در اعتراضات کشته شد",
       "source_page": "https://yarmahmoodi.com/namha/rokhdad/%D8%AE%DB%8C%D8%B2%D8%B4-%D8%AF%DB%8C-%DB%B1%DB%B4%DB%B0%DB%B4/2/",
       "individual_source_url": "https://yarmahmoodi.com/namha/nam/02081/",
-      "review_status": "needs_independent_crosscheck"
+      "review_status": "possible_name_match"
     },
     {
       "id": "2af608460f903dd5e55d",
@@ -7899,7 +7899,7 @@
       "reported_status": "در اعتراضات کشته شد",
       "source_page": "https://yarmahmoodi.com/namha/rokhdad/%D8%AE%DB%8C%D8%B2%D8%B4-%D8%AF%DB%8C-%DB%B1%DB%B4%DB%B0%DB%B4/2/",
       "individual_source_url": "https://yarmahmoodi.com/namha/nam/02223/",
-      "review_status": "needs_independent_crosscheck"
+      "review_status": "already_in_memorial_exact"
     },
     {
       "id": "b7e8f20a2bf014f873d3",
