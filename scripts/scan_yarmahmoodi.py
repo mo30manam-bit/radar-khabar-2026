@@ -168,7 +168,7 @@ def main():
     candidates = {}
     per_page = {}
     for page in range(1, discovered_max + 1):
-        rows = parse_rows(pages[page][0], page)
+        rows = parse_rows(pages[page], page)
         if not rows:
             raise SystemExit(f"Page {page} returned no parsed memorial rows; refusing a partial scan.")
         per_page[str(page)] = len(rows)
