@@ -11,10 +11,10 @@ import time
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urljoin, urlparse
+from urllib.parse import quote, unquote, urljoin, urlparse
 from urllib.request import Request, urlopen
 
-BASE = "https://yarmahmoodi.com/namha/rokhdad/خیزش-دی-۱۴۰۴/"
+BASE = "https://yarmahmoodi.com/namha/rokhdad/" + quote("خیزش-دی-۱۴۰۴", safe="") + "/"
 OUT = Path("data/yarmahmoodi-candidates.json")
 MAX_PAGES = 60
 MIN_EXPECTED_ROWS = 4000
