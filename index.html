@@ -293,6 +293,18 @@ html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color
 .social-post a{color:var(--red);font-weight:800;font-size:11px}
 .social-chip{display:inline-block;background:var(--soft);color:var(--ink);padding:3px 8px;margin-left:5px}
 @media(max-width:700px){.social-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.social-post{padding:13px}}
+/* Hard-scope contrast rules to the social monitoring section in every appearance mode. */
+#social{color:var(--ink)!important}
+#social .section-heading h2,#social .section-heading p{color:var(--ink)!important}
+#social .notice{background:var(--soft)!important;color:var(--ink)!important;border-right-color:var(--gold)!important}
+#social .social-status,#social .social-post{background:var(--white)!important;color:var(--ink)!important}
+#social .social-status *:not(a),#social .social-post *:not(a){color:inherit}
+#social .social-status strong,#social .social-post h3,#social .social-post .social-translation,#social .social-post details,#social .social-post details summary,#social .social-post details p{color:var(--ink)!important}
+#social .social-post-head{color:var(--muted)!important}
+#social .social-toolbar input,#social .social-toolbar select{background:var(--white)!important;color:var(--ink)!important;border-color:var(--line)!important}
+#social .social-toolbar input::placeholder{color:var(--muted)!important;opacity:1}
+#social .social-chip{background:var(--soft)!important;color:var(--ink)!important}
+#social .social-status a,#social .social-post a{color:var(--red)!important}
 </style>
 <div class="section-heading"><h2>پایش زنده اظهارات و شبکه‌های اجتماعی</h2><p>رصد مطالب عمومی، ترجمه فارسی و پیوند به منبع اصلی</p></div>
 <div class="notice">این بخش فقط محتوای عمومی قابل‌دسترسی را نمایش می‌دهد. وضعیت هر شبکه و حساب جداگانه گزارش می‌شود؛ نبود پست به معنی نبود انتشار نیست اگر دسترسی منبع فعال نباشد.</div>
