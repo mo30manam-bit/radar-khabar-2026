@@ -1,0 +1,78 @@
+name: Validate Memorial Data and UI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "data/memorial.json"
+      - "index.html"
+      - ".github/workflows/validate-memorial.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate memorial JSON and dynamic rendering hooks
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("data/memorial.json").read_text(encoding="utf-8"))
+          assert isinstance(data.get("days"), list) and data["days"], "days must be a non-empty list"
+          total = 0
+          for day in data["days"]:
+              assert day.get("date"), "every day needs a date"
+              assert isinstance(day.get("people"), list), "every day needs a people array"
+              for person in day["people"]:
+                  assert isinstance(person.get("name"), str) and person["name"].strip(), "person name is required"
+                  total += 1
+          html = Path("index.html").read_text(encoding="utf-8")
+          assert 'id="memorial-days"' in html, "dynamic memorial day container is missing"
+          assert 'const dayContainer=$("memorial-days")' in html, "dynamic memorial renderer is missing"
+          assert "additional_sources" in html, "additional source links are not rendered"
+          print(f"Valid memorial JSON: {total} records across {len(data['days'])} date groups")
+          PY
+      - name: Check inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.items, self.current = [], None
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      attrs = dict(attrs)
+                      kind = attrs.get("type", "").lower()
+                      self.current = [] if not kind or kind in ("text/javascript", "application/javascript", "module") else None
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.current is not None:
+                      source = "".join(self.current).strip()
+                      if source: self.items.append(source)
+                      self.current = None
+          parser = Scripts()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          if not parser.items:
+              raise SystemExit("No inline JavaScript blocks found")
+          for i, source in enumerate(parser.items, 1):
+              Path(f"/tmp/radar-inline-{i}.js").write_text(source, encoding="utf-8")
+          Path("/tmp/radar-inline-count").write_text(str(len(parser.items)))
+          print(f"Extracted {len(parser.items)} inline JavaScript blocks")
+          PY
+          count=$(cat /tmp/radar-inline-count)
+          for i in $(seq 1 "$count"); do node --check "/tmp/radar-inline-$i.js"; done
