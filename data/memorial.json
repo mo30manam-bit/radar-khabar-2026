@@ -91,10 +91,6 @@
       "url": "https://iranwire.com/fa/news-1/147249-خداداد-شیروانی-با-شلیک-مستقیم-نیروهای-امنیتی-در-مرودشت-کشته-شد/"
     },
     {
-      "name": "بی‌بی‌سی فارسی – گزارش جان‌باختگان",
-      "url": "https://www.bbc.com/persian/articles/cj4l8dkw851o"
-    },
-    {
       "name": "ایران‌وایر – امیرمحمد کوهکن، مربی و داور فوتسال",
       "url": "https://iranwire.com/fa/news-1/147281-امیرمحمد-کوهکن-مربی-و-داور-فوتبال-با-شلیک-نیروهای-امنیتی-کشته-شد/"
     },
@@ -127,10 +123,6 @@
       "url": "https://hengaw.org/fa/content/article-38943"
     },
     {
-      "name": "سازمان حقوق بشر هانا – روبینا امینیان",
-      "url": "https://hanahr.org/fa/اخبار/گزارش-هانا-از-کشته-شدن-روبینا-امینیان-دختر-کُرد-در-اعتراضات-تهران/"
-    },
-    {
       "name": "ایران‌وایر – فهرست جان‌باختگان",
       "url": "https://iranwire.com/fa/special-features/149025-کشتهشدگان-اعتراضات-۱۴۰۴/"
     },
@@ -139,12 +131,32 @@
       "url": "https://hengaw.org/fa/content/article-39036"
     },
     {
-      "name": "سازمان حقوق بشر هانا – سجاد فیضی",
-      "url": "https://hanahr.org/fa/اخبار/اعتراضات-دی-ماه-جانباختن-سجاد-فیضی-در-پی-شلیک-مستقیم-نیروهای-سرکوبگر-در-کرمانشاه/"
-    },
-    {
       "name": "شبکه حقوق بشر کردستان – گزارش اعتراضات کرمانشاه",
       "url": "https://kurdistanhumanrights.org/fa/publications-fa/special-reports-fa/2026/01/18/p46417"
+    },
+    {
+      "name": "هانا – گزارش روبینا امینیان",
+      "url": "https://hanahr.org/fa/%D8%A7%D8%AE%D8%A8%D8%A7%D8%B1/%DA%AF%D8%B2%D8%A7%D8%B1%D8%B4-%D9%87%D8%A7%D9%86%D8%A7-%D8%A7%D8%B2-%DA%A9%D8%B4%D8%AA%D9%87-%D8%B4%D8%AF%D9%86-%D8%B1%D9%88%D8%A8%DB%8C%D9%86%D8%A7-%D8%A7%D9%85%DB%8C%D9%86%DB%8C%D8%A7%D9%86-%D8%AF/"
+    },
+    {
+      "name": "هانا – گزارش سجاد فیضی",
+      "url": "https://hanahr.org/fa/%D8%A7%D8%AE%D8%A8%D8%A7%D8%B1/%D8%A7%D8%B9%D8%AA%D8%B1%D8%A7%D8%B6%D8%A7%D8%AA-%D8%AF%DB%8C-%D9%85%D8%A7%DB%95-%D8%AC%D8%A7%D9%86%D8%A8%D8%A7%D8%AE%D8%AA%D9%86-%D8%B3%D8%AC%D8%A7%D8%AF-%D9%81%DB%8C%D8%B6%DB%8C-%D8%AF%D8%B1-%D9%BE/"
+    },
+    {
+      "name": "هه‌نگاو – سجاد فیضی",
+      "url": "https://nusingay-digital.hengaw.org/fa/content/article-39036"
+    },
+    {
+      "name": "ایران‌وایر – خداداد شیروانی",
+      "url": "https://iranwire.com/fa/news-1/147249-%D8%AE%D8%AF%D8%A7%D8%AF%D8%A7%D8%AF-%D8%B4%DB%8C%D8%B1%D9%88%D8%A7%D9%86%DB%8C-%D8%A8%D8%A7-%D8%B4%D9%84%DB%8C%DA%A9-%D9%85%D8%B3%D8%AA%D9%82%DB%8C%D9%85-%D9%86%DB%8C%D8%B1%D9%88%D9%87%D8%A7%DB%8C-%D8%A7%D9%85%D9%86%DB%8C%D8%AA%DB%8C-%D8%AF%D8%B1-%D9%85%D8%B1%D9%88%D8%AF%D8%B4%D8%AA-%DA%A9%D8%B4%D8%AA%D9%87-%D8%B4%D8%AF/"
+    },
+    {
+      "name": "ایران‌وایر – امیرمحمد کوهکن",
+      "url": "https://iranwire.com/fa/news-1/147281-%D8%A7%D9%85%DB%8C%D8%B1%D9%85%D8%AD%D9%85%D8%AF-%DA%A9%D9%88%D9%87%DA%A9%D9%86-%D9%85%D8%B1%D8%A8%DB%8C-%D9%88-%D8%AF%D8%A7%D9%88%D8%B1-%D9%81%D9%88%D8%AA%D8%A8%D8%A7%D9%84-%D8%A8%D8%A7-%D8%B4%D9%84%DB%8C%DA%A9-%D9%86%DB%8C%D8%B1%D9%88%D9%87%D8%A7%DB%8C-%D8%A7%D9%85%D9%86%DB%8C%D8%AA%DB%8C-%DA%A9%D8%B4%D8%AA%D9%87-%D8%B4%D8%AF/"
+    },
+    {
+      "name": "بنیاد برومند – داریوش انصاری بختیاروند",
+      "url": "https://www.iranrights.org/fa/memorial/story/87306/dariush-ansari-bakhtiarvand"
     }
   ],
   "days": [
@@ -156,7 +168,7 @@
           "name": "داریوش انصاری بختیاروند",
           "age": "۳۷",
           "city": "فولادشهر",
-          "source_url": "https://www.iranrights.org/fa/memorial/correct/87306/dariush-ansari-bakhtiarvand",
+          "source_url": "https://www.iranrights.org/fa/memorial/story/87306/dariush-ansari-bakhtiarvand",
           "source_name": "بنیاد عبدالرحمن برومند – پرونده داریوش انصاری بختیاروند",
           "reported_circumstance": "ایران‌اینترنشنال گزارش کرده است که او در اعتراضات فولادشهر بر اثر شلیک مستقیم گلوله کشته شد؛ پلیس آگاهی استان اصفهان نیز مرگ شهروندی ۳۷ ساله در فولادشهر در همان شب را تأیید کرده است.",
           "additional_sources": [
@@ -241,11 +253,7 @@
             },
             {
               "name": "ایران‌وایر – گزارش خداداد شیروانی",
-              "url": "https://iranwire.com/fa/news-1/147249-خداداد-شیروانی-با-شلیک-مستقیم-نیروهای-امنیتی-در-مرودشت-کشته-شد/"
-            },
-            {
-              "name": "بی‌بی‌سی فارسی – گزارش جان‌باختگان",
-              "url": "https://www.bbc.com/persian/articles/cj4l8dkw851o"
+              "url": "https://iranwire.com/fa/news-1/147249-%D8%AE%D8%AF%D8%A7%D8%AF%D8%A7%D8%AF-%D8%B4%DB%8C%D8%B1%D9%88%D8%A7%D9%86%DB%8C-%D8%A8%D8%A7-%D8%B4%D9%84%DB%8C%DA%A9-%D9%85%D8%B3%D8%AA%D9%82%DB%8C%D9%85-%D9%86%DB%8C%D8%B1%D9%88%D9%87%D8%A7%DB%8C-%D8%A7%D9%85%D9%86%DB%8C%D8%AA%DB%8C-%D8%AF%D8%B1-%D9%85%D8%B1%D9%88%D8%AF%D8%B4%D8%AA-%DA%A9%D8%B4%D8%AA%D9%87-%D8%B4%D8%AF/"
             }
           ],
           "crosscheck_note": "نام، شهر و تاریخ ۱۱ دی با چند منبع مستقل تطبیق دارد. نام خانوادگی در برخی گزارش‌ها به شکل «شیروانی منفرد» آمده و سن نیز ۳۳ یا ۳۷ سال گزارش شده است؛ سن خالی گذاشته شد."
@@ -291,7 +299,7 @@
           "name": "امیرمحمد کوهکن",
           "age": "۲۶",
           "city": "نی‌ریز",
-          "source_url": "https://iranwire.com/fa/news-1/147281-امیرمحمد-کوهکن-مربی-و-داور-فوتبال-با-شلیک-نیروهای-امنیتی-کشته-شد/",
+          "source_url": "https://iranwire.com/fa/news-1/147281-%D8%A7%D9%85%DB%8C%D8%B1%D9%85%D8%AD%D9%85%D8%AF-%DA%A9%D9%88%D9%87%DA%A9%D9%86-%D9%85%D8%B1%D8%A8%DB%8C-%D9%88-%D8%AF%D8%A7%D9%88%D8%B1-%D9%81%D9%88%D8%AA%D8%A8%D8%A7%D9%84-%D8%A8%D8%A7-%D8%B4%D9%84%DB%8C%DA%A9-%D9%86%DB%8C%D8%B1%D9%88%D9%87%D8%A7%DB%8C-%D8%A7%D9%85%D9%86%DB%8C%D8%AA%DB%8C-%DA%A9%D8%B4%D8%AA%D9%87-%D8%B4%D8%AF/",
           "source_name": "ایران‌وایر – امیرمحمد کوهکن، مربی و داور فوتسال",
           "reported_circumstance": "ایران‌وایر گزارش کرده است که او در اعتراضات نی‌ریز با شلیک مستقیم نیروهای امنیتی کشته شد.",
           "additional_sources": [
@@ -781,7 +789,7 @@
             },
             {
               "name": "سازمان حقوق بشر هانا – روبینا امینیان",
-              "url": "https://hanahr.org/fa/اخبار/گزارش-هانا-از-کشته-شدن-روبینا-امینیان-دختر-کُرد-در-اعتراضات-تهران/"
+              "url": "https://hanahr.org/fa/%D8%A7%D8%AE%D8%A8%D8%A7%D8%B1/%DA%AF%D8%B2%D8%A7%D8%B1%D8%B4-%D9%87%D8%A7%D9%86%D8%A7-%D8%A7%D8%B2-%DA%A9%D8%B4%D8%AA%D9%87-%D8%B4%D8%AF%D9%86-%D8%B1%D9%88%D8%A8%DB%8C%D9%86%D8%A7-%D8%A7%D9%85%DB%8C%D9%86%DB%8C%D8%A7%D9%86-%D8%AF/"
             },
             {
               "name": "ایران‌وایر – فهرست جان‌باختگان",
@@ -794,13 +802,13 @@
           "name": "سجاد فیضی",
           "age": "",
           "city": "کرمانشاه",
-          "source_url": "https://hengaw.org/fa/content/article-39036",
+          "source_url": "https://nusingay-digital.hengaw.org/fa/content/article-39036",
           "source_name": "هه‌نگاو – قتل حکومتی سجاد فیضی و دو شهروند دیگر در کرمانشاه",
           "reported_circumstance": "هه‌نگاو، شبکه حقوق بشر کردستان و سازمان حقوق بشر هانا گزارش کرده‌اند که او در اعتراضات کرمانشاه با شلیک مستقیم نیروهای حکومتی کشته شد.",
           "additional_sources": [
             {
               "name": "سازمان حقوق بشر هانا – سجاد فیضی",
-              "url": "https://hanahr.org/fa/اخبار/اعتراضات-دی-ماه-جانباختن-سجاد-فیضی-در-پی-شلیک-مستقیم-نیروهای-سرکوبگر-در-کرمانشاه/"
+              "url": "https://hanahr.org/fa/%D8%A7%D8%AE%D8%A8%D8%A7%D8%B1/%D8%A7%D8%B9%D8%AA%D8%B1%D8%A7%D8%B6%D8%A7%D8%AA-%D8%AF%DB%8C-%D9%85%D8%A7%DB%95-%D8%AC%D8%A7%D9%86%D8%A8%D8%A7%D8%AE%D8%AA%D9%86-%D8%B3%D8%AC%D8%A7%D8%AF-%D9%81%DB%8C%D8%B6%DB%8C-%D8%AF%D8%B1-%D9%BE/"
             },
             {
               "name": "شبکه حقوق بشر کردستان – گزارش اعتراضات کرمانشاه",
