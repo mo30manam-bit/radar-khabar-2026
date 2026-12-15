@@ -32,7 +32,7 @@ jobs:
           python-version: "3.12"
       - name: Collect public posts and translate full text
         env:
-          X_BEARER_TOKEN: \${{ secrets.X_BEARER_TOKEN }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
         run: python scripts/collect_social.py
       - name: Commit refreshed social feed
         run: |
