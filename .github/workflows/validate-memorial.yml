@@ -6,6 +6,9 @@ on:
     paths:
       - "data/memorial.json"
       - "index.html"
+      - "scripts/scan_yarmahmoodi.py"
+      - "tests/test_scan_yarmahmoodi.py"
+      - ".github/workflows/update-memorial.yml"
       - ".github/workflows/validate-memorial.yml"
   workflow_dispatch:
 
@@ -23,6 +26,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Validate Yarmahmoodi scanner and parser tests
+        run: |
+          python -m py_compile scripts/scan_yarmahmoodi.py
+          python -m unittest discover -s tests -v
       - name: Validate memorial JSON and dynamic rendering hooks
         run: |
           python - <<'PY'
