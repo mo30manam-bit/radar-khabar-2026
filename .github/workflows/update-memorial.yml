@@ -1,5 +1,12 @@
 name: Daily Memorial Update
 on:
+  push:
+    branches: [feature/memorial-expansion-review]
+    paths:
+      - "scripts/update_memorial.py"
+      - "scripts/scan_yarmahmoodi.py"
+      - "data/memorial.json"
+      - ".github/workflows/update-memorial.yml"
   schedule:
     - cron: "35 2 * * *"
   workflow_dispatch:
