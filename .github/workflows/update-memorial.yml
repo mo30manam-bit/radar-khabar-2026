@@ -1,5 +1,12 @@
 name: Daily Memorial Update
 on:
+  push:
+    branches: [feature/memorial-expansion-review]
+    paths:
+      - "scripts/update_memorial.py"
+      - "scripts/scan_yarmahmoodi.py"
+      - "data/memorial.json"
+      - ".github/workflows/update-memorial.yml"
   schedule:
     - cron: "35 2 * * *"
   workflow_dispatch:
@@ -24,16 +31,22 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Scan the public memorial archive
+      - name: Scan all Yarmahmoodi event pages into a lead queue
+        run: python scripts/scan_yarmahmoodi.py
+      - name: Cross-check public archive records (best effort; preserve lead scan if source blocks access)
         run: python scripts/update_memorial.py
+        continue-on-error: true
       - name: Publish reviewed memorial records and review queue
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/memorial.json data/memorial-review.json
+          git add data/memorial.json data/yarmahmoodi-candidates.json
+          if [ -f data/memorial-review.json ]; then git add data/memorial-review.json; fi
           if git diff --cached --quiet; then
             echo "No memorial changes."
           else
             git commit -m "Update daily memorial records"
-            git push
+            git fetch origin "$GITHUB_REF_NAME"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi
