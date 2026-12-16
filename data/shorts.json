@@ -1,6 +1,50 @@
 {
-  "updatedAt": "2026-12-16T03:55:13.415046+00:00",
+  "updatedAt": "2026-12-16T07:12:02.919275+00:00",
   "items": [
+    {
+      "id": "yt-5FkIdNnEIJM",
+      "url": "https://www.youtube.com/shorts/5FkIdNnEIJM",
+      "provider": "youtube",
+      "videoId": "5FkIdNnEIJM",
+      "title": "Trump defends 'positive' relationship with Putin at G20. #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 32,
+      "createdAt": "2026-12-16T07:11:30.152728+00:00"
+    },
+    {
+      "id": "yt-e7atR3VJopU",
+      "url": "https://www.youtube.com/shorts/e7atR3VJopU",
+      "provider": "youtube",
+      "videoId": "e7atR3VJopU",
+      "title": "Robert Downey Jr receives star on Hollywood Walk of Fame. #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 23,
+      "createdAt": "2026-12-16T07:11:29.415216+00:00"
+    },
+    {
+      "id": "yt-AaXiwmfflac",
+      "url": "https://www.youtube.com/shorts/AaXiwmfflac",
+      "provider": "youtube",
+      "videoId": "AaXiwmfflac",
+      "title": "Divide between Trump and allies over Russia exposed at G20. #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 82,
+      "createdAt": "2026-12-16T07:11:28.697682+00:00"
+    },
+    {
+      "id": "yt-6LiKflAtLgg",
+      "url": "https://www.youtube.com/shorts/6LiKflAtLgg",
+      "provider": "youtube",
+      "videoId": "6LiKflAtLgg",
+      "title": "UK government to propose mandatory £150 fee on all households to fund BBC. #UK #BBC #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 64,
+      "createdAt": "2026-12-16T07:11:27.993667+00:00"
+    },
     {
       "id": "yt-mf88g02PjZo",
       "url": "https://www.youtube.com/shorts/mf88g02PjZo",
