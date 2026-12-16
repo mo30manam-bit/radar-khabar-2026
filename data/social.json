@@ -1,6 +1,23 @@
 {
-  "updated": "2026-12-16T14:34:50.406131+00:00",
+  "updated": "2026-12-16T15:22:40.011315+00:00",
   "items": [
+    {
+      "id": "757db062bba59ab03a393c97",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "telegram",
+      "handle": "bnetanyahu",
+      "kind": "post",
+      "url": "https://t.me/bnetanyahu/7656",
+      "published_at": "2026-12-16T14:48:09+00:00",
+      "collected_at": "2026-12-16T15:22:40.011315+00:00",
+      "original_text": "הכתובת על הקיר",
+      "translation_fa": null,
+      "translation_status": "failed",
+      "media": [],
+      "translation_error": "translation_failed: HTTP Error 429: Too Many Requests"
+    },
     {
       "id": "bd3cd8e5cfd3aea5d8e4dd6f",
       "person_id": "benjamin-netanyahu",
@@ -1134,7 +1151,7 @@
       "account": "bnetanyahu",
       "ok": true,
       "status": "ok",
-      "items": 4
+      "items": 5
     },
     {
       "platform": "youtube",
