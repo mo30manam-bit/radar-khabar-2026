@@ -1,6 +1,28 @@
 {
-  "updatedAt": "2026-12-17T01:12:42.687489+00:00",
+  "updatedAt": "2026-12-17T03:54:02.065413+00:00",
   "items": [
+    {
+      "id": "yt-r9h0kmV8mVQ",
+      "url": "https://www.youtube.com/shorts/r9h0kmV8mVQ",
+      "provider": "youtube",
+      "videoId": "r9h0kmV8mVQ",
+      "title": "Breaking down CCTV footage before deadly New York subway attack. #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 113,
+      "createdAt": "2026-12-17T03:52:25.029796+00:00"
+    },
+    {
+      "id": "yt-EdySKfwgXMs",
+      "url": "https://www.youtube.com/shorts/EdySKfwgXMs",
+      "provider": "youtube",
+      "videoId": "EdySKfwgXMs",
+      "title": "Philippine VP Sara Duterte faces impeachment vote in political saga. #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 104,
+      "createdAt": "2026-12-17T03:52:22.283847+00:00"
+    },
     {
       "id": "yt-skg3nO5Bbxg",
       "url": "https://www.youtube.com/shorts/skg3nO5Bbxg",
@@ -5473,24 +5495,6 @@
       "videoId": "x8_obeMa51o",
       "title": "بازگشت رژه روز شکرگزاری میسی در صدمین سال برگزاری",
       "category": "فرهنگ",
-      "source": "BBC News"
-    },
-    {
-      "id": "bbc-44tbmw3ciwo",
-      "url": "https://www.youtube.com/shorts/44tbmw3Ciwo",
-      "provider": "youtube",
-      "videoId": "44tbmw3Ciwo",
-      "title": "لغو فرود هواپیما در فرودگاه لس‌آنجلس هنگام زمین‌لرزه",
-      "category": "جهان",
-      "source": "BBC News"
-    },
-    {
-      "id": "bbc-oon5wqzk44",
-      "url": "https://www.youtube.com/shorts/oOn5wq-ZK44",
-      "provider": "youtube",
-      "videoId": "oOn5wq-ZK44",
-      "title": "رد درخواست آرژانتین برای توقف حفاری نفت در جزایر فالکلند",
-      "category": "جهان",
       "source": "BBC News"
     }
   ]
