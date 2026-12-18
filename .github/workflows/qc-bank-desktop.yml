@@ -4,6 +4,7 @@ on:
     branches:
       - feature/qc-bank-desktop-sync
       - fix/qc-bank-wpf-native-deployment
+      - fix/qc-bank-desktop-startup-diagnostics
     tags:
       - 'qc-bank-desktop-v*'
     paths:
