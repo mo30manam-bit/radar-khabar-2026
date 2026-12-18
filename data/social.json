@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T07:40:00.707044+00:00",
+  "updated": "2026-12-18T08:30:00.058487+00:00",
   "items": [
     {
       "id": "2feb26cd2c33cbf7cfcc1224",
@@ -1179,14 +1179,13 @@
       "items": 0
     },
     {
-      "person": "دونالد ترامپ",
       "platform": "youtube",
       "account": "DonaldJTrumpforPresident",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
+      "ok": true,
+      "status": "ok",
       "items": 0,
-      "error": "Platform API returned HTTP 503"
+      "transcripts": 0,
+      "transcript_unavailable": 0
     },
     {
       "platform": "x",
@@ -1203,14 +1202,13 @@
       "items": 7
     },
     {
-      "person": "بنیامین نتانیاهو",
       "platform": "youtube",
       "account": "netanyahu",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
+      "ok": true,
+      "status": "ok",
       "items": 0,
-      "error": "Platform API returned HTTP 503"
+      "transcripts": 0,
+      "transcript_unavailable": 0
     },
     {
       "platform": "x",
@@ -1299,31 +1297,11 @@
       "items": 0
     },
     {
-      "person": "دونالد ترامپ",
-      "platform": "youtube",
-      "account": "DonaldJTrumpforPresident",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
-      "items": 0,
-      "error": "Platform API returned HTTP 503"
-    },
-    {
       "platform": "x",
       "account": "netanyahu",
       "ok": false,
       "status": "needs_token",
       "items": 0
-    },
-    {
-      "person": "بنیامین نتانیاهو",
-      "platform": "youtube",
-      "account": "netanyahu",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
-      "items": 0,
-      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
