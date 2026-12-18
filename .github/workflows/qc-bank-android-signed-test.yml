@@ -1,0 +1,68 @@
+name: Build QC BANK Android signed backup test
+on:
+  push:
+    branches:
+      - fix/qc-bank-android-single-backup
+    paths:
+      - '.github/workflows/qc-bank-android-signed-test.yml'
+      - 'qr-saver-android/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Configure permanent QC BANK signing
+        env:
+          QC_BANK_KEYSTORE_BASE64: ${{ secrets.QC_BANK_KEYSTORE_BASE64 }}
+          QC_BANK_STORE_PASSWORD: ${{ secrets.QC_BANK_STORE_PASSWORD }}
+          QC_BANK_KEY_ALIAS: ${{ secrets.QC_BANK_KEY_ALIAS }}
+          QC_BANK_KEY_PASSWORD: ${{ secrets.QC_BANK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$QC_BANK_KEYSTORE_BASE64"
+          test -n "$QC_BANK_STORE_PASSWORD"
+          test -n "$QC_BANK_KEY_ALIAS"
+          test -n "$QC_BANK_KEY_PASSWORD"
+          echo "$QC_BANK_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/qc-bank-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/qc-bank-release.jks" -storepass "$QC_BANK_STORE_PASSWORD" -alias "$QC_BANK_KEY_ALIAS" -v | grep -F "42:2E:E3:B0:21:54:F7:2B:45:13:7C:9E:35:74:8F:97:54:9D:88:CD:63:1C:C5:87:E1:2B:E0:BA:B9:45:05:BA"
+          echo "QC_BANK_KEYSTORE_PATH=$RUNNER_TEMP/qc-bank-release.jks" >> "$GITHUB_ENV"
+          echo "QC_BANK_STORE_PASSWORD=$QC_BANK_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "QC_BANK_KEY_ALIAS=$QC_BANK_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "QC_BANK_KEY_PASSWORD=$QC_BANK_KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Install bundled Persian font
+        working-directory: qr-saver-android
+        run: |
+          mkdir -p app/src/main/assets
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/google/fonts/main/ofl/vazirmatn/Vazirmatn%5Bwght%5D.ttf" --output app/src/main/assets/Vazirmatn.ttf
+          test -s app/src/main/assets/Vazirmatn.ttf
+      - name: Build signed release APK
+        run: gradle -p qr-saver-android assembleRelease --stacktrace
+      - name: Verify APK signature, identity and package
+        run: |
+          APK="qr-saver-android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
+          grep -F "42:2E:E3:B0:21:54:F7:2B:45:13:7C:9E:35:74:8F:97:54:9D:88:CD:63:1C:C5:87:E1:2B:E0:BA:B9:45:05:BA" "$RUNNER_TEMP/apk-signature.txt"
+          sha256sum "$APK" > "$APK.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-android-2.47-signed-backup-test
+          path: |
+            qr-saver-android/app/build/outputs/apk/release/app-release.apk
+            qr-saver-android/app/build/outputs/apk/release/app-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
