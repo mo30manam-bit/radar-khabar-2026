@@ -298,9 +298,10 @@ public sealed class DatabaseService
 
         var backupFolder = Path.Combine(_root, "Backups");
         Directory.CreateDirectory(backupFolder);
-        var safePrefix = string.Concat((prefix ?? "Backup").Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '-' : ch));
-        var destination = Path.Combine(backupFolder, $"{safePrefix}-{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-{Guid.NewGuid():N}.qcbak");
-        var staging = destination + ".tmp";
+        // Keep exactly one rolling internal backup instead of creating a new archive
+        // for every automatic backup, sync, update, or restore operation.
+        var destination = Path.Combine(backupFolder, "QC-BANK-Backup.qcbak");
+        var staging = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
 
         try
         {
@@ -326,16 +327,30 @@ public sealed class DatabaseService
             }
 
             if (!copied)
-                throw new IOException("فایل پشتیبان به‌دلیل قفل بودن فایل یا پوشه ذخیره نشد؛ اطلاعات اصلی دست‌نخورده باقی ماند.", lastError);
+                throw new IOException("فایل پشتیبان به‌دلیل قفل بودن فایل یا پوشه ذخیره نشد؛ اطلاعات اصلی و بکاپ قبلی دست‌نخورده باقی ماندند.", lastError);
 
-            // Validate the staged archive before atomically making it visible as a completed backup.
+            // Validate the complete staged archive before replacing the last known-good backup.
             using (var zip = ZipFile.OpenRead(staging))
             {
-                if (zip.GetEntry("database/qrsaver.db") is null || zip.GetEntry("manifest.txt") is null)
-                    throw new InvalidDataException("فایل پشتیبان ناقص است؛ نسخه ذخیره نشد.");
+                var database = zip.GetEntry("database/qrsaver.db")
+                    ?? throw new InvalidDataException("فایل دیتابیس در نسخه پشتیبان وجود ندارد؛ بکاپ قبلی حفظ شد.");
+                var manifest = zip.GetEntry("manifest.txt")
+                    ?? throw new InvalidDataException("فایل manifest در نسخه پشتیبان وجود ندارد؛ بکاپ قبلی حفظ شد.");
+                using (var stream = database.Open()) stream.CopyTo(Stream.Null);
+                using (var stream = manifest.Open()) stream.CopyTo(Stream.Null);
             }
 
-            File.Move(staging, destination, false);
+            if (File.Exists(destination))
+                File.Replace(staging, destination, null);
+            else
+                File.Move(staging, destination, false);
+
+            // Remove legacy per-event archives only after the consolidated file is safely installed.
+            foreach (var oldFile in Directory.EnumerateFiles(backupFolder, "*.qcbak"))
+            {
+                if (string.Equals(oldFile, destination, StringComparison.OrdinalIgnoreCase)) continue;
+                try { File.Delete(oldFile); } catch { }
+            }
             return destination;
         }
         finally
@@ -348,11 +363,11 @@ public sealed class DatabaseService
     {
         var backupFolder = Path.Combine(_root, "Backups");
         if (!Directory.Exists(backupFolder)) return;
-        var cutoff = DateTime.UtcNow.AddDays(-30);
+        var keep = Path.Combine(backupFolder, "QC-BANK-Backup.qcbak");
         foreach (var file in Directory.EnumerateFiles(backupFolder, "*.qcbak"))
         {
-            try { if (File.GetLastWriteTimeUtc(file) < cutoff) File.Delete(file); }
-            catch { }
+            if (string.Equals(file, keep, StringComparison.OrdinalIgnoreCase)) continue;
+            try { File.Delete(file); } catch { }
         }
     }
 
