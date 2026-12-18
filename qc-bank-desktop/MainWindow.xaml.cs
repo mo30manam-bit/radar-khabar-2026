@@ -544,13 +544,14 @@ public partial class MainWindow : Window
             var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QC BANK", "Backups");
             Directory.CreateDirectory(folder);
             _db.PruneBackups();
-            var today = DateTime.UtcNow.ToString("yyyyMMdd");
-            if (Directory.EnumerateFiles(folder, "Auto-" + today + "-*.qcbak").Any()) return;
+            var today = DateTime.UtcNow.Date;
+            var consolidated = Path.Combine(folder, "QC-BANK-Backup.qcbak");
+            if (File.Exists(consolidated) && File.GetLastWriteTimeUtc(consolidated).Date == today) return;
             var temp = _db.ExportBackup();
-            try { _db.StoreBackup(temp, "Auto-" + today); }
+            try { _db.StoreBackup(temp, "Auto"); }
             finally { try { File.Delete(temp); } catch { } }
             _db.PruneBackups();
-            StatusText.Text = "پشتیبان‌گیری خودکار روزانه انجام شد؛ نگهداری نسخه‌ها: ۳۰ روز.";
+            StatusText.Text = "پشتیبان‌گیری خودکار انجام شد؛ همه اطلاعات در یک فایل QC-BANK-Backup.qcbak نگهداری می‌شود.";
         }
         catch (Exception ex) { StatusText.Text = "پشتیبان‌گیری خودکار ناموفق بود: " + ex.Message; }
     }
