@@ -4,9 +4,14 @@ on:
     branches:
       - qr-saver-android
       - feature/qc-bank-desktop-sync
+      - fix/qc-bank-android-single-backup
     tags:
       - 'qc-bank-android-v*'
       - 'qc-man-v*'
+  pull_request:
+    branches:
+      - feature/qc-bank-desktop-sync
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 concurrency:
   group: qr-saver-android-build
