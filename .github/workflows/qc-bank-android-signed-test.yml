@@ -57,7 +57,7 @@ jobs:
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
           grep -F "Signer #1 certificate SHA-256 digest: 422ee3b02154f72b45137c9e35748f97549d88cd631cc587e12be0bab94505ba" "$RUNNER_TEMP/apk-signature.txt"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name=\u0027ir.chosenone.qrsaver\u0027 versionCode=\u002758\u0027 versionName=\u00272.47\u0027"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='ir.chosenone.qrsaver' versionCode='58' versionName='2.47'"
           sha256sum "$APK" > "$APK.sha256"
       - uses: actions/upload-artifact@v4
         with:
