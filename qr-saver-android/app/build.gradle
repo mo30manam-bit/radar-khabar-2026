@@ -8,10 +8,24 @@ android {
             keyAlias "androiddebugkey"
             keyPassword "android"
         }
+        release {
+            def signingPath = System.getenv("QC_BANK_KEYSTORE_PATH")
+            if (signingPath == null || signingPath.trim().isEmpty()) {
+                throw new GradleException("QC_BANK_KEYSTORE_PATH is required for a signed QC BANK release")
+            }
+            storeFile file(signingPath)
+            storePassword System.getenv("QC_BANK_STORE_PASSWORD")
+            keyAlias System.getenv("QC_BANK_KEY_ALIAS")
+            keyPassword System.getenv("QC_BANK_KEY_PASSWORD")
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
+        }
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
         }
     }
     namespace 'ir.chosenone.qrsaver'
@@ -20,8 +34,8 @@ android {
         applicationId 'ir.chosenone.qrsaver'
         minSdk 23
         targetSdk 35
-        versionCode 52
-        versionName '2.41'
+        versionCode 58
+        versionName '2.47'
     }
 }
 dependencies {
@@ -37,4 +51,4 @@ dependencies {
         exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
     }
 }
-// QC Man 2.21 - Right-aligned folder names, centered rename, left-aligned delete.
+// QC BANK Android release: permanent QC BANK signing identity only.
