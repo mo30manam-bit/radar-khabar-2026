@@ -4,6 +4,7 @@ on:
     branches:
       - qr-saver-android
       - feature/qc-bank-desktop-sync
+      - fix/qc-bank-android-single-backup
     tags:
       - 'qc-bank-android-v*'
       - 'qc-man-v*'
