@@ -345,38 +345,92 @@ public class MainActivity extends FragmentActivity {
         zip.write(content);zip.closeEntry();
     }
     void copyFile(File src,File dst)throws Exception{
-        File parent=dst.getParentFile();if(parent!=null&&!parent.exists())parent.mkdirs();
-        try(InputStream in=new FileInputStream(src);OutputStream out=new FileOutputStream(dst)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
+        File parent=dst.getParentFile();if(parent!=null&&!parent.exists()&&!parent.mkdirs())throw new IOException("ساخت پوشه مقصد ناموفق بود");
+        try(InputStream in=new FileInputStream(src);FileOutputStream out=new FileOutputStream(dst)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();out.getFD().sync();}
     }
-    static final long BACKUP_RETENTION_MS=30L*24L*60L*60L*1000L;
+    File internalBackupFile(){return new File(backupDirectory(),"QC-BANK-Backup.qcbak");}
+    void validateBackupArchive(File file)throws Exception{
+        if(!file.isFile()||file.length()==0)throw new IOException("فایل پشتیبان خالی است");
+        boolean database=false,manifest=false;
+        try(java.util.zip.ZipFile zip=new java.util.zip.ZipFile(file)){
+            java.util.Enumeration<? extends ZipEntry> entries=zip.entries();
+            while(entries.hasMoreElements()){
+                ZipEntry entry=entries.nextElement();
+                if("database/qrsaver.db".equals(entry.getName())&&entry.getSize()>0)database=true;
+                if("manifest.txt".equals(entry.getName())){
+                    try(InputStream in=zip.getInputStream(entry);ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                        byte[] b=new byte[1024];int n;while((n=in.read(b))>0)out.write(b,0,n);
+                        String manifestText=new String(out.toByteArray(),StandardCharsets.UTF_8);
+                        manifest=manifestText.contains("format=QC-MAN-BACKUP-V2");
+                    }
+                }
+            }
+        }
+        if(!database||!manifest)throw new IOException("اعتبارسنجی فایل پشتیبان ناموفق بود");
+    }
+    synchronized File saveInternalBackup(File archive)throws Exception{
+        File dir=backupDirectory();
+        File target=internalBackupFile();
+        File staging=new File(dir,"QC-BANK-Backup.qcbak.tmp");
+        try{
+            if(staging.exists()&&!staging.delete())throw new IOException("پاک‌سازی فایل موقت قبلی ناموفق بود");
+            copyFile(archive,staging);
+            validateBackupArchive(staging);
+            // Same-directory rename atomically replaces the previous archive on Android/Linux.
+            android.system.Os.rename(staging.getAbsolutePath(),target.getAbsolutePath());
+            rotateInternalBackups();
+            return target;
+        }finally{if(staging.exists())staging.delete();}
+    }
     void rotateInternalBackups(){
-        File[] files=backupDirectory().listFiles((d,n)->n.endsWith(".qcbak"));
-        if(files==null)return;long cutoff=System.currentTimeMillis()-BACKUP_RETENTION_MS;
-        for(File file:files)if(file.isFile()&&file.lastModified()<cutoff)file.delete();
+        File[] files=backupDirectory().listFiles();
+        if(files==null)return;File keep=internalBackupFile();
+        for(File file:files)if(file.isFile()&&!file.equals(keep)&&(file.getName().endsWith(".qcbak")||file.getName().endsWith(".qcbak.tmp")))file.delete();
     }
     void copyBackupToDownloads(File backup){
         if(Build.VERSION.SDK_INT<29)return;
-        Uri uri=null;
+        Uri stagingUri=null;
         try{
-            ContentValues values=new ContentValues();values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,backup.getName());
-            values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"application/zip");
-            values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/QC-Man-Backups");
+            String relative=Environment.DIRECTORY_DOWNLOADS+"/QC-Man-Backups/";
+            String stagingName="QC-BANK-Backup-staging-"+System.currentTimeMillis()+".tmp";
+            ContentValues values=new ContentValues();
+            values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,stagingName);
+            values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"application/octet-stream");
+            values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,relative);
             values.put(android.provider.MediaStore.MediaColumns.IS_PENDING,1);
-            uri=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
-            if(uri==null)throw new IOException("ساخت فایل در پوشه دانلود ممکن نشد");
-            try(InputStream in=new FileInputStream(backup);OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new IOException("فایل مقصد باز نشد");byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();}
-            ContentValues ready=new ContentValues();ready.put(android.provider.MediaStore.MediaColumns.IS_PENDING,0);getContentResolver().update(uri,ready,null,null);
-            rotateDownloadBackups();
-        }catch(Exception e){if(uri!=null)getContentResolver().delete(uri,null,null);android.util.Log.e("QCManBackup","Downloads backup failed",e);}
+            stagingUri=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+            if(stagingUri==null)throw new IOException("ساخت فایل موقت در پوشه دانلود ممکن نشد");
+            try(InputStream in=new FileInputStream(backup);OutputStream out=getContentResolver().openOutputStream(stagingUri,"w")){
+                if(out==null)throw new IOException("فایل مقصد باز نشد");
+                byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();
+            }
+            Cursor verify=getContentResolver().query(stagingUri,new String[]{android.provider.MediaStore.MediaColumns.SIZE},null,null,null);
+            try{if(verify==null||!verify.moveToFirst()||verify.getLong(0)!=backup.length())throw new IOException("اعتبارسنجی فایل دانلود ناموفق بود");}finally{if(verify!=null)verify.close();}
+            ContentValues ready=new ContentValues();
+            ready.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,"QC-BANK-Backup.qcbak");
+            ready.put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"application/zip");
+            ready.put(android.provider.MediaStore.MediaColumns.IS_PENDING,0);
+            if(getContentResolver().update(stagingUri,ready,null,null)<=0)throw new IOException("ثبت فایل نهایی در دانلودها ناموفق بود");
+            rotateDownloadBackups(stagingUri);
+        }catch(Exception e){
+            if(stagingUri!=null)getContentResolver().delete(stagingUri,null,null);
+            android.util.Log.e("QCManBackup","Downloads backup replacement failed",e);
+        }
     }
-    void rotateDownloadBackups(){
+    void rotateDownloadBackups(Uri keep){
         if(Build.VERSION.SDK_INT<29)return;
-        Cursor c=null;try{
-            String[] projection={android.provider.MediaStore.MediaColumns._ID,android.provider.MediaStore.MediaColumns.DATE_MODIFIED};
-            c=getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,projection,android.provider.MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{Environment.DIRECTORY_DOWNLOADS+"/QC-Man-Backups/"},null);
-            if(c==null)return;long cutoff=System.currentTimeMillis()/1000L-(30L*24L*60L*60L);
-            while(c.moveToNext()){long modified=c.getLong(1);if(modified>0&&modified<cutoff){Uri old=android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI,c.getLong(0));getContentResolver().delete(old,null,null);}}
-        }catch(Exception e){android.util.Log.w("QCManBackup","Backup rotation failed",e);}finally{if(c!=null)c.close();}
+        Cursor c=null;
+        try{
+            String[] projection={android.provider.MediaStore.MediaColumns._ID,android.provider.MediaStore.MediaColumns.DISPLAY_NAME};
+            String relative=Environment.DIRECTORY_DOWNLOADS+"/QC-Man-Backups/";
+            c=getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,projection,android.provider.MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{relative},null);
+            if(c==null)return;
+            while(c.moveToNext()){
+                Uri item=android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI,c.getLong(0));
+                String name=c.getString(1);
+                if(!item.equals(keep)&&name!=null&&(name.endsWith(".qcbak")||name.startsWith("QC-BANK-Backup-staging-")))getContentResolver().delete(item,null,null);
+            }
+        }catch(Exception e){android.util.Log.w("QCManBackup","Backup cleanup failed",e);}finally{if(c!=null)c.close();}
     }
     boolean createAutomaticBackup(boolean force){
         if(backupRunning||db==null)return false;backupRunning=true;
@@ -389,20 +443,42 @@ public class MainActivity extends FragmentActivity {
             android.content.SharedPreferences prefs=getSharedPreferences("qrsaver_backup",MODE_PRIVATE);
             String old=prefs.getString("signature","");
             long last=prefs.getLong("last_backup",0L);
-            if(!force&&signature.equals(old)&&System.currentTimeMillis()-last<86400000L){updateBackupStatus("پشتیبان خودکار فعال است · آخرین نسخه: "+new java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm",new Locale("fa")).format(new Date(last)));return true;}
+            if(!force&&signature.equals(old)&&internalBackupFile().isFile()&&System.currentTimeMillis()-last<86400000L){
+                updateBackupStatus("پشتیبان خودکار فعال است · یک فایل تجمیعی: QC-BANK-Backup.qcbak");
+                return true;
+            }
             archive=createBackupArchive();
-            File saved=new File(backupDirectory(),"QC-Man-Backup-"+System.currentTimeMillis()+".qcbak");
-            copyFile(archive,saved);rotateInternalBackups();copyBackupToDownloads(saved);
+            File saved=saveInternalBackup(archive);
+            copyBackupToDownloads(saved);
             prefs.edit().putString("signature",signature).putLong("last_backup",System.currentTimeMillis()).putString("last_file",saved.getName()).apply();
-            updateBackupStatus("پشتیبان خودکار آماده است · "+new java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm",new Locale("fa")).format(new Date()));
+            updateBackupStatus("پشتیبان تجمیعی آماده است · QC-BANK-Backup.qcbak");
             return true;
         }catch(Exception e){
             android.util.Log.e("QCManBackup","Automatic backup failed",e);
-            updateBackupStatus("خطا در پشتیبان‌گیری؛ فضای خالی حافظه را بررسی کن");
+            updateBackupStatus("خطا در پشتیبان‌گیری؛ نسخه قبلی حفظ شده است");
             return false;
         }finally{if(archive!=null&&archive.exists())archive.delete();backupRunning=false;}
     }
-    void updateBackupStatus(String text){runOnUiThread(()->{if(backupStatusView!=null)backupStatusView.setText(text);});}
+    void manualBackupNow(){
+        confirmChange("ساخت نسخه پشتیبان","یک فایل تجمیعی از دیتابیس، تمام پوشه‌ها، توضیحات، سوابق و تصاویر QR و بارکد ساخته شود؟",()->{
+            boolean ok=createAutomaticBackup(true);
+            File saved=internalBackupFile();
+            if(ok&&saved.isFile()&&saved.length()>0)toast("نسخه تجمیعی QC-BANK-Backup.qcbak ذخیره شد");
+            else toast("ساخت نسخه پشتیبان ناموفق بود؛ نسخه قبلی حفظ شده است");
+        });
+    }
+    void chooseBackupExport(){
+        confirmChange("ذخیره نسخه پشتیبان","یک فایل پشتیبان کامل برای ذخیره در پوشه دلخواه گوشی ساخته شود؟",()->{
+            try{
+                File backup=createBackupArchive();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");i.putExtra(Intent.EXTRA_TITLE,"QC-BANK-Backup.qcbak");pendingBackupExport=backup.getAbsolutePath();startActivityForResult(i,17);
+            }catch(Exception e){toast("ساخت بک‌آپ ناموفق بود: "+e.getMessage());}
+        });
+    }
+    String pendingBackupExport="";
+    void writeBackupToUri(Uri uri){
+        File f=new File(pendingBackupExport);try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();toast("نسخه پشتیبان در محل انتخاب‌شده ذخیره شد");}catch(Exception e){toast("ذخیره فایل پشتیبان ناموفق بود");}finally{f.delete();pendingBackupExport="";}
+    }
+        void updateBackupStatus(String text){runOnUiThread(()->{if(backupStatusView!=null)backupStatusView.setText(text);});}
     void manualBackupNow(){
         confirmChange("ساخت نسخه پشتیبان","یک نسخه کامل از دیتابیس، تمام پوشه‌ها، توضیحات، سوابق و تصاویر QR و بارکد ساخته شود؟",()->{
             createAutomaticBackup(true);
