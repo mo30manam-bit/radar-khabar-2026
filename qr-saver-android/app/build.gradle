@@ -54,3 +54,5 @@ dependencies {
 // QC BANK Android release: permanent QC BANK signing identity only.
 
 // Trigger signed test build after workflow registration.
+
+// Rebuild trigger after APK metadata verification fix.
