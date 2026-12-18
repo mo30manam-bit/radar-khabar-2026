@@ -7,20 +7,37 @@ namespace QcBank.Desktop;
 
 public partial class App : System.Windows.Application
 {
-    protected override void OnStartup(StartupEventArgs e)
+    // Register the process-level logger before WPF loads App.xaml. This captures
+    // failures that happen before OnStartup (the previous logger was installed too late).
+    static App()
     {
-        base.OnStartup(e);
-        DispatcherUnhandledException += (_, args) =>
-        {
-            LogStartupError(args.Exception);
-            MessageBox.Show("QC BANK با خطا روبه‌رو شد. گزارش خطا در مسیر زیر ذخیره شد:\n" + GetLogPath() + "\n\n" + args.Exception.Message,
-                "خطای QC BANK", MessageBoxButton.OK, MessageBoxImage.Error);
-            args.Handled = true;
-        };
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
         {
             if (args.ExceptionObject is Exception ex) LogStartupError(ex);
+            else LogStartupError(new Exception("Unhandled non-Exception object: " + args.ExceptionObject));
         };
+
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            LogStartupError(args.Exception);
+            args.SetObserved();
+        };
+    }
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        // Attach the WPF dispatcher handler before base startup work.
+        DispatcherUnhandledException += (_, args) =>
+        {
+            LogStartupError(args.Exception);
+            MessageBox.Show("QC BANK با خطا روبه‌رو شد. گزارش خطا در مسیر زیر ذخیره شد:\n" + GetLogPath() + "\n\n" + args.Exception,
+                "خطای QC BANK", MessageBoxButton.OK, MessageBoxImage.Error);
+            args.Handled = true;
+        };
+
+        LogStartupInfo();
+        base.OnStartup(e);
+
         try
         {
             var window = new MainWindow();
@@ -30,7 +47,7 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             LogStartupError(ex);
-            MessageBox.Show("برنامه نتوانست اجرا شود. گزارش کامل خطا در این مسیر ذخیره شد:\n" + GetLogPath() + "\n\n" + ex.Message,
+            MessageBox.Show("برنامه نتوانست اجرا شود. گزارش کامل خطا در این مسیر ذخیره شد:\n" + GetLogPath() + "\n\n" + ex,
                 "اجرای QC BANK ناموفق بود", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(-1);
         }
@@ -43,11 +60,23 @@ public partial class App : System.Windows.Application
         return Path.Combine(folder, "startup-error.log");
     }
 
+    private static void LogStartupInfo()
+    {
+        try
+        {
+            File.AppendAllText(GetLogPath(),
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] STARTUP pid={Environment.ProcessId}; " +
+                $"os={Environment.OSVersion}; 64bit={Environment.Is64BitProcess}; " +
+                $"runtime={Environment.Version}; base={AppContext.BaseDirectory}{Environment.NewLine}");
+        }
+        catch { }
+    }
+
     private static void LogStartupError(Exception exception)
     {
         try
         {
-            File.AppendAllText(GetLogPath(), $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {exception}\r\n\r\n");
+            File.AppendAllText(GetLogPath(), $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] STARTUP ERROR{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}");
         }
         catch { }
     }
