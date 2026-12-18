@@ -1,5 +1,5 @@
 #define MyAppName "QC BANK"
-#define MyAppVersion "1.0.6"
+#define MyAppVersion "1.0.7"
 #define MyAppPublisher "QC BANK"
 
 [Setup]
@@ -14,7 +14,9 @@ UninstallDisplayIcon={app}\QC-BANK.exe
 OutputDir=..\dist
 OutputBaseFilename=QC-BANK-Desktop-Setup
 ArchitecturesInstallIn64BitMode=x64
-PrivilegesRequired=lowest
+; Previous installations may be under Program Files. Elevation prevents Win32 error 5
+; when updating files in that existing installation directory.
+PrivilegesRequired=admin
 Uninstallable=yes
 UsePreviousAppDir=yes
 CloseApplications=yes
