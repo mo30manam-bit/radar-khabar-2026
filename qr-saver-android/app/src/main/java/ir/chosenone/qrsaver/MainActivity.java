@@ -459,6 +459,7 @@ public class MainActivity extends FragmentActivity {
             return false;
         }finally{if(archive!=null&&archive.exists())archive.delete();backupRunning=false;}
     }
+            void updateBackupStatus(String text){runOnUiThread(()->{if(backupStatusView!=null)backupStatusView.setText(text);});}
     void manualBackupNow(){
         confirmChange("ساخت نسخه پشتیبان","یک فایل تجمیعی از دیتابیس، تمام پوشه‌ها، توضیحات، سوابق و تصاویر QR و بارکد ساخته شود؟",()->{
             boolean ok=createAutomaticBackup(true);
@@ -471,26 +472,6 @@ public class MainActivity extends FragmentActivity {
         confirmChange("ذخیره نسخه پشتیبان","یک فایل پشتیبان کامل برای ذخیره در پوشه دلخواه گوشی ساخته شود؟",()->{
             try{
                 File backup=createBackupArchive();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");i.putExtra(Intent.EXTRA_TITLE,"QC-BANK-Backup.qcbak");pendingBackupExport=backup.getAbsolutePath();startActivityForResult(i,17);
-            }catch(Exception e){toast("ساخت بک‌آپ ناموفق بود: "+e.getMessage());}
-        });
-    }
-    String pendingBackupExport="";
-    void writeBackupToUri(Uri uri){
-        File f=new File(pendingBackupExport);try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri)){byte[] b=new byte[16384];int n;while((n=in.read(b))>0)out.write(b,0,n);out.flush();toast("نسخه پشتیبان در محل انتخاب‌شده ذخیره شد");}catch(Exception e){toast("ذخیره فایل پشتیبان ناموفق بود");}finally{f.delete();pendingBackupExport="";}
-    }
-        void updateBackupStatus(String text){runOnUiThread(()->{if(backupStatusView!=null)backupStatusView.setText(text);});}
-    void manualBackupNow(){
-        confirmChange("ساخت نسخه پشتیبان","یک نسخه کامل از دیتابیس، تمام پوشه‌ها، توضیحات، سوابق و تصاویر QR و بارکد ساخته شود؟",()->{
-            createAutomaticBackup(true);
-            File[] files=backupDirectory().listFiles((d,n)->n.endsWith(".qcbak"));
-            if(files!=null&&files.length>0)toast("نسخه پشتیبان در حافظه برنامه و پوشه Download/QC-Man-Backups ذخیره شد");
-            else toast("ساخت نسخه پشتیبان ناموفق بود؛ فضای حافظه را بررسی کن");
-        });
-    }
-    void chooseBackupExport(){
-        confirmChange("ذخیره نسخه پشتیبان","یک فایل پشتیبان کامل برای ذخیره در پوشه دلخواه گوشی ساخته شود؟",()->{
-            try{
-                File backup=createBackupArchive();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");i.putExtra(Intent.EXTRA_TITLE,"QC-Man-Backup-"+System.currentTimeMillis()+".qcbak");pendingBackupExport=backup.getAbsolutePath();startActivityForResult(i,17);
             }catch(Exception e){toast("ساخت بک‌آپ ناموفق بود: "+e.getMessage());}
         });
     }
