@@ -1,6 +1,17 @@
 {
-  "updatedAt": "2026-12-19T09:48:32.385299+00:00",
+  "updatedAt": "2026-12-19T12:58:25.661337+00:00",
   "items": [
+    {
+      "id": "yt-5aox63nexrY",
+      "url": "https://www.youtube.com/shorts/5aox63nexrY",
+      "provider": "youtube",
+      "videoId": "5aox63nexrY",
+      "title": "Young Africans hired to play video games for Chinese players. #Gaming #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 41,
+      "createdAt": "2026-12-19T12:56:48.594872+00:00"
+    },
     {
       "id": "yt-s_JTcWsXCZI",
       "url": "https://www.youtube.com/shorts/s_JTcWsXCZI",
@@ -5489,17 +5500,6 @@
       "source": "MrBeast · سرگرمی",
       "duration": 61,
       "createdAt": "2026-12-03T22:55:07.308086+00:00"
-    },
-    {
-      "id": "yt-oHMCAq6axRo",
-      "url": "https://www.youtube.com/shorts/oHMCAq6axRo",
-      "provider": "youtube",
-      "videoId": "oHMCAq6axRo",
-      "title": "Ready or Not: The Fifth Gate - Official Launch",
-      "category": "بازی",
-      "source": "IGN · بازی و سرگرمی",
-      "duration": 65,
-      "createdAt": "2026-12-03T22:54:31.448796+00:00"
     }
   ]
 }
