@@ -1,0 +1,192 @@
+name: QC BANK validation
+
+on:
+  push:
+    branches:
+      - work/qc-bank-shareit-transfer
+    paths:
+      - "qc-bank-desktop/**"
+      - "qr-saver-android/**"
+      - ".github/workflows/qc-bank-ci.yml"
+  workflow_dispatch:
+    inputs:
+      publish_android_release:
+        description: 'پس از موفقیت ساخت، انتشار رسمی اندروید در GitHub Releases انجام شود'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qc-bank-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Restore
+        run: dotnet restore qc-bank-desktop/QcBank.Desktop.csproj
+      - name: Build Windows desktop
+        run: dotnet build qc-bank-desktop/QcBank.Desktop.csproj --configuration Release --no-restore
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish qc-bank-desktop/QcBank.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true
+      - name: Verify portable publish output
+        shell: pwsh
+        run: |
+          $publish = "qc-bank-desktop/bin/Release/net8.0-windows10.0.26100.0/win-x64/publish"
+          $required = @("QC-BANK.exe", "hostfxr.dll", "hostpolicy.dll", "e_sqlite3.dll", "OpenCvSharpExtern.dll")
+          foreach ($file in $required) {
+            if (!(Test-Path (Join-Path $publish $file))) { throw "Required publish file missing: $file" }
+          }
+          $version = [xml](Get-Content "qc-bank-desktop/QcBank.Desktop.csproj" -Raw)
+          $projectVersion = $version.Project.PropertyGroup.Version
+          $installerText = Get-Content "qc-bank-desktop/installer.iss" -Raw
+          if ($installerText -notmatch ('#define MyAppVersion "' + [regex]::Escape($projectVersion) + '"')) {
+            throw "Installer version does not match project version $projectVersion"
+          }
+          Write-Host "Verified self-contained publish folder and version $projectVersion"
+      - name: Package Windows portable build
+        shell: pwsh
+        run: |
+          $publish = "qc-bank-desktop/bin/Release/net8.0-windows10.0.26100.0/win-x64/publish"
+          New-Item -ItemType Directory -Force artifacts/package | Out-Null
+          Compress-Archive -Path "$publish/*" -DestinationPath artifacts/package/QC-BANK-Windows-x64.zip -CompressionLevel Optimal
+      - name: Upload Windows portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-windows-x64-portable
+          path: artifacts/package/QC-BANK-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $iscc = (Get-Command ISCC.exe -ErrorAction Stop).Source
+          & $iscc "qc-bank-desktop/installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          $setup = "dist/QC-BANK-Desktop-Setup.exe"
+          if (!(Test-Path $setup)) { throw "Installer output was not created: $setup" }
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  QC-BANK-Desktop-Setup.exe" | Set-Content "dist/QC-BANK-Desktop-Setup.exe.sha256"
+      - name: Install, upgrade, preserve data, and launch smoke test
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path "dist/QC-BANK-Desktop-Setup.exe").Path
+          $log = Join-Path $env:RUNNER_TEMP "qc-bank-install-smoke.log"
+          $app = Join-Path $env:LOCALAPPDATA "Programs\QC BANK\QC-BANK.exe"
+          $data = Join-Path $env:LOCALAPPDATA "QC BANK"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          $sentinel = Join-Path $data "installer-preservation-smoke.txt"
+          Set-Content $sentinel "QC BANK user data preservation test"
+          $args = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/LOG=$log")
+          $first = Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
+          if ($first.ExitCode -ne 0) { Get-Content $log -Tail 80; throw "First installation failed: $($first.ExitCode)" }
+          if (!(Test-Path $app)) { Get-Content $log -Tail 80; throw "Installed executable not found: $app" }
+          if (!(Test-Path $sentinel)) { throw "User data folder was altered during first installation" }
+          $second = Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
+          if ($second.ExitCode -ne 0) { Get-Content $log -Tail 80; throw "Upgrade installation failed: $($second.ExitCode)" }
+          if (!(Test-Path $sentinel)) { throw "User data was not preserved during in-place upgrade" }
+          $process = Start-Process -FilePath $app -PassThru
+          Start-Sleep -Seconds 12
+          $process.Refresh()
+          if ($process.HasExited) {
+            $startupLog = Join-Path $data "startup-error.log"
+            if (Test-Path $startupLog) { Get-Content $startupLog -Tail 100 }
+            throw "QC BANK exited during launch smoke test with code $($process.ExitCode)"
+          }
+          Stop-Process -Id $process.Id -Force
+          Write-Host "PASS: clean install, in-place upgrade, data preservation, and app launch."
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-windows-x64-installer
+          path: |
+            dist/QC-BANK-Desktop-Setup.exe
+            dist/QC-BANK-Desktop-Setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Configure permanent QC BANK signing
+        env:
+          QC_BANK_KEYSTORE_BASE64: ${{ secrets.QC_BANK_KEYSTORE_BASE64 }}
+          QC_BANK_STORE_PASSWORD: ${{ secrets.QC_BANK_STORE_PASSWORD }}
+          QC_BANK_KEY_ALIAS: ${{ secrets.QC_BANK_KEY_ALIAS }}
+          QC_BANK_KEY_PASSWORD: ${{ secrets.QC_BANK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$QC_BANK_KEYSTORE_BASE64"
+          test -n "$QC_BANK_STORE_PASSWORD"
+          test -n "$QC_BANK_KEY_ALIAS"
+          test -n "$QC_BANK_KEY_PASSWORD"
+          echo "$QC_BANK_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/qc-bank-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/qc-bank-release.jks" -storepass "$QC_BANK_STORE_PASSWORD" -alias "$QC_BANK_KEY_ALIAS" -v | grep -F "42:2E:E3:B0:21:54:F7:2B:45:13:7C:9E:35:74:8F:97:54:9D:88:CD:63:1C:C5:87:E1:2B:E0:BA:B9:45:05:BA"
+          echo "QC_BANK_KEYSTORE_PATH=$RUNNER_TEMP/qc-bank-release.jks" >> "$GITHUB_ENV"
+          echo "QC_BANK_STORE_PASSWORD=$QC_BANK_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "QC_BANK_KEY_ALIAS=$QC_BANK_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "QC_BANK_KEY_PASSWORD=$QC_BANK_KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build signed Android release APK
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/qc-bank-gradle-build-$attempt.log"
+            if gradle -p qr-saver-android assembleRelease 2>&1 | tee "$log"; then exit 0; fi
+            if ! grep -Eq "429|Too Many Requests" "$log"; then exit 1; fi
+            sleep $((attempt * 20))
+          done
+          exit 1
+      - name: Verify APK signature and package
+        run: |
+          APK="qr-saver-android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose --print-certs "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+      - name: Upload signed Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-android-2.45-signed
+          path: |
+            qr-saver-android/app/build/outputs/apk/release/app-release.apk
+            qr-saver-android/app/build/outputs/apk/release/app-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish Android release for in-app updater
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_android_release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" qr-saver-android/app/build.gradle | head -n 1)"
+          test -n "$VERSION"
+          APK="qr-saver-android/app/build/outputs/apk/release/app-release.apk"
+          mkdir -p release-assets
+          cp "$APK" release-assets/QC-BANK.apk
+          sha256sum release-assets/QC-BANK.apk > release-assets/QC-BANK.apk.sha256
+          gh release create "qc-bank-android-v$VERSION" \
+            release-assets/QC-BANK.apk \
+            release-assets/QC-BANK.apk.sha256 \
+            --target "$GITHUB_SHA" \
+            --title "QC BANK Android $VERSION" \
+            --notes "نسخه رسمی QC BANK برای به‌روزرسانی درون‌برنامه‌ای. فایل نصب و SHA256 تأییدشده پیوست شده‌اند."
