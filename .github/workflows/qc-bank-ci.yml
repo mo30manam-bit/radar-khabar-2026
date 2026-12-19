@@ -37,6 +37,21 @@ jobs:
         run: dotnet build qc-bank-desktop/QcBank.Desktop.csproj --configuration Release --no-restore
       - name: Publish self-contained Windows x64 app
         run: dotnet publish qc-bank-desktop/QcBank.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true
+      - name: Verify portable publish output
+        shell: pwsh
+        run: |
+          $publish = "qc-bank-desktop/bin/Release/net8.0-windows10.0.26100.0/win-x64/publish"
+          $required = @("QC-BANK.exe", "hostfxr.dll", "hostpolicy.dll", "e_sqlite3.dll", "OpenCvSharpExtern.dll")
+          foreach ($file in $required) {
+            if (!(Test-Path (Join-Path $publish $file))) { throw "Required publish file missing: $file" }
+          }
+          $version = [xml](Get-Content "qc-bank-desktop/QcBank.Desktop.csproj" -Raw)
+          $projectVersion = $version.Project.PropertyGroup.Version
+          $installerText = Get-Content "qc-bank-desktop/installer.iss" -Raw
+          if ($installerText -notmatch ('#define MyAppVersion "' + [regex]::Escape($projectVersion) + '"')) {
+            throw "Installer version does not match project version $projectVersion"
+          }
+          Write-Host "Verified self-contained publish folder and version $projectVersion"
       - name: Package Windows portable build
         shell: pwsh
         run: |
@@ -63,6 +78,34 @@ jobs:
           if (!(Test-Path $setup)) { throw "Installer output was not created: $setup" }
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  QC-BANK-Desktop-Setup.exe" | Set-Content "dist/QC-BANK-Desktop-Setup.exe.sha256"
+      - name: Install, upgrade, preserve data, and launch smoke test
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path "dist/QC-BANK-Desktop-Setup.exe").Path
+          $log = Join-Path $env:RUNNER_TEMP "qc-bank-install-smoke.log"
+          $app = Join-Path $env:LOCALAPPDATA "Programs\QC BANK\QC-BANK.exe"
+          $data = Join-Path $env:LOCALAPPDATA "QC BANK"
+          New-Item -ItemType Directory -Force $data | Out-Null
+          $sentinel = Join-Path $data "installer-preservation-smoke.txt"
+          Set-Content $sentinel "QC BANK user data preservation test"
+          $args = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/LOG=$log")
+          $first = Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
+          if ($first.ExitCode -ne 0) { Get-Content $log -Tail 80; throw "First installation failed: $($first.ExitCode)" }
+          if (!(Test-Path $app)) { Get-Content $log -Tail 80; throw "Installed executable not found: $app" }
+          if (!(Test-Path $sentinel)) { throw "User data folder was altered during first installation" }
+          $second = Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
+          if ($second.ExitCode -ne 0) { Get-Content $log -Tail 80; throw "Upgrade installation failed: $($second.ExitCode)" }
+          if (!(Test-Path $sentinel)) { throw "User data was not preserved during in-place upgrade" }
+          $process = Start-Process -FilePath $app -PassThru
+          Start-Sleep -Seconds 12
+          $process.Refresh()
+          if ($process.HasExited) {
+            $startupLog = Join-Path $data "startup-error.log"
+            if (Test-Path $startupLog) { Get-Content $startupLog -Tail 100 }
+            throw "QC BANK exited during launch smoke test with code $($process.ExitCode)"
+          }
+          Stop-Process -Id $process.Id -Force
+          Write-Host "PASS: clean install, in-place upgrade, data preservation, and app launch."
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
