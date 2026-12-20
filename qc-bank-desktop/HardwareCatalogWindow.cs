@@ -84,3 +84,4 @@ public sealed class HardwareCatalogWindow : Window
         return dialog.ShowDialog() == true ? input.Text.Trim() : null;
     }
 }
+
