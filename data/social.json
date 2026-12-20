@@ -1,6 +1,23 @@
 {
-  "updated": "2026-12-20T11:49:04.137168+00:00",
+  "updated": "2026-12-20T12:20:33.654732+00:00",
   "items": [
+    {
+      "id": "7fa8cc54a58dede90c3b299f",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "telegram",
+      "handle": "bnetanyahu",
+      "kind": "post",
+      "url": "https://t.me/bnetanyahu/7676",
+      "published_at": "2026-12-20T12:16:01+00:00",
+      "collected_at": "2026-12-20T12:20:33.654732+00:00",
+      "original_text": "אני מברך את שי אלון עם כניסתו לתפקיד יו״ר מועצת יש״ע, ומאחל לו הצלחה רבה בתפקידו החשוב. אני מודה לישראל גנץ על מנהיגותו ועל תרומתו הגדולה לפיתוח ההתיישבות ביהודה ושומרון, אותה קידמנו יחד מול מכשולים ולחצים רבים. יחד נמשיך לשמור על זהותה היהודית של מדינת ישראל ועל חבלי מולדתנו, ויחד ניאבק בממשלת ההונאה ונמנע הקמת מדינה פלסטינית שתאיים על קיומנו.",
+      "translation_fa": null,
+      "translation_status": "failed",
+      "media": [],
+      "translation_error": "translation_failed: HTTP Error 429: Too Many Requests"
+    },
     {
       "id": "95b6b06b5f136fd0cdcddfb1",
       "person_id": "benjamin-netanyahu",
@@ -1247,7 +1264,7 @@
       "account": "bnetanyahu",
       "ok": true,
       "status": "ok",
-      "items": 7
+      "items": 8
     },
     {
       "platform": "youtube",
