@@ -1,6 +1,22 @@
 {
-  "updated": "2026-12-20T13:19:39.533820+00:00",
+  "updated": "2026-12-20T14:18:58.668327+00:00",
   "items": [
+    {
+      "id": "b94b62036dae830dcbb48e61",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "telegram",
+      "handle": "bnetanyahu",
+      "kind": "post",
+      "url": "https://t.me/bnetanyahu/7679",
+      "published_at": "2026-12-20T14:06:35+00:00",
+      "collected_at": "2026-12-20T14:18:58.668327+00:00",
+      "original_text": "בשעה 18:00 אמסור הצהרה מדינית-ביטחונית חשובה בנושא איראן",
+      "translation_fa": "در ساعت 18:00 بیانیه مهم سیاسی-امنیتی در رابطه با ایران خواهم داد",
+      "translation_status": "translated",
+      "media": []
+    },
     {
       "id": "b5340e160f7025511fdd9fbf",
       "person_id": "benjamin-netanyahu",
