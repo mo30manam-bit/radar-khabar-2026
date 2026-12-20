@@ -314,8 +314,7 @@ public class MainActivity extends FragmentActivity {
             canvas.drawArc(cx-100*d,cy-100*d,cx+100*d,cy+100*d,-90,progress*360f,false,paint);
             canvas.restore();
             paint.setStyle(Paint.Style.FILL);paint.setColor(Color.rgb(37,218,198));paint.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(34*d);canvas.drawText("QC",cx,cy+11*d,paint);
-            paint.setTextSize(12*d);paint.setLetterSpacingCompat(.18f);canvas.drawText("BANK",cx,cy+34*d,paint);
-            paint.setLetterSpacingCompat(0f);
+            paint.setTextSize(12*d);canvas.drawText("BANK",cx,cy+34*d,paint);
             float titleY=h*.61f;
             paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));paint.setTextSize(19*d);paint.setColor(Color.WHITE);
             boolean fa="fa".equals(getContext().getSharedPreferences("qrsaver",Context.MODE_PRIVATE).getString("language","fa"));
