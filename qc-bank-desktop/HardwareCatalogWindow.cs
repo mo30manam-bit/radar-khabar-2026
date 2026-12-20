@@ -33,7 +33,7 @@ public sealed class HardwareCatalogWindow : Window
         _grid.ItemsSource = _items; root.Children.Add(_grid); Content = root; Reload();
     }
 
-    private static void AddButton(Panel panel, string title, RoutedEventHandler action)
+    private static void AddButton(System.Windows.Controls.Panel panel, string title, RoutedEventHandler action)
     {
         var button = new Button { Content = title, Margin = new Thickness(3), Padding = new Thickness(10, 7, 10, 7), MinWidth = 90 };
         button.Click += action; panel.Children.Add(button);
