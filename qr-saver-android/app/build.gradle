@@ -52,3 +52,4 @@ dependencies {
     }
 }
 // QC BANK Android release: fixed QC BANK signing identity only; never share Radar Khabar or NEXFIX keys.
+// Validation build target: versionName 2.48 / versionCode 59.
