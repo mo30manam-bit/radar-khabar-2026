@@ -6,6 +6,7 @@ on:
     branches:
       - work/qc-bank-shareit-transfer
       - work/qc-bank-hardware-catalog
+      - work/qc-bank-loading-249
     paths:
       - "qc-bank-desktop/**"
       - "qr-saver-android/**"
