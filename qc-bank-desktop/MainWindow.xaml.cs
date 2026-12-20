@@ -87,6 +87,12 @@ public partial class MainWindow : Window
         }
     }
 
+    private void HardwareCatalog_Click(object sender, RoutedEventArgs e)
+    {
+        _db.EnsureHardwareCatalogDefaults();
+        new HardwareCatalogWindow(_db) { Owner = this }.ShowDialog();
+    }
+
     private void BluetoothTransfer_Click(object sender, RoutedEventArgs e)
     {
         try

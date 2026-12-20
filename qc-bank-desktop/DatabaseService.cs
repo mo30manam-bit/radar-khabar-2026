@@ -649,6 +649,46 @@ public sealed class DatabaseService
 
             // Install every required image before committing database rows. If an image
             // copy fails, the transaction is rolled back instead of leaving records without PNGs.
+            // Merge hardware templates and their seed metadata additively; never delete destination entries.
+            using (var hasTemplates = incoming.CreateCommand())
+            {
+                hasTemplates.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='bank_templates_v2'";
+                if (Convert.ToInt64(hasTemplates.ExecuteScalar()) > 0)
+                {
+                    using var templates = incoming.CreateCommand();
+                    templates.CommandText = "SELECT name,folder FROM bank_templates_v2";
+                    using var templateReader = templates.ExecuteReader();
+                    while (templateReader.Read())
+                    {
+                        using var addTemplate = target.CreateCommand();
+                        addTemplate.Transaction = tx;
+                        addTemplate.CommandText = "INSERT OR IGNORE INTO bank_templates_v2(name,folder) VALUES($name,$folder)";
+                        addTemplate.Parameters.AddWithValue("$name", templateReader.GetString(0));
+                        addTemplate.Parameters.AddWithValue("$folder", templateReader.GetString(1));
+                        addTemplate.ExecuteNonQuery();
+                    }
+                }
+            }
+            using (var hasTemplateMeta = incoming.CreateCommand())
+            {
+                hasTemplateMeta.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='bank_template_meta'";
+                if (Convert.ToInt64(hasTemplateMeta.ExecuteScalar()) > 0)
+                {
+                    using var metadata = incoming.CreateCommand();
+                    metadata.CommandText = "SELECT key,value FROM bank_template_meta";
+                    using var metaReader = metadata.ExecuteReader();
+                    while (metaReader.Read())
+                    {
+                        using var addMeta = target.CreateCommand();
+                        addMeta.Transaction = tx;
+                        addMeta.CommandText = "INSERT OR IGNORE INTO bank_template_meta(key,value) VALUES($key,$value)";
+                        addMeta.Parameters.AddWithValue("$key", metaReader.GetString(0));
+                        addMeta.Parameters.AddWithValue("$value", metaReader.GetString(1));
+                        addMeta.ExecuteNonQuery();
+                    }
+                }
+            }
+
             var incomingImages = Path.Combine(temp, "images");
             var createdImages = new List<string>();
             try
@@ -678,6 +718,133 @@ public sealed class DatabaseService
             return added;
         }
         finally { try { Directory.Delete(temp, true); } catch { } }
+    }
+
+
+    public void EnsureHardwareCatalogDefaults()
+    {
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        using var check = c.CreateCommand();
+        check.Transaction = tx;
+        check.CommandText = "SELECT 1 FROM bank_template_meta WHERE key=$key";
+        check.Parameters.AddWithValue("$key", "qc_bank_hardware_catalog_v1:desktop");
+        if (check.ExecuteScalar() is not null) { tx.Commit(); return; }
+        foreach (var title in HardwareCatalogTitles)
+        {
+            using var add = c.CreateCommand();
+            add.Transaction = tx;
+            add.CommandText = "INSERT OR IGNORE INTO bank_templates_v2(name,folder) VALUES($name,'بانک')";
+            add.Parameters.AddWithValue("$name", title);
+            add.ExecuteNonQuery();
+        }
+        using var flag = c.CreateCommand();
+        flag.Transaction = tx;
+        flag.CommandText = "INSERT OR IGNORE INTO bank_template_meta(key,value) VALUES($key,'1')";
+        flag.Parameters.AddWithValue("$key", "qc_bank_hardware_catalog_v1:desktop");
+        flag.ExecuteNonQuery();
+        tx.Commit();
+    }
+
+    private static readonly string[] HardwareCatalogTitles =
+    {
+        "RAM1",
+        "RAM2",
+        "Mainboard",
+        "Hard",
+        "CD ROM",
+        "PC",
+        "PC Power",
+        "Fitwin",
+        "Card Capture",
+        "Network",
+        "Sound Card",
+        "Frame Face",
+        "پاور دیستری بیوتر",
+        "بارکد دستگاه اصلی",
+        "آر اف یونیت (RF Unit)",
+        "آر بی (RB)",
+        "آی بی سی (IBC)",
+        "آی دایرکت (iDirect)",
+        "ادورستاتینگ لایت",
+        "اروکی چپ",
+        "اروکی راست",
+        "اس آی یو (SIU)",
+        "اس اُ پی (SOP)",
+        "استکر (Stacker)",
+        "اسپشیال الکترونیک",
+        "ای پی پی (EPP)",
+        "برد زک",
+        "برد وی دی",
+        "تاچ اسکرین",
+        "دستگاه اصلی",
+        "دوربین",
+        "دی آی یو (DIU)",
+        "دیستری بورد",
+        "سنترال پاور",
+        "شاتر آی دی کی جی",
+        "شاتر دیسپنسر",
+        "شوک سنسور",
+        "مانیتور",
+        "هوسینگ",
+        "وای آداپتور",
+        "وی ان بی (VNB)",
+        "وی ماژول ۱ و ۲",
+        "وی ماژول ۳ و ۴",
+        "پرزنتر استکر",
+        "پرینتر",
+        "پین پد ۱",
+        "پین پد ۲",
+        "کاتر پرینتر",
+        "کارتخوان",
+        "کاست ریجکت",
+        "کاست ۱",
+        "کاست ۲",
+        "کاست ۳",
+        "کاست ۴",
+        "کاست ۵",
+        "کاستومتر پنل لایت",
+        "کلمپ",
+        "فینگر پرینت"
+    };
+
+    public List<HardwareTemplate> GetHardwareTemplates()
+    {
+        var result = new List<HardwareTemplate>();
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT id,name FROM bank_templates_v2 WHERE folder='بانک' ORDER BY id";
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read()) result.Add(new HardwareTemplate { Id = reader.GetInt64(0), Name = reader.GetString(1) });
+        return result;
+    }
+
+    public bool AddHardwareTemplate(string name)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "INSERT OR IGNORE INTO bank_templates_v2(name,folder) VALUES($name,'بانک')";
+        cmd.Parameters.AddWithValue("$name", name.Trim());
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    public bool RenameHardwareTemplate(long id, string name)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE OR IGNORE bank_templates_v2 SET name=$name WHERE id=$id AND folder='بانک'";
+        cmd.Parameters.AddWithValue("$name", name.Trim());
+        cmd.Parameters.AddWithValue("$id", id);
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    public void DeleteHardwareTemplate(long id)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "DELETE FROM bank_templates_v2 WHERE id=$id AND folder='بانک'";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
     }
 
     public List<CalendarEvent> GetCalendarEvents(string date)
@@ -711,4 +878,10 @@ public sealed class CalendarEvent
     public string EventDate { get; set; } = "";
     public string Title { get; set; } = "";
     public override string ToString() => Title;
+}
+
+public sealed class HardwareTemplate
+{
+    public long Id { get; set; }
+    public string Name { get; set; } = "";
 }
