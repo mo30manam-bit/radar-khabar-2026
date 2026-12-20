@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - work/qc-bank-shareit-transfer
+      - work/qc-bank-hardware-catalog
     paths:
       - "qc-bank-desktop/**"
       - "qr-saver-android/**"
