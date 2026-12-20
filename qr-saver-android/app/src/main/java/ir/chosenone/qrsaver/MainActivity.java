@@ -8,6 +8,7 @@ import android.provider.Settings;
 import android.database.*;
 import android.database.sqlite.*;
 import android.graphics.*;
+import android.animation.ValueAnimator;
 import android.net.Uri;
 import android.net.wifi.p2p.WifiP2pManager;
 import android.net.wifi.p2p.WifiP2pDevice;
@@ -66,7 +67,7 @@ public class MainActivity extends FragmentActivity {
     static final int WIFI_DIRECT_PORT=48762;
     WifiP2pManager wifiP2pManager; WifiP2pManager.Channel wifiP2pChannel; BroadcastReceiver wifiP2pReceiver; boolean wifiReceiverRegistered=false; boolean wifiTransferStarted=false; String pendingWifiMode=""; AlertDialog wifiPeerDialog; ProgressDialog wifiSearchProgress; ArrayList<WifiP2pDevice> wifiPeers=new ArrayList<>();
 
-    @Override public void onCreate(Bundle b) { super.onCreate(b); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); if(isSecurityEnabled())showAppLock(); else appUnlocked=true; }
+    @Override public void onCreate(Bundle b) { super.onCreate(b); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); }
     void applyAppearance(){boolean light=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false);if(light){bg=0xfff3f6fa;panel=0xffffffff;panel2=0xffe4edf6;ink=0xff172536;muted=0xff52677e;blue=0xff1769aa;cyan=0xff087f78;hero1=0xffdcecf5;hero2=0xffe8eef8;hero3=0xffdfe8f4;heroMuted=0xff425b70;accentSoft=0xff1769aa;outline=0xffa9bdcf;}else{bg=0xff080f1b;panel=0xff14243a;panel2=0xff1d3550;ink=0xfff4f8ff;muted=0xffb3c2d4;blue=0xff55c8ff;cyan=0xff21e6c5;hero1=0xff123b50;hero2=0xff15304b;hero3=0xff20294a;heroMuted=0xffc4d9e8;accentSoft=0xff8fe9e0;outline=0xff35516d;}if(getWindow()!=null){getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setBackgroundColor(bg);getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);}}
     String tr(String s){String lang=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("language","fa");if("fa".equals(lang))return s;if("ar".equals(lang)){String[][] ar={{"QC BANK","QC الخاص بي"},{"پروفایل","الملف الشخصي"},{"آرشیو کدهای من","أرشيف الرموز"},{"تنظیمات","الإعدادات"},{"امنیت","الأمان"},{"ظاهر برنامه","المظهر"},{"زبان برنامه","لغة التطبيق"},{"روشن","فاتح"},{"تاریک","داكن"},{"فارسی","الفارسية"},{"انگلیسی","الإنجليزية"},{"عربی","العربية"},{"اثر انگشت","بصمة الإصبع"},{"رمز عبور","كلمة المرور"},{"الگوی ترسیمی","نمط القفل"},{"بستن","إغلاق"},{"انصراف","إلغاء"},{"تأیید نهایی","تأكيد"}};for(String[] p:ar)if(s.equals(p[0]))return p[1];}String[][] pairs={
       {"QC BANK","My QC"},{"آرشیو هوشمند کدهای QR","Smart QR Code Archive"},{"اسکن سریع و مدیریت آسان","Quick Scan & Easy Management"},{"همه کدها،\nیک‌جا و همیشه در دسترس","All your codes,\none place, always available"},{"ذخیره، دسته‌بندی و بازیابی QRها فقط روی گوشی شما","Save, organize and restore QR codes on your phone"},{"شروع سریع","Quick Start"},{"⌗     اسکن QR و بارکد با دوربین","⌗     Scan QR & Barcode"},{"▧  انتخاب از تصویر","▧  Scan Image"},{"＋  ساخت QR یا بارکد","＋  Create QR / Barcode"},{"✎  افزودن با نام و توضیحات دلخواه","✎  Add Name & Description"},{"▣  ورود پوشه","▣  Import Folder"},{"▤  پوشه جدید","▤  New Folder"},{"ابزارهای آرشیو","Archive Tools"},{"به‌روزرسانی","Update"},{"ژورنال","History"},{"قالب‌ها","Templates"},{"پروفایل","Profile"},{"اشتراک‌گذاری برنامه","Share App"},{"اشتراک‌گذاری آرشیو","Share Archive"},{"پشتیبان‌گیری الآن","Back Up Now"},{"بازیابی نسخه پشتیبان","Restore Backup"},{"ذخیره بک‌آپ در حافظه گوشی","Save Backup to Phone"},{"آرشیو کدهای من","My Code Archive"},{"مدیریت و جست‌وجو","Manage & Search"},{"⌕   جست‌وجو در نام، محتوا یا پوشه","⌕   Search name, content or folder"},{"🔒  اطلاعات شما فقط روی همین گوشی نگهداری می‌شود","🔒  Your data stays on this device"},{"منو","Menu"},{"تنظیمات","Settings"},{"ظاهر برنامه","Appearance"},{"روشن","Light"},{"تاریک","Dark"},{"زبان برنامه","App Language"},{"فارسی","Persian"},{"انگلیسی","English"},{"عربی","Arabic"},{"امنیت","Security"},{"رمز عبور","Password"},{"الگوی ترسیمی","Pattern Lock"},{"اثر انگشت","Fingerprint"},{"ذخیره شد","Saved"},{"بازگشت","Back"},{"بستن","Close"},{"تأیید نهایی","Confirm"},{"انصراف","Cancel"}
@@ -267,9 +268,67 @@ public class MainActivity extends FragmentActivity {
             public void onTextChanged(CharSequence s,int st,int before,int count){refresh();}
             public void afterTextChanged(Editable e){}
         });
-        setContentView(root);
+        FrameLayout appHost=new FrameLayout(this);
+        appHost.addView(root,new FrameLayout.LayoutParams(-1,-1));
+        QCStartupLoading startup=new QCStartupLoading(this);
+        appHost.addView(startup,new FrameLayout.LayoutParams(-1,-1));
+        setContentView(appHost);
         refresh();
-        if(getIntent().getBooleanExtra("quick_scan",false)){getIntent().removeExtra("quick_scan");new Handler().postDelayed(this::startScan,450);}
+        startup.start(()->{
+            appHost.removeView(startup);
+            if(isSecurityEnabled())showAppLock(); else appUnlocked=true;
+            if(getIntent().getBooleanExtra("quick_scan",false)){getIntent().removeExtra("quick_scan");new Handler().postDelayed(this::startScan,350);}
+        });
+    }
+    static class QCStartupLoading extends View {
+        final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Handler handler=new Handler(Looper.getMainLooper());
+        long startedAt;
+        float progress=0f;
+        Runnable finish;
+        ValueAnimator animator;
+        QCStartupLoading(Context context){super(context);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        void start(Runnable onFinish){
+            finish=onFinish;
+            startedAt=SystemClock.uptimeMillis();
+            animator=ValueAnimator.ofFloat(0f,1f);
+            animator.setDuration(10000L);
+            animator.setInterpolator(new android.view.animation.LinearInterpolator());
+            animator.addUpdateListener(a->{progress=(float)a.getAnimatedValue();invalidate();});
+            animator.addListener(new android.animation.AnimatorListenerAdapter(){@Override public void onAnimationEnd(android.animation.Animator a){if(finish!=null)finish.run();}});
+            animator.start();
+        }
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float w=getWidth(),h=getHeight(),d=getResources().getDisplayMetrics().density;
+            canvas.drawColor(Color.rgb(5,13,25));
+            float cx=w/2f,cy=h*.39f;
+            paint.setStyle(Paint.Style.FILL);paint.setColor(Color.rgb(10,27,43));canvas.drawCircle(cx,cy,104*d,paint);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.5f*d);paint.setColor(Color.rgb(35,91,117));
+            for(int i=1;i<=3;i++)canvas.drawCircle(cx,cy,(35+i*23)*d,paint);
+            paint.setStrokeWidth(1*d);canvas.drawLine(cx-112*d,cy,cx+112*d,cy,paint);canvas.drawLine(cx,cy-112*d,cx,cy+112*d,paint);
+            canvas.save();canvas.rotate(progress*360f,cx,cy);
+            paint.setStyle(Paint.Style.FILL);paint.setShader(new SweepGradient(cx,cy,new int[]{0x0038e8d0,0x9938e8d0,0xff38e8d0},null));
+            canvas.drawArc(cx-100*d,cy-100*d,cx+100*d,cy+100*d,-92,88,true,paint);paint.setShader(null);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3*d);paint.setColor(Color.rgb(45,226,204));
+            canvas.drawArc(cx-100*d,cy-100*d,cx+100*d,cy+100*d,-90,progress*360f,false,paint);
+            canvas.restore();
+            paint.setStyle(Paint.Style.FILL);paint.setColor(Color.rgb(37,218,198));paint.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(34*d);canvas.drawText("QC",cx,cy+11*d,paint);
+            paint.setTextSize(12*d);paint.setLetterSpacingCompat(.18f);canvas.drawText("BANK",cx,cy+34*d,paint);
+            paint.setLetterSpacingCompat(0f);
+            float titleY=h*.61f;
+            paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));paint.setTextSize(19*d);paint.setColor(Color.WHITE);
+            boolean fa="fa".equals(getContext().getSharedPreferences("qrsaver",Context.MODE_PRIVATE).getString("language","fa"));
+            canvas.drawText(fa?"در حال آماده‌سازی QC BANK":"INITIALIZING QC BANK",cx,titleY,paint);
+            paint.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));paint.setTextSize(10*d);paint.setColor(Color.rgb(145,177,198));
+            String[] stages=fa?new String[]{"راه‌اندازی هسته برنامه","بررسی آرشیو و اطلاعات","آماده‌سازی ابزارهای اسکن","بررسی امنیت و پایداری"}:new String[]{"BOOTING APPLICATION CORE","CHECKING ARCHIVE & DATA","INITIALIZING SCANNER TOOLS","VERIFYING SECURITY & STABILITY"};
+            int stage=Math.min(3,(int)(progress*4));canvas.drawText(stages[stage],cx,titleY+27*d,paint);
+            float barW=Math.min(w-76*d,290*d),barY=h*.72f;
+            paint.setColor(Color.rgb(24,49,68));canvas.drawRoundRect(cx-barW/2,barY,cx+barW/2,barY+5*d,3*d,3*d,paint);
+            paint.setColor(Color.rgb(39,225,199));canvas.drawRoundRect(cx-barW/2,barY,cx-barW/2+barW*progress,barY+5*d,3*d,3*d,paint);
+            paint.setTextSize(11*d);paint.setColor(Color.rgb(185,211,224));canvas.drawText(Math.round(progress*100)+"%",cx,barY+27*d,paint);
+            paint.setTextSize(9*d);paint.setColor(Color.rgb(91,126,150));canvas.drawText("SECURE • LOCAL • READY",cx,h*.88f,paint);
+        }
     }
     void removeLegacyRootBankFolder(){Cursor records=db.folderRecords("بانک");while(records.moveToNext()){long id=records.getLong(0);deleteQrImage(id);db.delete(id);}records.close();db.deleteFolderTree("بانک");db.clearLegacyRootBank();}
     void toggleBackgroundBubble(){
