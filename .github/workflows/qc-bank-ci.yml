@@ -1,4 +1,5 @@
 name: QC BANK validation
+# CI validation includes the isolated hardware catalog review branch.
 
 on:
   push:
