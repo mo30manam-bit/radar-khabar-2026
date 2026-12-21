@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21T06:44:57.684764+00:00",
+  "updated": "2026-12-21T08:08:50.037898+00:00",
   "items": [
     {
       "id": "b94b62036dae830dcbb48e61",
@@ -1276,14 +1276,13 @@
       "items": 0
     },
     {
-      "person": "دونالد ترامپ",
       "platform": "youtube",
       "account": "DonaldJTrumpforPresident",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
+      "ok": true,
+      "status": "ok",
       "items": 0,
-      "error": "Platform API returned HTTP 503"
+      "transcripts": 0,
+      "transcript_unavailable": 0
     },
     {
       "platform": "x",
@@ -1300,14 +1299,13 @@
       "items": 7
     },
     {
-      "person": "بنیامین نتانیاهو",
       "platform": "youtube",
       "account": "netanyahu",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
+      "ok": true,
+      "status": "ok",
       "items": 0,
-      "error": "Platform API returned HTTP 503"
+      "transcripts": 0,
+      "transcript_unavailable": 0
     },
     {
       "platform": "x",
@@ -1324,14 +1322,13 @@
       "items": 0
     },
     {
-      "person": "مارکو روبیو",
       "platform": "youtube",
       "account": "SenatorMarcoRubio",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
+      "ok": true,
+      "status": "ok",
       "items": 0,
-      "error": "Platform API returned HTTP 503"
+      "transcripts": 0,
+      "transcript_unavailable": 0
     },
     {
       "platform": "x",
@@ -1379,8 +1376,8 @@
     },
     {
       "platform": "youtube",
-      "status": "error",
-      "detail": "شناسه‌ها ثبت شده‌اند، اما دریافت خوراک ناموفق بوده است: 503; 503; 503"
+      "status": "ready",
+      "detail": "حداقل یک خوراک کانال عمومی با موفقیت دریافت شد."
     },
     {
       "platform": "tiktok",
@@ -1397,31 +1394,11 @@
       "items": 0
     },
     {
-      "person": "دونالد ترامپ",
-      "platform": "youtube",
-      "account": "DonaldJTrumpforPresident",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
-      "items": 0,
-      "error": "Platform API returned HTTP 503"
-    },
-    {
       "platform": "x",
       "account": "netanyahu",
       "ok": false,
       "status": "needs_token",
       "items": 0
-    },
-    {
-      "person": "بنیامین نتانیاهو",
-      "platform": "youtube",
-      "account": "netanyahu",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
-      "items": 0,
-      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
@@ -1436,16 +1413,6 @@
       "ok": false,
       "status": "needs_token",
       "items": 0
-    },
-    {
-      "person": "مارکو روبیو",
-      "platform": "youtube",
-      "account": "SenatorMarcoRubio",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
-      "items": 0,
-      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
