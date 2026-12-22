@@ -5,10 +5,7 @@ on:
     branches:
       - work/qc-bank-android-icon-safe
     paths:
-      - "app/**"
-      - "build.gradle"
-      - "settings.gradle"
-      - "gradle.properties"
+      - "qr-saver-android/**"
       - ".github/workflows/qc-bank-android.yml"
 
 permissions:
@@ -49,8 +46,10 @@ jobs:
           echo "QC_BANK_KEY_ALIAS=$QC_BANK_KEY_ALIAS" >> "$GITHUB_ENV"
           echo "QC_BANK_KEY_PASSWORD=$QC_BANK_KEY_PASSWORD" >> "$GITHUB_ENV"
       - name: Build signed Android APK
+        working-directory: qr-saver-android
         run: gradle assembleRelease
       - name: Verify package and signing certificate
+        working-directory: qr-saver-android
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
@@ -65,6 +64,7 @@ jobs:
           grep -F "package: name='ir.chosenone.qrsaver' versionCode='61' versionName='2.50'" package.txt
           sha256sum "$APK" > "$APK.sha256"
       - name: Publish verified QC BANK APK
+        working-directory: qr-saver-android
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
