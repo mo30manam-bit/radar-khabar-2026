@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T05:59:27.797772+00:00",
+  "updated": "2026-12-22T07:00:22.658185+00:00",
   "items": [
     {
       "id": "b94b62036dae830dcbb48e61",
@@ -1276,14 +1276,13 @@
       "items": 0
     },
     {
-      "person": "دونالد ترامپ",
       "platform": "youtube",
       "account": "DonaldJTrumpforPresident",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
+      "ok": true,
+      "status": "ok",
       "items": 0,
-      "error": "Platform API returned HTTP 503"
+      "transcripts": 0,
+      "transcript_unavailable": 0
     },
     {
       "platform": "x",
@@ -1379,8 +1378,8 @@
     },
     {
       "platform": "youtube",
-      "status": "error",
-      "detail": "شناسه‌ها ثبت شده‌اند، اما دریافت خوراک ناموفق بوده است: 503; 503; 503"
+      "status": "ready",
+      "detail": "حداقل یک خوراک کانال عمومی با موفقیت دریافت شد."
     },
     {
       "platform": "tiktok",
@@ -1395,16 +1394,6 @@
       "ok": false,
       "status": "needs_token",
       "items": 0
-    },
-    {
-      "person": "دونالد ترامپ",
-      "platform": "youtube",
-      "account": "DonaldJTrumpforPresident",
-      "ok": false,
-      "status": "http_error",
-      "http_status": 503,
-      "items": 0,
-      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
