@@ -1,0 +1,55 @@
+plugins { id 'com.android.application' }
+android {
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        debug {
+            storeFile rootProject.file("app/debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+        release {
+            def signingPath = System.getenv("QC_BANK_KEYSTORE_PATH")
+            if (signingPath == null || signingPath.trim().isEmpty()) {
+                throw new GradleException("QC_BANK_KEYSTORE_PATH is required for a signed QC BANK release")
+            }
+            storeFile file(signingPath)
+            storePassword System.getenv("QC_BANK_STORE_PASSWORD")
+            keyAlias System.getenv("QC_BANK_KEY_ALIAS")
+            keyPassword System.getenv("QC_BANK_KEY_PASSWORD")
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    namespace 'ir.chosenone.qrsaver'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'ir.chosenone.qrsaver'
+        minSdk 23
+        targetSdk 35
+        versionCode 59
+        versionName '2.48'
+    }
+}
+dependencies {
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    implementation 'com.google.zxing:core:3.5.3'
+    // Required by ZXing's CaptureManager for runtime camera permissions.
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.biometric:biometric:1.1.0'
+    implementation 'com.ibm.icu:icu4j:76.1'
+    // Avoid legacy Kotlin JDK7/JDK8 stdlib artifacts duplicating classes in Kotlin stdlib 1.8+.
+    configurations.configureEach {
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+    }
+}
+// QC BANK Android release: fixed QC BANK signing identity only; never share Radar Khabar or NEXFIX keys.
+// Validation build target: versionName 2.48 / versionCode 59.
