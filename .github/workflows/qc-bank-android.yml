@@ -47,7 +47,7 @@ jobs:
           echo "QC_BANK_KEY_PASSWORD=$QC_BANK_KEY_PASSWORD" >> "$GITHUB_ENV"
       - name: Build signed Android APK
         working-directory: qr-saver-android
-        run: gradle assembleRelease
+        run: gradle clean assembleRelease
       - name: Verify package and signing certificate
         working-directory: qr-saver-android
         run: |
