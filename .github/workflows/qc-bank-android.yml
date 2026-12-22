@@ -56,7 +56,7 @@ jobs:
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose --print-certs "$APK" | tee signer.txt
-          grep -F "42:2E:E3:B0:21:54:F7:2B:45:13:7C:9E:35:74:8F:97:54:9D:88:CD:63:1C:C5:87:E1:2B:E0:BA:B9:45:05:BA" signer.txt
+          grep -F "422ee3b02154f72b45137c9e35748f97549d88cd631cc587e12be0bab94505ba" signer.txt
           sha256sum "$APK" > "$APK.sha256"
       - name: Publish verified QC BANK APK
         env:
