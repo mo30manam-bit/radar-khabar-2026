@@ -20,21 +20,19 @@ android {
         applicationId 'ir.chosenone.qrsaver'
         minSdk 23
         targetSdk 35
-        versionCode 47
-        versionName '2.36'
+        versionCode 48
+        versionName '2.37'
     }
 }
 dependencies {
     implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     implementation 'com.google.zxing:core:3.5.3'
-    // Required by ZXing's CaptureManager for runtime camera permissions.
     implementation 'androidx.core:core:1.15.0'
     implementation 'androidx.biometric:biometric:1.1.0'
     implementation 'com.ibm.icu:icu4j:76.1'
-    // Avoid legacy Kotlin JDK7/JDK8 stdlib artifacts duplicating classes in Kotlin stdlib 1.8+.
     configurations.configureEach {
         exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
         exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
     }
 }
-// QC Man 2.21 - Right-aligned folder names, centered rename, left-aligned delete.
+// QC BANK 2.37 - stable package ID and persistent debug signing certificate.
