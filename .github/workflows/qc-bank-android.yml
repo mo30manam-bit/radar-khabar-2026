@@ -57,6 +57,12 @@ jobs:
           test -s "$APK"
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose --print-certs "$APK" | tee signer.txt
           grep -F "422ee3b02154f72b45137c9e35748f97549d88cd631cc587e12be0bab94505ba" signer.txt
+          zip -T "$APK"
+          test -s "$APK"
+          unzip -l "$APK" | grep -E "classes[0-9]*\\.dex" | head -1
+          AAPT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt"
+          "$AAPT" dump badging "$APK" | tee package.txt
+          grep -F "package: name='ir.chosenone.qrsaver' versionCode='60' versionName='2.49'" package.txt
           sha256sum "$APK" > "$APK.sha256"
       - name: Publish verified QC BANK APK
         env:
@@ -64,6 +70,6 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-assets
-          cp app/build/outputs/apk/release/app-release.apk release-assets/QC-BANK-Android-2.48.apk
-          cp app/build/outputs/apk/release/app-release.apk.sha256 release-assets/QC-BANK-Android-2.48.apk.sha256
-          gh release create qc-bank-android-v2.48-icon release-assets/QC-BANK-Android-2.48.apk release-assets/QC-BANK-Android-2.48.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.48 — New Icon" --notes "Signed QC BANK Android build with the approved QC BANK launcher icon. Package and signing certificate verified."
+          cp app/build/outputs/apk/release/app-release.apk release-assets/QC-BANK-Android-2.49.apk
+          cp app/build/outputs/apk/release/app-release.apk.sha256 release-assets/QC-BANK-Android-2.49.apk.sha256
+          gh release create qc-bank-android-v2.49-icon release-assets/QC-BANK-Android-2.49.apk release-assets/QC-BANK-Android-2.49.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.49 — Install Validation" --notes "Signed QC BANK Android build with the approved QC BANK launcher icon. ZIP integrity, package ID, version, and signing certificate verified."
