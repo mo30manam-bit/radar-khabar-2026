@@ -71,4 +71,4 @@ jobs:
           mkdir -p release-assets
           cp app/build/outputs/apk/release/app-release.apk release-assets/QC-BANK-Android-2.52.apk
           cp app/build/outputs/apk/release/app-release.apk.sha256 release-assets/QC-BANK-Android-2.52.apk.sha256
-          gh release create qc-bank-android-v2.52 release-assets/QC-BANK-Android-2.51.apk release-assets/QC-BANK-Android-2.51.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.52 — Restored Startup and Exit" --notes "QC BANK official Android 2.52 release. Restores the 10-second startup loading screen and double-Back exit confirmation. Package ID, version, APK integrity, and permanent signing certificate are verified."
+          gh release create qc-bank-android-v2.52 release-assets/QC-BANK-Android-2.52.apk release-assets/QC-BANK-Android-2.52.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.52 — Restored Startup and Exit" --notes "QC BANK official Android 2.52 release. Restores the 10-second startup loading screen and double-Back exit confirmation. Package ID, version, APK integrity, and permanent signing certificate are verified."
