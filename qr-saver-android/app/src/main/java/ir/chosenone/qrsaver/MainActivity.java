@@ -59,6 +59,7 @@ import com.google.zxing.integration.android.IntentResult;
 // QC Man 2.22 - selectable folder exports to PDF and XLSX.
 // QC Man 2.13 - compact archive action rows.
 public class MainActivity extends FragmentActivity {
+    boolean exitBackPending=false; Handler exitBackHandler=new Handler(Looper.getMainLooper());
     DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; boolean pendingFolderScan=false; String pendingFolderScanTarget=""; boolean pendingDesktopPairScan=false; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; boolean updateVerificationRunning=false; String pendingFolderExportFile=""; String bankTemplateQuery="";
     int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2, hero1=0xff123b50, hero2=0xff15304b, hero3=0xff20294a, outline=0xff35516d, heroMuted=0xffc4d9e8, accentSoft=0xff8fe9e0; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
     static final int CAMERA_REQ=77;
@@ -66,7 +67,7 @@ public class MainActivity extends FragmentActivity {
     static final int WIFI_DIRECT_PORT=48762;
     WifiP2pManager wifiP2pManager; WifiP2pManager.Channel wifiP2pChannel; BroadcastReceiver wifiP2pReceiver; boolean wifiReceiverRegistered=false; boolean wifiTransferStarted=false; String pendingWifiMode=""; AlertDialog wifiPeerDialog; ProgressDialog wifiSearchProgress; ArrayList<WifiP2pDevice> wifiPeers=new ArrayList<>();
 
-    @Override public void onCreate(Bundle b) { super.onCreate(b); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); if(isSecurityEnabled())showAppLock(); else appUnlocked=true; }
+    @Override public void onCreate(Bundle b) { super.onCreate(b); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} showStartupSplash(); }
     void applyAppearance(){boolean light=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false);if(light){bg=0xfff3f6fa;panel=0xffffffff;panel2=0xffe4edf6;ink=0xff172536;muted=0xff52677e;blue=0xff1769aa;cyan=0xff087f78;hero1=0xffdcecf5;hero2=0xffe8eef8;hero3=0xffdfe8f4;heroMuted=0xff425b70;accentSoft=0xff1769aa;outline=0xffa9bdcf;}else{bg=0xff080f1b;panel=0xff14243a;panel2=0xff1d3550;ink=0xfff4f8ff;muted=0xffb3c2d4;blue=0xff55c8ff;cyan=0xff21e6c5;hero1=0xff123b50;hero2=0xff15304b;hero3=0xff20294a;heroMuted=0xffc4d9e8;accentSoft=0xff8fe9e0;outline=0xff35516d;}if(getWindow()!=null){getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setBackgroundColor(bg);getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);}}
     String tr(String s){String lang=getSharedPreferences("qrsaver",MODE_PRIVATE).getString("language","fa");if("fa".equals(lang))return s;if("ar".equals(lang)){String[][] ar={{"QC BANK","QC الخاص بي"},{"پروفایل","الملف الشخصي"},{"آرشیو کدهای من","أرشيف الرموز"},{"تنظیمات","الإعدادات"},{"امنیت","الأمان"},{"ظاهر برنامه","المظهر"},{"زبان برنامه","لغة التطبيق"},{"روشن","فاتح"},{"تاریک","داكن"},{"فارسی","الفارسية"},{"انگلیسی","الإنجليزية"},{"عربی","العربية"},{"اثر انگشت","بصمة الإصبع"},{"رمز عبور","كلمة المرور"},{"الگوی ترسیمی","نمط القفل"},{"بستن","إغلاق"},{"انصراف","إلغاء"},{"تأیید نهایی","تأكيد"}};for(String[] p:ar)if(s.equals(p[0]))return p[1];}String[][] pairs={
       {"QC BANK","My QC"},{"آرشیو هوشمند کدهای QR","Smart QR Code Archive"},{"اسکن سریع و مدیریت آسان","Quick Scan & Easy Management"},{"همه کدها،\nیک‌جا و همیشه در دسترس","All your codes,\none place, always available"},{"ذخیره، دسته‌بندی و بازیابی QRها فقط روی گوشی شما","Save, organize and restore QR codes on your phone"},{"شروع سریع","Quick Start"},{"⌗     اسکن QR و بارکد با دوربین","⌗     Scan QR & Barcode"},{"▧  انتخاب از تصویر","▧  Scan Image"},{"＋  ساخت QR یا بارکد","＋  Create QR / Barcode"},{"✎  افزودن با نام و توضیحات دلخواه","✎  Add Name & Description"},{"▣  ورود پوشه","▣  Import Folder"},{"▤  پوشه جدید","▤  New Folder"},{"ابزارهای آرشیو","Archive Tools"},{"به‌روزرسانی","Update"},{"ژورنال","History"},{"قالب‌ها","Templates"},{"پروفایل","Profile"},{"اشتراک‌گذاری برنامه","Share App"},{"اشتراک‌گذاری آرشیو","Share Archive"},{"پشتیبان‌گیری الآن","Back Up Now"},{"بازیابی نسخه پشتیبان","Restore Backup"},{"ذخیره بک‌آپ در حافظه گوشی","Save Backup to Phone"},{"آرشیو کدهای من","My Code Archive"},{"مدیریت و جست‌وجو","Manage & Search"},{"⌕   جست‌وجو در نام، محتوا یا پوشه","⌕   Search name, content or folder"},{"🔒  اطلاعات شما فقط روی همین گوشی نگهداری می‌شود","🔒  Your data stays on this device"},{"منو","Menu"},{"تنظیمات","Settings"},{"ظاهر برنامه","Appearance"},{"روشن","Light"},{"تاریک","Dark"},{"زبان برنامه","App Language"},{"فارسی","Persian"},{"انگلیسی","English"},{"عربی","Arabic"},{"امنیت","Security"},{"رمز عبور","Password"},{"الگوی ترسیمی","Pattern Lock"},{"اثر انگشت","Fingerprint"},{"ذخیره شد","Saved"},{"بازگشت","Back"},{"بستن","Close"},{"تأیید نهایی","Confirm"},{"انصراف","Cancel"}
@@ -75,6 +76,47 @@ public class MainActivity extends FragmentActivity {
     GradientDrawable outlined(int fill,int stroke,int r){GradientDrawable d=rounded(fill,r);d.setStroke(2,stroke);return d;}
     TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(tr(s));t.setTextSize(size);t.setTextColor(color);boolean rtl="fa".equals(getSharedPreferences("qrsaver",MODE_PRIVATE).getString("language","fa"))||"ar".equals(getSharedPreferences("qrsaver",MODE_PRIVATE).getString("language","fa"));t.setGravity(rtl?Gravity.RIGHT:Gravity.LEFT);t.setTextDirection(rtl?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);t.setTypeface(uiFont!=null?uiFont:Typeface.create("sans-serif",Typeface.NORMAL));t.setIncludeFontPadding(false);return t;}
     Button btn(String s, boolean primary){Button b=new Button(this);b.setText(tr(s));b.setTextColor(primary?0xff061925:ink);b.setTextSize(13);b.setAllCaps(false);b.setTypeface(uiBold!=null?uiBold:Typeface.create("sans-serif-medium",Typeface.BOLD));b.setPadding(12,8,12,8);b.setMinHeight(0);b.setStateListAnimator(null);b.setBackground(rounded(primary?cyan:panel2,18));return b;}
+    void showStartupSplash(){
+        LinearLayout splash=new LinearLayout(this);
+        splash.setOrientation(LinearLayout.VERTICAL);
+        splash.setGravity(Gravity.CENTER);
+        splash.setPadding(dp(28),dp(28),dp(28),dp(28));
+        splash.setBackgroundColor(bg);
+        TextView mark=label("QC",34,0xff071521);
+        mark.setGravity(Gravity.CENTER);
+        mark.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));
+        mark.setBackground(rounded(cyan,28));
+        splash.addView(mark,new LinearLayout.LayoutParams(dp(92),dp(92)));
+        TextView name=label("QC BANK",26,ink);
+        name.setGravity(Gravity.CENTER);
+        name.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));
+        LinearLayout.LayoutParams nameLp=new LinearLayout.LayoutParams(-1,-2);nameLp.topMargin=dp(18);splash.addView(name,nameLp);
+        TextView status=label("در حال آماده‌سازی اطلاعات…",13,muted);
+        status.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams statusLp=new LinearLayout.LayoutParams(-1,-2);statusLp.topMargin=dp(12);splash.addView(status,statusLp);
+        ProgressBar progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);progress.setProgress(0);progress.setProgressTintList(android.content.res.ColorStateList.valueOf(cyan));
+        LinearLayout.LayoutParams progressLp=new LinearLayout.LayoutParams(-1,dp(8));progressLp.topMargin=dp(18);splash.addView(progress,progressLp);
+        TextView percent=label("0%",12,accentSoft);percent.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams percentLp=new LinearLayout.LayoutParams(-1,-2);percentLp.topMargin=dp(8);splash.addView(percent,percentLp);
+        setContentView(splash);
+        final long started=android.os.SystemClock.elapsedRealtime();
+        final Handler handler=new Handler(Looper.getMainLooper());
+        final Runnable[] tick=new Runnable[1];
+        tick[0]=()->{
+            int value=(int)Math.min(100,(android.os.SystemClock.elapsedRealtime()-started)*100/10000L);
+            progress.setProgress(value);percent.setText(value+"%");
+            if(value<100)handler.postDelayed(tick[0],50);
+            else {build();if(isSecurityEnabled())showAppLock();else appUnlocked=true;}
+        };
+        handler.post(tick[0]);
+    }
+    @Override public void onBackPressed(){
+        if(exitBackPending){exitBackHandler.removeCallbacksAndMessages(null);exitBackPending=false;finish();return;}
+        exitBackPending=true;
+        toast("برای خروج، یک‌بار دیگر دکمه بازگشت را بزنید");
+        exitBackHandler.postDelayed(()->exitBackPending=false,2000);
+    }
     void build(){
         ScrollView root=new ScrollView(this);
         root.setFillViewport(true);
