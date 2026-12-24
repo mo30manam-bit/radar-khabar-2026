@@ -1,6 +1,25 @@
 {
-  "updated": "2026-12-24T18:33:19.354444+00:00",
+  "updated": "2026-12-24T19:25:08.325056+00:00",
   "items": [
+    {
+      "id": "5dc02fd8a1c49ddcaa911841",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "youtube",
+      "handle": "netanyahu",
+      "kind": "video",
+      "url": "https://www.youtube.com/watch?v=weOHP2fjbmc",
+      "published_at": "2026-12-24T18:44:52+00:00",
+      "collected_at": "2026-12-24T19:25:08.325056+00:00",
+      "original_text": "Netanyahu on the Media's Double Standard Over Protests in Israel",
+      "translation_fa": null,
+      "translation_status": "failed",
+      "media": [],
+      "translation_error": "translation_failed: HTTP Error 429: Too Many Requests",
+      "video_title": "Netanyahu on the Media's Double Standard Over Protests in Israel",
+      "transcript_status": "unavailable"
+    },
     {
       "id": "03ea51d3ce1dc1651acbce7f",
       "person_id": "benjamin-netanyahu",
