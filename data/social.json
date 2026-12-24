@@ -1,6 +1,25 @@
 {
-  "updated": "2026-12-24T17:53:04.807593+00:00",
+  "updated": "2026-12-24T18:33:19.354444+00:00",
   "items": [
+    {
+      "id": "03ea51d3ce1dc1651acbce7f",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "youtube",
+      "handle": "netanyahu",
+      "kind": "video",
+      "url": "https://www.youtube.com/watch?v=PmIu-AyEXvc",
+      "published_at": "2026-12-24T18:01:45+00:00",
+      "collected_at": "2026-12-24T18:33:19.354444+00:00",
+      "original_text": "ראש הממשלה לשעבר בנימין נתניהו בהצהרה בכנסת",
+      "translation_fa": null,
+      "translation_status": "failed",
+      "media": [],
+      "translation_error": "translation_failed: HTTP Error 429: Too Many Requests",
+      "video_title": "ראש הממשלה לשעבר בנימין נתניהו בהצהרה בכנסת",
+      "transcript_status": "unavailable"
+    },
     {
       "id": "d0715c0cff8317e85569caa2",
       "person_id": "benjamin-netanyahu",
@@ -1367,9 +1386,9 @@
       "account": "netanyahu",
       "ok": true,
       "status": "ok",
-      "items": 0,
+      "items": 1,
       "transcripts": 0,
-      "transcript_unavailable": 0
+      "transcript_unavailable": 1
     },
     {
       "platform": "x",
