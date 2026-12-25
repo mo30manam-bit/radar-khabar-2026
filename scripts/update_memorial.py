@@ -94,26 +94,10 @@ def parse_person(link):
     }
 
 def profile_image(profile_url):
-    """Return a portrait URL only from an explicitly linked individual profile page."""
-    if not profile_url or not profile_url.startswith("https://javidaniran.org/children/"):
-        return ""
-    try:
-        req = Request(profile_url, headers={**HEADERS, "Accept": "text/html"})
-        with urlopen(req, timeout=15) as response:
-            raw = response.read(2_000_000).decode("utf-8", errors="replace")
-        patterns = [
-            r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)',
-            r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']',
-            r'(["\'])(https://javidaniran\.org/media/memorial/profiles/[^"\']+\.(?:jpg|jpeg|png|webp)(?:\?[^"\']*)?)\1'
-        ]
-        for pattern in patterns:
-            match = re.search(pattern, raw, re.I)
-            if match:
-                candidate = match.group(2) if len(match.groups()) > 1 and match.group(2) else match.group(1)
-                if candidate.startswith("https://javidaniran.org/media/memorial/profiles/"):
-                    return candidate
-    except Exception as exc:
-        print("Portrait lookup unavailable:", profile_url, str(exc)[:100])
+    """Do not import portraits or personal details from Javidan Iran.
+
+    That site is used only as a lead/cross-reference source, per project policy.
+    """
     return ""
 
 def main():
@@ -134,7 +118,7 @@ def main():
                 person["image_credit"] = "جاویدان ایران"
                 person["image_source_url"] = person["javidan_url"]
                 portraits_added += 1
-    print(f"Added {portraits_added} sourced portraits from linked profiles.")
+    print("Javidan Iran portraits are not imported; source is reserved for lead/cross-reference use.")
     first_links = fetch_page(1)
     max_page = 1
     for link in first_links:
