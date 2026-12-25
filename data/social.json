@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T01:05:45.763149+00:00",
+  "updated": "2026-12-25T02:06:58.343501+00:00",
   "items": [
     {
       "id": "5dc02fd8a1c49ddcaa911841",
@@ -1401,13 +1401,14 @@
       "items": 4
     },
     {
+      "person": "بنیامین نتانیاهو",
       "platform": "youtube",
       "account": "netanyahu",
-      "ok": true,
-      "status": "ok",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
       "items": 0,
-      "transcripts": 0,
-      "transcript_unavailable": 0
+      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
@@ -1501,6 +1502,16 @@
       "ok": false,
       "status": "needs_token",
       "items": 0
+    },
+    {
+      "person": "بنیامین نتانیاهو",
+      "platform": "youtube",
+      "account": "netanyahu",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
+      "items": 0,
+      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
