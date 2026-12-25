@@ -1,6 +1,25 @@
 {
-  "updated": "2026-12-25T13:26:30.312897+00:00",
+  "updated": "2026-12-25T14:17:24.146595+00:00",
   "items": [
+    {
+      "id": "8b8e2d5ac5f5e912f0c2c319",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "youtube",
+      "handle": "netanyahu",
+      "kind": "video",
+      "url": "https://www.youtube.com/watch?v=8devzMNRkcc",
+      "published_at": "2026-12-25T14:03:15+00:00",
+      "collected_at": "2026-12-25T14:17:24.146595+00:00",
+      "original_text": "נתניהו לא נכנע! עם ישראל קם!",
+      "translation_fa": null,
+      "translation_status": "failed",
+      "media": [],
+      "translation_error": "translation_failed: HTTP Error 429: Too Many Requests",
+      "video_title": "נתניהו לא נכנע! עם ישראל קם!",
+      "transcript_status": "unavailable"
+    },
     {
       "id": "5dc02fd8a1c49ddcaa911841",
       "person_id": "benjamin-netanyahu",
@@ -1398,16 +1417,16 @@
       "account": "bnetanyahu",
       "ok": true,
       "status": "ok",
-      "items": 3
+      "items": 2
     },
     {
       "platform": "youtube",
       "account": "netanyahu",
       "ok": true,
       "status": "ok",
-      "items": 0,
+      "items": 1,
       "transcripts": 0,
-      "transcript_unavailable": 0
+      "transcript_unavailable": 1
     },
     {
       "platform": "x",
