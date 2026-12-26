@@ -56,7 +56,7 @@ dependencies {
 
 // Generate the approved user-provided QC BANK launcher artwork from its checked-in
 // base64 source. This keeps the original image intact in the repository.
-def qcBankLauncherSource = file("qc-bank-launcher.png.b64")
+def qcBankLauncherSource = file("qc-bank-launcher.jpg.b64")
 def qcBankLauncherResDir = layout.buildDirectory.dir("generated/qcBankLauncher/res")
 android.sourceSets.main.res.srcDir(qcBankLauncherResDir)
 tasks.register("generateQcBankLauncherIcon") {
@@ -66,12 +66,14 @@ tasks.register("generateQcBankLauncherIcon") {
         def target = qcBankLauncherResDir.get().file("mipmap-nodpi/qc_bank_launcher.png").asFile
         target.parentFile.mkdirs()
         def decoded = java.util.Base64.decoder.decode(qcBankLauncherSource.text.trim())
-        // Re-encode through Java ImageIO to normalize PNG metadata/color format for AAPT2.
+        // Decode the clean JPEG source and write a fresh PNG resource for AAPT2.
         def image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(decoded))
         if (image == null) {
-            throw new GradleException("QC BANK launcher image is not a readable PNG")
+            throw new GradleException("QC BANK launcher JPEG source is not readable")
         }
-        javax.imageio.ImageIO.write(image, "png", target)
+        if (!javax.imageio.ImageIO.write(image, "png", target)) {
+            throw new GradleException("Unable to write QC BANK launcher PNG")
+        }
     }
 }
 tasks.named("preBuild").configure {
