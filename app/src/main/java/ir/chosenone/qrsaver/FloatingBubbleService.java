@@ -60,7 +60,7 @@ public class FloatingBubbleService extends Service {
         PendingIntent stopAction=PendingIntent.getService(this,7103,stop,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.ic_menu_camera).setContentTitle("QC من در پس‌زمینه فعال است")
-         .setContentText("برای اسکن یا باز کردن آرشیو، حباب شناور را لمس کن")
+         .setContentText("برای تقویم، اسکن یا آرشیو، حباب شناور را لمس کن")
          .setOngoing(true).setContentIntent(content).addAction(android.R.drawable.ic_menu_close_clear_cancel,"خاموش کردن حباب",stopAction);
         return b.build();
     }
@@ -82,7 +82,9 @@ public class FloatingBubbleService extends Service {
             root.setPadding(7,7,7,7);root.setBackground(shape(0xee10243a,24));
             panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(7,7,7,7);
             panel.setVisibility(View.GONE);
-            TextView open=menuButton("باز کردن QC من");
+            TextView calendar=menuButton("تقویم امروز");
+            calendar.setOnClickListener(v->launchCalendar());
+            TextView open=menuButton("باز کردن QC BANK");
             open.setOnClickListener(v->launch(false));
             TextView scan=menuButton("اسکن سریع QR / بارکد");
             scan.setOnClickListener(v->launch(true));
@@ -118,6 +120,13 @@ public class FloatingBubbleService extends Service {
     private void toggleMenu(){
         expanded=!expanded;
         if(panel!=null)panel.setVisibility(expanded?View.VISIBLE:View.GONE);
+    }
+
+    private void launchCalendar(){
+        Intent i=new Intent(this,CalendarActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        startActivity(i);
+        if(panel!=null){expanded=false;panel.setVisibility(View.GONE);}
     }
 
     private void launch(boolean scan){

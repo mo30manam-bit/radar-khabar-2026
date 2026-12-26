@@ -37,8 +37,8 @@ android {
         applicationId 'ir.chosenone.qrsaver'
         minSdk 23
         targetSdk 35
-        versionCode 64
-        versionName '2.53'
+        versionCode 65
+        versionName '2.54'
     }
 }
 dependencies {
@@ -55,4 +55,4 @@ dependencies {
     }
 }
 // QC BANK Android release: fixed QC BANK signing identity only; never share Radar Khabar or NEXFIX keys.
-// Unified Android release target: versionName 2.53 / versionCode 64.
+// Unified Android release target: versionName 2.54 / versionCode 65.

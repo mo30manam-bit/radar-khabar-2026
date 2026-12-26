@@ -62,12 +62,12 @@ jobs:
           grep -F "422ee3b02154f72b45137c9e35748f97549d88cd631cc587e12be0bab94505ba" signer.txt
           zip -T "$APK"
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee package.txt
-          grep -F "package: name='ir.chosenone.qrsaver' versionCode='64' versionName='2.53'" package.txt
+          grep -F "package: name='ir.chosenone.qrsaver' versionCode='65' versionName='2.54'" package.txt
           sha256sum "$APK" > "$APK.sha256"
       - name: Upload signed Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: qc-bank-android-2.53-signed
+          name: qc-bank-android-2.54-signed
           path: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/apk/release/app-release.apk.sha256
@@ -79,10 +79,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-assets
-          cp app/build/outputs/apk/release/app-release.apk release-assets/QC-BANK-Android-2.53.apk
-          cp app/build/outputs/apk/release/app-release.apk.sha256 release-assets/QC-BANK-Android-2.53.apk.sha256
-          if gh release view qc-bank-android-v2.53 >/dev/null 2>&1; then
-            gh release upload qc-bank-android-v2.53 release-assets/QC-BANK-Android-2.53.apk release-assets/QC-BANK-Android-2.53.apk.sha256 --clobber
+          cp app/build/outputs/apk/release/app-release.apk release-assets/QC-BANK-Android-2.54.apk
+          cp app/build/outputs/apk/release/app-release.apk.sha256 release-assets/QC-BANK-Android-2.54.apk.sha256
+          if gh release view qc-bank-android-v2.54 >/dev/null 2>&1; then
+            gh release upload qc-bank-android-v2.54 release-assets/QC-BANK-Android-2.54.apk release-assets/QC-BANK-Android-2.54.apk.sha256 --clobber
           else
-            gh release create qc-bank-android-v2.53 release-assets/QC-BANK-Android-2.53.apk release-assets/QC-BANK-Android-2.53.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.53" --notes "Unified QC BANK Android release. Package, version, APK integrity, and permanent signing certificate are verified."
+            gh release create qc-bank-android-v2.54 release-assets/QC-BANK-Android-2.54.apk release-assets/QC-BANK-Android-2.54.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.54" --notes "Unified QC BANK Android release. Package, version, APK integrity, and permanent signing certificate are verified."
           fi
