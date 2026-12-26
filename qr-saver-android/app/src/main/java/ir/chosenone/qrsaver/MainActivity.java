@@ -1187,16 +1187,19 @@ public class MainActivity extends FragmentActivity {
                 confirmChange("تأیید ثبت کد","کد اسکن‌شده برای «"+finalName+"» ثبت شود؟",()->{
                     long newId=db.add(finalName,value,finalDescription,currentFolder,finalFormat);
                     if(templateId>=0)db.deleteBankTemplate(templateId);
-                    saveCodeImage(newId,value,finalFormat);
+                    // Clear the one-shot title as soon as the database insert succeeds.
+                    // Image generation is secondary and must not leave a stale title behind.
                     pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;
+                    saveCodeImage(newId,value,finalFormat);
                     refresh();toast("کد با نام آماده ذخیره شد");
                 });
             }else{
                 Cursor before=db.getRecord(targetId);String oldValue=before.moveToFirst()?before.getString(2):"";before.close();
                 confirmChange("تأیید تغییر کد","اطلاعات یا محتوای کد «"+finalName+"» تغییر کند؟",()->{
                     db.updateRecord(targetId,finalName,finalDescription,value,finalFormat,oldValue.equals(value)?"EDIT":"REPLACE");
-                    saveCodeImage(targetId,value,finalFormat);
+                    // Clear the one-shot title as soon as the database update succeeds.
                     pendingRecordId=-1;pendingRecordName="";pendingRecordDescription="";pendingRecordFormat="";pendingBankTemplateId=-1;
+                    saveCodeImage(targetId,value,finalFormat);
                     refresh();toast(oldValue.equals(value)?"اطلاعات کد ویرایش شد":"بارکد جدید جایگزین شد؛ نسخه قبلی در سوابق ماند");
                 });
             }
