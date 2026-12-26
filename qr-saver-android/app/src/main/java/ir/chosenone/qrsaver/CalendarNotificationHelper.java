@@ -50,8 +50,8 @@ public final class CalendarNotificationHelper {
         Date now = new Date();
         com.ibm.icu.util.Calendar p = CalendarActivity.persian(now);
         String[] months = {"فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"};
-        String date = p.get(CalendarField.YEAR) + "، " + p.get(CalendarField.DAY) + " " +
-            months[p.get(CalendarField.MONTH)] + " " + p.get(CalendarField.YEAR);
+        String date = p.get(com.ibm.icu.util.Calendar.YEAR) + "، " + p.get(com.ibm.icu.util.Calendar.DAY_OF_MONTH) + " " +
+            months[p.get(com.ibm.icu.util.Calendar.MONTH)] + " " + p.get(com.ibm.icu.util.Calendar.YEAR);
 
         ArrayList<String> events = CalendarActivity.events(now);
         MainActivity.DB db = new MainActivity.DB(context.getApplicationContext());
