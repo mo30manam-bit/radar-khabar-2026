@@ -1,6 +1,40 @@
 {
-  "updated": "2026-12-26T20:34:46.095268+00:00",
+  "updated": "2026-12-26T21:10:15.583402+00:00",
   "items": [
+    {
+      "id": "838fa3d7f517395f11c62931",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "telegram",
+      "handle": "bnetanyahu",
+      "kind": "post",
+      "url": "https://t.me/bnetanyahu/7719",
+      "published_at": "2026-12-26T20:52:19+00:00",
+      "collected_at": "2026-12-26T21:10:15.583402+00:00",
+      "original_text": "אסתי יניב, אמם של הלל ויגל יניב הי״ד, שנרצחו לפני קרוב לארבע שנים בפיגוע טרור אכזרי בחווארה שבשומרון, משתתפת הערב יחד עם רבבות ישראלים בהפגנת הימין בבגין. הלל ויגל - שני אחים, שני בנים אהובים, שני עולמות שלמים שנגדעו באכזריות. שום מחבל לא יוכל לגדוע את אהבתה של אם לבניה. אסתי היקרה, שרה ואני מחבקים אותך בכל ליבנו. העם כולו איתך. לעולם לא נשכח את הלל ויגל השם יקום דמם. יהי זכרם ברוך ונצור בלב האומה לעד. 🇮🇱",
+      "translation_fa": "استی یانیف، مادر هیلل ویگال یانیف 14 ساله، که نزدیک به چهار سال پیش در یک حمله تروریستی وحشیانه در هوارا در ساماریا به قتل رسید، امشب به همراه هزاران اسرائیلی در تظاهرات جناح راست در بگین شرکت می کند. هیلل وایگل - دو برادر، دو پسر محبوب، دو دنیای کامل که ظالمانه کوتاه شدند. هیچ تروریستی نمی تواند عشق یک مادر به پسرش را از بین ببرد. استی عزیز، من و سارا با تمام وجود تو را در آغوش می گیریم. همه ملت با شما هستند. ما هرگز حمد و جلال خداوند را فراموش نخواهیم کرد. یادشان گرامی و در قلب ملت تا ابد جاودان باد. 🇮🇱",
+      "translation_status": "translated",
+      "media": []
+    },
+    {
+      "id": "6f3a0211aafa5ec2165fbc46",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "youtube",
+      "handle": "netanyahu",
+      "kind": "video",
+      "url": "https://www.youtube.com/watch?v=G6xJCchMImY",
+      "published_at": "2026-12-26T20:18:13+00:00",
+      "collected_at": "2026-12-26T21:10:15.583402+00:00",
+      "original_text": "בנימין נתניהו: מדינת ישראל לא למכירה | הנאום המלא",
+      "translation_fa": "بنیامین نتانیاهو: کشور اسرائیل برای فروش نیست سخنرانی کامل",
+      "translation_status": "translated",
+      "media": [],
+      "video_title": "בנימין נתניהו: מדינת ישראל לא למכירה | הנאום המלא",
+      "transcript_status": "unavailable"
+    },
     {
       "id": "ba7d5f7a87c374b6c5d592c8",
       "person_id": "benjamin-netanyahu",
@@ -1435,16 +1469,16 @@
       "account": "bnetanyahu",
       "ok": true,
       "status": "ok",
-      "items": 1
+      "items": 2
     },
     {
       "platform": "youtube",
       "account": "netanyahu",
       "ok": true,
       "status": "ok",
-      "items": 0,
+      "items": 1,
       "transcripts": 0,
-      "transcript_unavailable": 0
+      "transcript_unavailable": 1
     },
     {
       "platform": "x",
