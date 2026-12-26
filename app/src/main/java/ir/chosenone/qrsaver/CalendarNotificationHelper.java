@@ -19,6 +19,7 @@ public final class CalendarNotificationHelper {
     private static final String CHANNEL_ID = "qc_bank_daily_calendar";
     private static final int NOTIFICATION_ID = 14051;
     private static final int ALARM_REQUEST = 14052;
+    public static final String ACTION_NOTIFICATION_DISMISSED = "ir.chosenone.qrsaver.CALENDAR_NOTIFICATION_DISMISSED";
 
     private CalendarNotificationHelper() {}
 
@@ -80,6 +81,11 @@ public final class CalendarNotificationHelper {
         PendingIntent content = PendingIntent.getActivity(context, NOTIFICATION_ID, openCalendar,
             PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
 
+        Intent dismissed = new Intent(context, CalendarAlarmReceiver.class);
+        dismissed.setAction(ACTION_NOTIFICATION_DISMISSED);
+        PendingIntent deleteIntent = PendingIntent.getBroadcast(context, NOTIFICATION_ID + 1, dismissed,
+            PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+
         NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_my_calendar)
             .setContentTitle("امروز: " + date)
@@ -87,6 +93,7 @@ public final class CalendarNotificationHelper {
             .setStyle(new NotificationCompat.BigTextStyle().bigText(expanded.toString()).setBigContentTitle("وقایع امروز"))
             .setSubText("تقویم QC BANK")
             .setContentIntent(content)
+            .setDeleteIntent(deleteIntent)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
