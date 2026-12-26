@@ -52,3 +52,22 @@ dependencies {
     }
 }
 // QC BANK Android release: fixed QC BANK signing identity only; never share Radar Khabar or NEXFIX keys.
+
+
+// Generate the approved user-provided QC BANK launcher artwork from its checked-in
+// base64 source. This keeps the original image intact in the repository.
+def qcBankLauncherSource = file("qc-bank-launcher.png.b64")
+def qcBankLauncherResDir = layout.buildDirectory.dir("generated/qcBankLauncher/res")
+android.sourceSets.main.res.srcDir(qcBankLauncherResDir)
+tasks.register("generateQcBankLauncherIcon") {
+    inputs.file(qcBankLauncherSource)
+    outputs.file(qcBankLauncherResDir.map { it.file("mipmap-nodpi/qc_bank_launcher.png") })
+    doLast {
+        def target = qcBankLauncherResDir.get().file("mipmap-nodpi/qc_bank_launcher.png").asFile
+        target.parentFile.mkdirs()
+        target.bytes = java.util.Base64.decoder.decode(qcBankLauncherSource.text.trim())
+    }
+}
+tasks.named("preBuild").configure {
+    dependsOn("generateQcBankLauncherIcon")
+}
