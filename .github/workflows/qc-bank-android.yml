@@ -83,7 +83,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk release-assets/QC-BANK-Android-2.55.apk
           cp app/build/outputs/apk/release/app-release.apk.sha256 release-assets/QC-BANK-Android-2.55.apk.sha256
           if gh release view qc-bank-android-v2.55 >/dev/null 2>&1; then
-            gh release upload qc-bank-android-v2.54 release-assets/QC-BANK-Android-2.54.apk release-assets/QC-BANK-Android-2.54.apk.sha256 --clobber
+            gh release upload qc-bank-android-v2.55 release-assets/QC-BANK-Android-2.55.apk release-assets/QC-BANK-Android-2.55.apk.sha256 --clobber
           else
-            gh release create qc-bank-android-v2.54 release-assets/QC-BANK-Android-2.54.apk release-assets/QC-BANK-Android-2.54.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.55" --notes "Unified QC BANK Android release. Package, version, APK integrity, and permanent signing certificate are verified."
+            gh release create qc-bank-android-v2.55 release-assets/QC-BANK-Android-2.55.apk release-assets/QC-BANK-Android-2.55.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.55" --notes "Unified QC BANK Android release. Package, version, APK integrity, and permanent signing certificate are verified."
           fi
