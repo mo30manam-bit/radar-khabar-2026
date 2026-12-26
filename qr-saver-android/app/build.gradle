@@ -20,7 +20,7 @@ android {
             // Sign with APK Signature Scheme v3 as well as v1/v2 for modern Android installers.
             v1SigningEnabled true
             v2SigningEnabled true
-            v3SigningEnabled true
+            enableV3Signing true
         }
     }
     buildTypes {
