@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - qc-bank-android-unified
+      - work/qc-bank-android-icon-safe
     paths:
       - "app/**"
       - "build.gradle"
@@ -80,4 +81,8 @@ jobs:
           mkdir -p release-assets
           cp app/build/outputs/apk/release/app-release.apk release-assets/QC-BANK-Android-2.53.apk
           cp app/build/outputs/apk/release/app-release.apk.sha256 release-assets/QC-BANK-Android-2.53.apk.sha256
-          gh release create qc-bank-android-v2.53 release-assets/QC-BANK-Android-2.53.apk release-assets/QC-BANK-Android-2.53.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.53" --notes "Unified QC BANK Android release. Package, version, APK integrity, and permanent signing certificate are verified."
+          if gh release view qc-bank-android-v2.53 >/dev/null 2>&1; then
+            gh release upload qc-bank-android-v2.53 release-assets/QC-BANK-Android-2.53.apk release-assets/QC-BANK-Android-2.53.apk.sha256 --clobber
+          else
+            gh release create qc-bank-android-v2.53 release-assets/QC-BANK-Android-2.53.apk release-assets/QC-BANK-Android-2.53.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.53" --notes "Unified QC BANK Android release. Package, version, APK integrity, and permanent signing certificate are verified."
+          fi
