@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T17:33:17.502065+00:00",
+  "updated": "2026-12-26T18:05:02.529600+00:00",
   "items": [
     {
       "id": "ba7d5f7a87c374b6c5d592c8",
@@ -1435,16 +1435,16 @@
       "account": "bnetanyahu",
       "ok": true,
       "status": "ok",
-      "items": 2
+      "items": 1
     },
     {
       "platform": "youtube",
       "account": "netanyahu",
       "ok": true,
       "status": "ok",
-      "items": 1,
+      "items": 0,
       "transcripts": 0,
-      "transcript_unavailable": 1
+      "transcript_unavailable": 0
     },
     {
       "platform": "x",
