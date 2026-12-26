@@ -31,10 +31,10 @@ public class CalendarActivity extends Activity {
     TextView monthTitle,selectedTitle,datesText;
     MainActivity.DB db;
     LinearLayout customEventsBox;
-    @Override public void onCreate(Bundle b){super.onCreate(b);applyCalendarTheme();db=new MainActivity.DB(this);db.getWritableDatabase();monthCal=persian(new Date());build();} void applyCalendarTheme(){boolean light=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false);if(light){bg=0xfff3f6fa;panel=0xffffffff;panel2=0xffe4edf6;ink=0xff172536;muted=0xff52677e;cyan=0xff087f78;blue=0xff1769aa;}else{bg=0xff080f1b;panel=0xff14243a;panel2=0xff1d3550;ink=0xfff4f8ff;muted=0xffb3c2d4;cyan=0xff21e6c5;blue=0xff55c8ff;}getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);}
-    Calendar persian(Date d){Calendar c=Calendar.getInstance(new ULocale("fa_IR@calendar=persian"));c.setTime(d);return c;}
+    @Override public void onCreate(Bundle b){super.onCreate(b);applyCalendarTheme();db=new MainActivity.DB(this);db.getWritableDatabase();monthCal=persian(new Date());build();CalendarNotificationHelper.initialize(this);requestCalendarNotificationPermission();} void requestCalendarNotificationPermission(){if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1405);}} @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==1405 && grantResults.length>0 && grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED){CalendarNotificationHelper.update(this);}} void applyCalendarTheme(){boolean light=getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("theme_light",false);if(light){bg=0xfff3f6fa;panel=0xffffffff;panel2=0xffe4edf6;ink=0xff172536;muted=0xff52677e;cyan=0xff087f78;blue=0xff1769aa;}else{bg=0xff080f1b;panel=0xff14243a;panel2=0xff1d3550;ink=0xfff4f8ff;muted=0xffb3c2d4;cyan=0xff21e6c5;blue=0xff55c8ff;}getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);getWindow().getDecorView().setSystemUiVisibility(light?(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR):0);}
+    static Calendar persian(Date d){Calendar c=Calendar.getInstance(new ULocale("fa_IR@calendar=persian"));c.setTime(d);return c;}
     Calendar islamic(Date d){IslamicCalendar c=new IslamicCalendar(new ULocale("ar_SA"));c.setCalculationType(IslamicCalendar.CalculationType.ISLAMIC_UMALQURA);c.setTime(d);return c;}
-    Calendar greg(Date d){com.ibm.icu.util.GregorianCalendar c=new com.ibm.icu.util.GregorianCalendar(com.ibm.icu.util.TimeZone.getDefault());c.setTime(d);return c;}
+    static Calendar greg(Date d){com.ibm.icu.util.GregorianCalendar c=new com.ibm.icu.util.GregorianCalendar(com.ibm.icu.util.TimeZone.getDefault());c.setTime(d);return c;}
     TextView txt(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.CENTER);t.setPadding(7,9,7,9);t.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));return t;}
     GradientDrawable shape(int color,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(16);if(stroke!=0)d.setStroke(1,stroke);return d;}
     int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
@@ -96,10 +96,11 @@ public class CalendarActivity extends Activity {
             Button remove=button("حذف");remove.setOnClickListener(v->{db.getWritableDatabase().delete("calendar_events","id=?",new String[]{String.valueOf(eventId)});showSelected();});line.addView(remove,new LinearLayout.LayoutParams(dp(70),dp(40)));customEventsBox.addView(line);
         }
         userEvents.close();
+        CalendarNotificationHelper.update(this);
         if(!hasCustom)customEventsBox.addView(txt("برای این روز هنوز برنامه‌ای ثبت نشده است.",13,muted));
     }
-    String eventKey(Date d){Calendar p=persian(d);return String.format(Locale.US,"%04d-%02d-%02d",p.get(Calendar.YEAR),p.get(Calendar.MONTH)+1,p.get(Calendar.DAY_OF_MONTH));}
-    java.util.ArrayList<String> events(Date d){
+    static String eventKey(Date d){Calendar p=persian(d);return String.format(Locale.US,"%04d-%02d-%02d",p.get(Calendar.YEAR),p.get(Calendar.MONTH)+1,p.get(Calendar.DAY_OF_MONTH));}
+    static java.util.ArrayList<String> events(Date d){
         java.util.ArrayList<String> e=new java.util.ArrayList<>();
         Calendar p=persian(d),g=greg(d);
         int year=p.get(Calendar.YEAR),pm=p.get(Calendar.MONTH)+1,pd=p.get(Calendar.DAY_OF_MONTH);

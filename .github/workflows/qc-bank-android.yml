@@ -1,18 +1,23 @@
-name: QC BANK Android signed release
+name: QC BANK Android — single source of truth
 
 on:
   push:
     branches:
+      - qc-bank-android-unified
       - work/qc-bank-android-icon-safe
     paths:
-      - "qr-saver-android/**"
+      - "app/**"
+      - "build.gradle"
+      - "settings.gradle"
+      - "gradle.properties"
       - ".github/workflows/qc-bank-android.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: qc-bank-android-icon-safe
+  group: qc-bank-android-unified
   cancel-in-progress: false
 
 jobs:
@@ -45,30 +50,39 @@ jobs:
           echo "QC_BANK_STORE_PASSWORD=$QC_BANK_STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "QC_BANK_KEY_ALIAS=$QC_BANK_KEY_ALIAS" >> "$GITHUB_ENV"
           echo "QC_BANK_KEY_PASSWORD=$QC_BANK_KEY_PASSWORD" >> "$GITHUB_ENV"
-      - name: Build signed Android APK
-        working-directory: qr-saver-android
-        run: gradle clean assembleRelease
-      - name: Verify package and signing certificate
-        working-directory: qr-saver-android
+      - name: Build signed Android APK from the only app module
+        run: gradle --no-daemon clean assembleRelease
+      - name: Verify APK package, version, signature, and archive
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose --print-certs "$APK" | tee signer.txt
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee signer.txt
           grep -F "422ee3b02154f72b45137c9e35748f97549d88cd631cc587e12be0bab94505ba" signer.txt
           zip -T "$APK"
-          unzip -l "$APK" | grep -E "classes[0-9]*\\.dex" | head -1
-          AAPT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt"
-          "$AAPT" dump badging "$APK" | tee package.txt
-          grep -F "package: name='ir.chosenone.qrsaver' versionCode='63' versionName='2.52'" package.txt
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | tee package.txt
+          grep -F "package: name='ir.chosenone.qrsaver' versionCode='64' versionName='2.53'" package.txt
           sha256sum "$APK" > "$APK.sha256"
-      - name: Publish verified QC BANK APK
-        working-directory: qr-saver-android
+      - name: Upload signed Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: qc-bank-android-2.53-signed
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release.apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish verified QC BANK Android release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p release-assets
-          cp app/build/outputs/apk/release/app-release.apk release-assets/QC-BANK-Android-2.52.apk
-          cp app/build/outputs/apk/release/app-release.apk.sha256 release-assets/QC-BANK-Android-2.52.apk.sha256
-          gh release create qc-bank-android-v2.52 release-assets/QC-BANK-Android-2.52.apk release-assets/QC-BANK-Android-2.52.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.52 — Restored Startup and Exit" --notes "QC BANK official Android 2.52 release. Restores the 10-second startup loading screen and double-Back exit confirmation. Package ID, version, APK integrity, and permanent signing certificate are verified."
+          cp app/build/outputs/apk/release/app-release.apk release-assets/QC-BANK-Android-2.53.apk
+          cp app/build/outputs/apk/release/app-release.apk.sha256 release-assets/QC-BANK-Android-2.53.apk.sha256
+          if gh release view qc-bank-android-v2.53 >/dev/null 2>&1; then
+            gh release upload qc-bank-android-v2.53 release-assets/QC-BANK-Android-2.53.apk release-assets/QC-BANK-Android-2.53.apk.sha256 --clobber
+          else
+            gh release create qc-bank-android-v2.53 release-assets/QC-BANK-Android-2.53.apk release-assets/QC-BANK-Android-2.53.apk.sha256 --target "$GITHUB_SHA" --title "QC BANK Android 2.53" --notes "Unified QC BANK Android release. Package, version, APK integrity, and permanent signing certificate are verified."
+          fi

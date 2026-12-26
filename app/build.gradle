@@ -17,6 +17,9 @@ android {
             storePassword System.getenv("QC_BANK_STORE_PASSWORD")
             keyAlias System.getenv("QC_BANK_KEY_ALIAS")
             keyPassword System.getenv("QC_BANK_KEY_PASSWORD")
+            v1SigningEnabled true
+            v2SigningEnabled true
+            enableV3Signing true
         }
     }
     buildTypes {
@@ -34,8 +37,8 @@ android {
         applicationId 'ir.chosenone.qrsaver'
         minSdk 23
         targetSdk 35
-        versionCode 60
-        versionName '2.49'
+        versionCode 64
+        versionName '2.53'
     }
 }
 dependencies {
@@ -52,4 +55,4 @@ dependencies {
     }
 }
 // QC BANK Android release: fixed QC BANK signing identity only; never share Radar Khabar or NEXFIX keys.
-// Validation build target: versionName 2.49 / versionCode 60.
+// Unified Android release target: versionName 2.53 / versionCode 64.
