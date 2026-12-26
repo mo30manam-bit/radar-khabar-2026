@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-26T16:59:56.737614+00:00",
+  "updated": "2026-12-26T17:33:17.502065+00:00",
   "items": [
+    {
+      "id": "ba7d5f7a87c374b6c5d592c8",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "youtube",
+      "handle": "netanyahu",
+      "kind": "video",
+      "url": "https://www.youtube.com/watch?v=OSAdnnMLQRc",
+      "published_at": "2026-12-26T16:58:08+00:00",
+      "collected_at": "2026-12-26T17:33:17.502065+00:00",
+      "original_text": "מי לא נכנע? נתניהו! 🇮🇱",
+      "translation_fa": "چه کسی تسلیم نشد؟ نتانیاهو! 🇮🇱",
+      "translation_status": "translated",
+      "media": [],
+      "video_title": "מי לא נכנע? נתניהו! 🇮🇱",
+      "transcript_status": "unavailable"
+    },
     {
       "id": "8b8e2d5ac5f5e912f0c2c319",
       "person_id": "benjamin-netanyahu",
@@ -1424,9 +1442,9 @@
       "account": "netanyahu",
       "ok": true,
       "status": "ok",
-      "items": 0,
+      "items": 1,
       "transcripts": 0,
-      "transcript_unavailable": 0
+      "transcript_unavailable": 1
     },
     {
       "platform": "x",
