@@ -65,7 +65,13 @@ tasks.register("generateQcBankLauncherIcon") {
     doLast {
         def target = qcBankLauncherResDir.get().file("mipmap-nodpi/qc_bank_launcher.png").asFile
         target.parentFile.mkdirs()
-        target.bytes = java.util.Base64.decoder.decode(qcBankLauncherSource.text.trim())
+        def decoded = java.util.Base64.decoder.decode(qcBankLauncherSource.text.trim())
+        // Re-encode through Java ImageIO to normalize PNG metadata/color format for AAPT2.
+        def image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(decoded))
+        if (image == null) {
+            throw new GradleException("QC BANK launcher image is not a readable PNG")
+        }
+        javax.imageio.ImageIO.write(image, "png", target)
     }
 }
 tasks.named("preBuild").configure {
