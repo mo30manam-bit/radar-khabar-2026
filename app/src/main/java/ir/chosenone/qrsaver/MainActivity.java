@@ -66,7 +66,7 @@ public class MainActivity extends FragmentActivity {
     static final int WIFI_DIRECT_PORT=48762;
     WifiP2pManager wifiP2pManager; WifiP2pManager.Channel wifiP2pChannel; BroadcastReceiver wifiP2pReceiver; boolean wifiReceiverRegistered=false; boolean wifiTransferStarted=false; String pendingWifiMode=""; AlertDialog wifiPeerDialog; ProgressDialog wifiSearchProgress; ArrayList<WifiP2pDevice> wifiPeers=new ArrayList<>();
 
-    @Override public void onCreate(Bundle b) { super.onCreate(b); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); CalendarNotificationHelper.initialize(this); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); showStartupSplash(); }
+    @Override public void onCreate(Bundle b) { super.onCreate(b); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); CalendarNotificationHelper.initialize(this); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); if(isSecurityEnabled())showAppLock();else{appUnlocked=true;showStartupSplash();} }
     private long lastBackPressedAt=0L;
     void showStartupSplash(){
         final Dialog splash=new Dialog(this);
@@ -74,7 +74,10 @@ public class MainActivity extends FragmentActivity {
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setGravity(Gravity.CENTER);
         panel.setPadding(36,36,36,36);
-        panel.setBackgroundColor(0xff080f1b);
+        GradientDrawable splashBackground=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff071421,0xff102b40,0xff091522});
+        splashBackground.setGradientType(GradientDrawable.LINEAR_GRADIENT);
+        panel.setBackground(splashBackground);
+        panel.setAlpha(0f);panel.setScaleX(0.985f);panel.setScaleY(0.985f);
         ImageView logo=new ImageView(this);
         logo.setImageResource(R.drawable.qc_bank_icon);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -99,6 +102,7 @@ public class MainActivity extends FragmentActivity {
         ProgressBar progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
         progress.setProgress(0);
+        if(Build.VERSION.SDK_INT>=21){progress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff35d8c2));progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x3346c8c0));}
         LinearLayout.LayoutParams progressParams=new LinearLayout.LayoutParams(-1,dp(7));
         progressParams.topMargin=dp(28);
         panel.addView(progress,progressParams);
@@ -107,14 +111,15 @@ public class MainActivity extends FragmentActivity {
         splash.setCancelable(false);
         splash.show();
         Window window=splash.getWindow();
-        if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setLayout(-1,-1);window.setStatusBarColor(0xff080f1b);window.setNavigationBarColor(0xff080f1b);}
+        if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setLayout(-1,-1);window.setStatusBarColor(0xff071421);window.setNavigationBarColor(0xff091522);}
+        panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(1100).start();
         final long started=android.os.SystemClock.elapsedRealtime();
         final Handler handler=new Handler(Looper.getMainLooper());
         final Runnable ticker=new Runnable(){@Override public void run(){
             int value=(int)Math.min(100,(android.os.SystemClock.elapsedRealtime()-started)*100/10000L);
             progress.setProgress(value);
             if(value<100)handler.postDelayed(this,100);
-            else {splash.dismiss();if(isSecurityEnabled())showAppLock();else appUnlocked=true;}
+            else {panel.animate().alpha(0f).scaleX(1.015f).scaleY(1.015f).setDuration(450).withEndAction(()->splash.dismiss()).start();}
         }};
         handler.post(ticker);
     }
@@ -1778,7 +1783,7 @@ public class MainActivity extends FragmentActivity {
         if(!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_biometric",false)){lockDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setVisibility(View.GONE);}
         else if(!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_password",false)&&!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_pattern",false))new Handler().postDelayed(this::authenticateBiometric,250);
     }
-    void unlockApp(){appUnlocked=true;if(lockDialog!=null&&lockDialog.isShowing())lockDialog.dismiss();toast("قفل باز شد");}
+    void unlockApp(){appUnlocked=true;if(lockDialog!=null&&lockDialog.isShowing())lockDialog.dismiss();lockDialog=null;toast("قفل باز شد");showStartupSplash();}
     void authenticateBiometric(){
         if(!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_biometric",false))return;
         BiometricPrompt prompt=new BiometricPrompt(this,ContextCompat.getMainExecutor(this),new BiometricPrompt.AuthenticationCallback(){@Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){super.onAuthenticationSucceeded(result);unlockApp();}@Override public void onAuthenticationError(int code,CharSequence msg){super.onAuthenticationError(code,msg);toast("احراز هویت انجام نشد");}});
