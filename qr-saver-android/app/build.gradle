@@ -17,6 +17,10 @@ android {
             storePassword System.getenv("QC_BANK_STORE_PASSWORD")
             keyAlias System.getenv("QC_BANK_KEY_ALIAS")
             keyPassword System.getenv("QC_BANK_KEY_PASSWORD")
+            // Sign with APK Signature Scheme v3 as well as v1/v2 for modern Android installers.
+            v1SigningEnabled true
+            v2SigningEnabled true
+            v3SigningEnabled true
         }
     }
     buildTypes {
@@ -34,28 +38,22 @@ android {
         applicationId 'ir.chosenone.qrsaver'
         minSdk 23
         targetSdk 35
-        versionCode 57
-        versionName '2.46'
+        versionCode 58
+        versionName '2.47'
     }
 }
 dependencies {
     implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     implementation 'com.google.zxing:core:3.5.3'
-    // Required by ZXing's CaptureManager for runtime camera permissions.
     implementation 'androidx.core:core:1.15.0'
     implementation 'androidx.biometric:biometric:1.1.0'
     implementation 'com.ibm.icu:icu4j:76.1'
-    // Avoid legacy Kotlin JDK7/JDK8 stdlib artifacts duplicating classes in Kotlin stdlib 1.8+.
     configurations.configureEach {
         exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
         exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
     }
 }
 // QC BANK Android release: fixed QC BANK signing identity only; never share Radar Khabar or NEXFIX keys.
-
-
-// Generate the approved user-provided QC BANK launcher artwork from its checked-in
-// base64 source. This keeps the original image intact in the repository.
 def qcBankLauncherSource = file("qc-bank-launcher.jpg.b64")
 def qcBankLauncherResDir = layout.buildDirectory.dir("generated/qcBankLauncher/res")
 android.sourceSets.main.res.srcDir(qcBankLauncherResDir)
@@ -66,16 +64,9 @@ tasks.register("generateQcBankLauncherIcon") {
         def target = qcBankLauncherResDir.get().file("mipmap-nodpi/qc_bank_launcher.png").asFile
         target.parentFile.mkdirs()
         def decoded = java.util.Base64.decoder.decode(qcBankLauncherSource.text.trim())
-        // Decode the clean JPEG source and write a fresh PNG resource for AAPT2.
         def image = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(decoded))
-        if (image == null) {
-            throw new GradleException("QC BANK launcher JPEG source is not readable")
-        }
-        if (!javax.imageio.ImageIO.write(image, "png", target)) {
-            throw new GradleException("Unable to write QC BANK launcher PNG")
-        }
+        if (image == null) throw new GradleException("QC BANK launcher JPEG source is not readable")
+        if (!javax.imageio.ImageIO.write(image, "png", target)) throw new GradleException("Unable to write QC BANK launcher PNG")
     }
 }
-tasks.named("preBuild").configure {
-    dependsOn("generateQcBankLauncherIcon")
-}
+tasks.named("preBuild").configure { dependsOn("generateQcBankLauncherIcon") }
