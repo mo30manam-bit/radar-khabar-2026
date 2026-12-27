@@ -60,13 +60,13 @@ import com.google.zxing.integration.android.IntentResult;
 // QC Man 2.13 - compact archive action rows.
 public class MainActivity extends FragmentActivity {
     DB db; LinearLayout list; EditText search; Typeface uiFont,uiBold; TextView backupStatusView; Handler backupHandler=new Handler(Looper.getMainLooper()); Runnable backupRunnable; boolean backupRunning=false; long replaceId=-1,pendingRecordId=-1; String pendingRecordName="",pendingRecordDescription="",pendingRecordFormat=""; long pendingBankTemplateId=-1; Button bubbleToggleButton; HashSet<Long> selectedIds=new HashSet<>(); String pendingTemplate=""; String currentFolder=""; boolean pendingFolderScan=false; String pendingFolderScanTarget=""; boolean pendingDesktopPairScan=false; long pendingImageId=-1; long updateDownloadId=-1; BroadcastReceiver updateReceiver; boolean updateVerificationRunning=false; String pendingFolderExportFile=""; String bankTemplateQuery="";
-    int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2, hero1=0xff123b50, hero2=0xff15304b, hero3=0xff20294a, outline=0xff35516d, heroMuted=0xffc4d9e8, accentSoft=0xff8fe9e0; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false;
+    int bg=0xff0b1220, panel=0xff15243a, panel2=0xff1b304c, ink=0xfff1f7ff, muted=0xff9bb0c9, blue=0xff42c8ff, cyan=0xff16e0c2, hero1=0xff123b50, hero2=0xff15304b, hero3=0xff20294a, outline=0xff35516d, heroMuted=0xffc4d9e8, accentSoft=0xff8fe9e0; PopupWindow menuPopup; AlertDialog lockDialog; boolean appUnlocked=false; View securityShield;
     static final int CAMERA_REQ=77;
     static final int WIFI_DIRECT_PERMISSION_REQ=79;
     static final int WIFI_DIRECT_PORT=48762;
     WifiP2pManager wifiP2pManager; WifiP2pManager.Channel wifiP2pChannel; BroadcastReceiver wifiP2pReceiver; boolean wifiReceiverRegistered=false; boolean wifiTransferStarted=false; String pendingWifiMode=""; AlertDialog wifiPeerDialog; ProgressDialog wifiSearchProgress; ArrayList<WifiP2pDevice> wifiPeers=new ArrayList<>();
 
-    @Override public void onCreate(Bundle b) { super.onCreate(b); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); CalendarNotificationHelper.initialize(this); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); showStartupSplash(); }
+    @Override public void onCreate(Bundle b) { super.onCreate(b); getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); applyAppearance(); getWindow().setStatusBarColor(bg); getWindow().setNavigationBarColor(bg); db=new DB(this); db.ensureBankDefaults(); CalendarNotificationHelper.initialize(this); removeLegacyRootBankFolder(); try{uiFont=Typeface.createFromAsset(getAssets(),"Vazirmatn.ttf");uiBold=Typeface.create(uiFont,Typeface.BOLD);}catch(Exception ignored){uiFont=Typeface.create("sans-serif",Typeface.NORMAL);uiBold=Typeface.create("sans-serif-medium",Typeface.BOLD);} build(); showStartupSplash(); }
     private long lastBackPressedAt=0L;
     void showStartupSplash(){
         final Dialog splash=new Dialog(this);
@@ -1764,8 +1764,25 @@ public class MainActivity extends FragmentActivity {
     }
     String credentialHash(String value,byte[] salt)throws Exception{PBEKeySpec spec=new PBEKeySpec(value.toCharArray(),salt,120000,256);byte[] out=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).getEncoded();spec.clearPassword();return android.util.Base64.encodeToString(out,android.util.Base64.NO_WRAP);}
     boolean verifyCredential(String type,String value){try{android.content.SharedPreferences p=getSharedPreferences("qrsaver",MODE_PRIVATE);String saltText=p.getString(type+"_salt",null),expected=p.getString(type+"_hash",null);if(saltText==null||expected==null)return false;byte[] salt=android.util.Base64.decode(saltText,android.util.Base64.NO_WRAP);return MessageDigest.isEqual(credentialHash(value,salt).getBytes(StandardCharsets.UTF_8),expected.getBytes(StandardCharsets.UTF_8));}catch(Exception e){return false;}}
+    void showSecurityShield(){
+        if(securityShield!=null)return;
+        View decor=getWindow().getDecorView();
+        if(!(decor instanceof ViewGroup))return;
+        securityShield=new View(this);
+        securityShield.setBackgroundColor(0xff080f1b);
+        securityShield.setClickable(true);
+        securityShield.setFocusable(true);
+        ((ViewGroup)decor).addView(securityShield,new ViewGroup.LayoutParams(-1,-1));
+    }
+    void hideSecurityShield(){
+        if(securityShield==null)return;
+        View decor=getWindow().getDecorView();
+        if(decor instanceof ViewGroup)((ViewGroup)decor).removeView(securityShield);
+        securityShield=null;
+    }
     void showAppLock(){
         if(isFinishing()||appUnlocked)return;
+        showSecurityShield();
         EditText input=new EditText(this);input.setSingleLine(true);input.setInputType(129);input.setHint("رمز عبور");
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(16,12,16,8);
         TextView title=label("QC BANK قفل است",19,ink);title.setGravity(Gravity.CENTER);box.addView(title);
@@ -1778,7 +1795,7 @@ public class MainActivity extends FragmentActivity {
         if(!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_biometric",false)){lockDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setVisibility(View.GONE);}
         else if(!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_password",false)&&!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_pattern",false))new Handler().postDelayed(this::authenticateBiometric,250);
     }
-    void unlockApp(){appUnlocked=true;if(lockDialog!=null&&lockDialog.isShowing())lockDialog.dismiss();toast("قفل باز شد");}
+    void unlockApp(){appUnlocked=true;hideSecurityShield();if(lockDialog!=null&&lockDialog.isShowing())lockDialog.dismiss();toast("قفل باز شد");}
     void authenticateBiometric(){
         if(!getSharedPreferences("qrsaver",MODE_PRIVATE).getBoolean("lock_biometric",false))return;
         BiometricPrompt prompt=new BiometricPrompt(this,ContextCompat.getMainExecutor(this),new BiometricPrompt.AuthenticationCallback(){@Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){super.onAuthenticationSucceeded(result);unlockApp();}@Override public void onAuthenticationError(int code,CharSequence msg){super.onAuthenticationError(code,msg);toast("احراز هویت انجام نشد");}});
@@ -2116,25 +2133,25 @@ public class MainActivity extends FragmentActivity {
         String[] qcBankHardwareTitles(){return new String[]{"RAM1","RAM2","Mainboard","Hard","CD ROM","PC","PC Power","Fitwin","Card Capture","Network","Sound Card","Frame Face","پاور دیستری بیوتر","بارکد دستگاه اصلی","آر اف یونیت (RF Unit)","آر بی (RB)","آی بی سی (IBC)","آی دایرکت (iDirect)","ادورستاتینگ لایت","اروکی چپ","اروکی راست","اس آی یو (SIU)","اس اُ پی (SOP)","استکر (Stacker)","اسپشیال الکترونیک","ای پی پی (EPP)","برد زک","برد وی دی","تاچ اسکرین","دستگاه اصلی","دوربین","دی آی یو (DIU)","دیستری بورد","سنترال پاور","شاتر آی دی کی جی","شاتر دیسپنسر","شوک سنسور","مانیتور","هوسینگ","وای آداپتور","وی ان بی (VNB)","وی ماژول ۱ و ۲","وی ماژول ۳ و ۴","پرزنتر استکر","پرینتر","پین پد ۱","پین پد ۲","کاتر پرینتر","کارتخوان","کاست ریجکت","کاست ۱","کاست ۲","کاست ۳","کاست ۴","کاست ۵","کاستومتر پنل لایت","کلمپ","فینگر پرینت"};}
         void ensureQcBankHardwareCatalog(String folder){
             SQLiteDatabase d=getWritableDatabase();
-            String key="qc_bank_hardware_catalog_v1:"+folder;
-            Cursor check=d.rawQuery("SELECT 1 FROM bank_template_meta WHERE key=?",new String[]{key});
-            boolean seeded=check.moveToFirst();check.close();
-            if(seeded)return;
+            String[] legacy={
+                "ادورستاتینگ لایت","اروکی چپ","اروکی راست","اسپشیال الکترونیک","استکر","اس اُ پی","اس آی یو","ای پی پی","آر اف یونیت","آر بی","آی بی سی","آی دایرکت","بارکد خوان","برد زک","برد وی دی","پاور دیستری بیوتر","پرزنتر استکر","پرینتر","پین پد ۱","پین پد ۲","پی سی","تاچ اسکرین","دستگاه اصلی","دوربین","دیستری بورد","دی آی یو","سنترال پاور","شاتر آی دی کی جی","شاتر دیسپنسر","شوک سنسور","فینگر پرینت","کاتر پرینتر","کارتخوان","کاستومتر پنل لایت","کاست ۱","کاست ۲","کاست ۳","کاست ۴","کاست ۵","کلمپ","مانیتور","وای آداپتور","وی ان بی","وی ماژول ۱ و ۲","وی ماژول ۳ و ۴","بارکد دستگاه اصلی مدل 2150 XE","پاور پی سی","hard","mainboard","ram","cd rom","کاست ریجکت","کارت فیت وین","فریم فیس"
+            };
             d.beginTransaction();
             try{
+                for(String oldTitle:legacy)d.delete("bank_templates_v2","folder=? AND name=?",new String[]{folder,oldTitle});
                 for(String title:qcBankHardwareTitles()){
                     ContentValues item=new ContentValues();item.put("name",title);item.put("folder",folder);
                     d.insertWithOnConflict("bank_templates_v2",null,item,SQLiteDatabase.CONFLICT_IGNORE);
                 }
-                ContentValues flag=new ContentValues();flag.put("key",key);flag.put("value","1");
-                d.insertWithOnConflict("bank_template_meta",null,flag,SQLiteDatabase.CONFLICT_IGNORE);
+                ContentValues flag=new ContentValues();flag.put("key","qc_bank_hardware_catalog_v2:"+folder);flag.put("value","1");
+                d.insertWithOnConflict("bank_template_meta",null,flag,SQLiteDatabase.CONFLICT_REPLACE);
                 d.setTransactionSuccessful();
             }finally{d.endTransaction();}
         }
 
         void clearLegacyRootBank(){SQLiteDatabase d=getWritableDatabase();d.delete("bank_templates","1",null);d.delete("bank_template_meta","key='root_seeded' OR key='folder_seeded:بانک' OR key LIKE 'folder_seeded:بانک/%'",null);}
-        void createBankFolder(String folder){addFolderPath(folder);seedBankFolder(folder);}
-        void ensureBankFolderDefaults(String folder){SQLiteDatabase d=getWritableDatabase();String key="folder_seeded:"+folder;Cursor c=d.rawQuery("SELECT 1 FROM bank_template_meta WHERE key=?",new String[]{key});boolean seeded=c.moveToFirst();c.close();if(!seeded){seedBankFolder(folder);ContentValues flag=new ContentValues();flag.put("key",key);flag.put("value","1");d.insertWithOnConflict("bank_template_meta",null,flag,SQLiteDatabase.CONFLICT_IGNORE);}String partsKey="atm_parts_v1:"+folder;c=d.rawQuery("SELECT 1 FROM bank_template_meta WHERE key=?",new String[]{partsKey});boolean partsSeeded=c.moveToFirst();c.close();if(!partsSeeded){String[] parts={"پین پد ۱","پین پد ۲","وی ان بی","دی آی یو","آی دایرکت","آر اف یونیت"};for(String n:parts){ContentValues item=new ContentValues();item.put("name",n);item.put("folder",folder);d.insertWithOnConflict("bank_templates_v2",null,item,SQLiteDatabase.CONFLICT_IGNORE);}ContentValues flag=new ContentValues();flag.put("key",partsKey);flag.put("value","1");d.insertWithOnConflict("bank_template_meta",null,flag,SQLiteDatabase.CONFLICT_IGNORE);}String extraKey="atm_parts_v2:"+folder;c=d.rawQuery("SELECT 1 FROM bank_template_meta WHERE key=?",new String[]{extraKey});boolean extraSeeded=c.moveToFirst();c.close();if(!extraSeeded){String[] extra={"اس آی یو","فینگر پرینت","برد وی دی","اروکی راست","اروکی چپ","تاچ اسکرین"};for(String n:extra){ContentValues item=new ContentValues();item.put("name",n);item.put("folder",folder);d.insertWithOnConflict("bank_templates_v2",null,item,SQLiteDatabase.CONFLICT_IGNORE);}ContentValues flag=new ContentValues();flag.put("key",extraKey);flag.put("value","1");d.insertWithOnConflict("bank_template_meta",null,flag,SQLiteDatabase.CONFLICT_IGNORE);}String terminalKey="bank_export_terminal_banderkong_1437_v1";if("بانک صادرات پایانه بار بندرکنگ1437".equals(folder)){c=d.rawQuery("SELECT 1 FROM bank_template_meta WHERE key=?",new String[]{terminalKey});boolean terminalSeeded=c.moveToFirst();c.close();if(!terminalSeeded){String[] terminalTitles={"بارکد دستگاه اصلی مدل 2150 XE","پاور پی سی","hard","mainboard","ram","cd rom","کاست ریجکت","کارت فیت وین","فریم فیس"};for(String n:terminalTitles){ContentValues item=new ContentValues();item.put("name",n);item.put("folder",folder);d.insertWithOnConflict("bank_templates_v2",null,item,SQLiteDatabase.CONFLICT_IGNORE);}ContentValues flag=new ContentValues();flag.put("key",terminalKey);flag.put("value","1");d.insertWithOnConflict("bank_template_meta",null,flag,SQLiteDatabase.CONFLICT_IGNORE);}}}
+        void createBankFolder(String folder){addFolderPath(folder);ensureQcBankHardwareCatalog(folder);}
+        void ensureBankFolderDefaults(String folder){ensureQcBankHardwareCatalog(folder);}
         int duplicateBankTemplateFolder(String source,String destination){
             SQLiteDatabase d=getWritableDatabase();
             Cursor exists=d.rawQuery("SELECT COUNT(*) FROM folders WHERE path=?",new String[]{destination});
