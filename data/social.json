@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27T03:23:44.050613+00:00",
+  "updated": "2026-12-27T04:19:52.043331+00:00",
   "items": [
     {
       "id": "838fa3d7f517395f11c62931",
@@ -1473,13 +1473,14 @@
       "items": 2
     },
     {
+      "person": "بنیامین نتانیاهو",
       "platform": "youtube",
       "account": "netanyahu",
-      "ok": true,
-      "status": "ok",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
       "items": 0,
-      "transcripts": 0,
-      "transcript_unavailable": 0
+      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
@@ -1496,13 +1497,14 @@
       "items": 0
     },
     {
+      "person": "مارکو روبیو",
       "platform": "youtube",
       "account": "SenatorMarcoRubio",
-      "ok": true,
-      "status": "ok",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
       "items": 0,
-      "transcripts": 0,
-      "transcript_unavailable": 0
+      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
@@ -1550,8 +1552,8 @@
     },
     {
       "platform": "youtube",
-      "status": "ready",
-      "detail": "حداقل یک خوراک کانال عمومی با موفقیت دریافت شد."
+      "status": "error",
+      "detail": "شناسه‌ها ثبت شده‌اند، اما دریافت خوراک ناموفق بوده است: 503; 503; 503"
     },
     {
       "platform": "tiktok",
@@ -1585,6 +1587,16 @@
       "items": 0
     },
     {
+      "person": "بنیامین نتانیاهو",
+      "platform": "youtube",
+      "account": "netanyahu",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
+      "items": 0,
+      "error": "Platform API returned HTTP 503"
+    },
+    {
       "platform": "x",
       "account": "SecScottBessent",
       "ok": false,
@@ -1597,6 +1609,16 @@
       "ok": false,
       "status": "needs_token",
       "items": 0
+    },
+    {
+      "person": "مارکو روبیو",
+      "platform": "youtube",
+      "account": "SenatorMarcoRubio",
+      "ok": false,
+      "status": "http_error",
+      "http_status": 503,
+      "items": 0,
+      "error": "Platform API returned HTTP 503"
     },
     {
       "platform": "x",
