@@ -5,6 +5,7 @@ on:
     branches:
       - qc-bank-android-unified
       - work/qc-bank-android-icon-safe
+      - work/qc-bank-shareit-transfer
     paths:
       - "app/**"
       - "build.gradle"
@@ -74,6 +75,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publish verified QC BANK Android release
+        if: github.ref == 'refs/heads/qc-bank-android-unified'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
