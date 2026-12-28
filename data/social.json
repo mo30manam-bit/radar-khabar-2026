@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-28T13:03:29.017153+00:00",
+  "updated": "2026-12-28T14:12:23.397416+00:00",
   "items": [
+    {
+      "id": "c34545b040018f6239549d23",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "youtube",
+      "handle": "netanyahu",
+      "kind": "video",
+      "url": "https://www.youtube.com/watch?v=X3w1KRViAoI",
+      "published_at": "2026-12-28T13:57:57+00:00",
+      "collected_at": "2026-12-28T14:12:23.397416+00:00",
+      "original_text": "ישיבת סיעת הליכוד 28.12",
+      "translation_fa": "جلسه فراکسیون لیکود 12.28",
+      "translation_status": "translated",
+      "media": [],
+      "video_title": "ישיבת סיעת הליכוד 28.12",
+      "transcript_status": "unavailable"
+    },
     {
       "id": "09fd22bd644ff58635239473",
       "person_id": "benjamin-netanyahu",
@@ -1493,9 +1511,9 @@
       "account": "netanyahu",
       "ok": true,
       "status": "ok",
-      "items": 0,
+      "items": 1,
       "transcripts": 0,
-      "transcript_unavailable": 0
+      "transcript_unavailable": 1
     },
     {
       "platform": "x",
