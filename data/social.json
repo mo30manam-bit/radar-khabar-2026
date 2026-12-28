@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28T14:12:23.397416+00:00",
+  "updated": "2026-12-28T15:05:18.988073+00:00",
   "items": [
     {
       "id": "c34545b040018f6239549d23",
@@ -1511,9 +1511,9 @@
       "account": "netanyahu",
       "ok": true,
       "status": "ok",
-      "items": 1,
+      "items": 0,
       "transcripts": 0,
-      "transcript_unavailable": 1
+      "transcript_unavailable": 0
     },
     {
       "platform": "x",
