@@ -1,6 +1,61 @@
 {
-  "updatedAt": "2026-12-28T07:41:15.125629+00:00",
+  "updatedAt": "2026-12-28T10:14:45.070199+00:00",
   "items": [
+    {
+      "id": "yt-k6jRfRwUDXM",
+      "url": "https://www.youtube.com/shorts/k6jRfRwUDXM",
+      "provider": "youtube",
+      "videoId": "k6jRfRwUDXM",
+      "title": "آیزنکوت: عملیات علیه فرماندهان حزب‌الله و حماس ادامه می‌یابد",
+      "category": "ایران و جهان",
+      "source": "Iran International · ایران و جهان",
+      "duration": 27,
+      "createdAt": "2026-12-28T10:13:49.569743+00:00"
+    },
+    {
+      "id": "yt-47KdEY6KNxk",
+      "url": "https://www.youtube.com/shorts/47KdEY6KNxk",
+      "provider": "youtube",
+      "videoId": "47KdEY6KNxk",
+      "title": "سیل در پایتخت پاراگوئه ده‌ها هزار نفر را آواره کرد",
+      "category": "ایران و جهان",
+      "source": "Iran International · ایران و جهان",
+      "duration": 144,
+      "createdAt": "2026-12-28T10:13:46.552434+00:00"
+    },
+    {
+      "id": "yt-Q5_v_J7No7w",
+      "url": "https://www.youtube.com/shorts/Q5_v_J7No7w",
+      "provider": "youtube",
+      "videoId": "Q5_v_J7No7w",
+      "title": "ترامپ از حمله آمریکا به تاسیسات نظامی در هاوانا خبر داد",
+      "category": "ایران و جهان",
+      "source": "Iran International · ایران و جهان",
+      "duration": 57,
+      "createdAt": "2026-12-28T10:13:43.596228+00:00"
+    },
+    {
+      "id": "yt-Lo4SVqlBj4c",
+      "url": "https://www.youtube.com/shorts/Lo4SVqlBj4c",
+      "provider": "youtube",
+      "videoId": "Lo4SVqlBj4c",
+      "title": "Scores injured as Pro-Netanyahu protesters clash with Israeli police. #Israel #Protest #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 29,
+      "createdAt": "2026-12-28T10:13:39.827273+00:00"
+    },
+    {
+      "id": "yt-E1v4D7oC468",
+      "url": "https://www.youtube.com/shorts/E1v4D7oC468",
+      "provider": "youtube",
+      "videoId": "E1v4D7oC468",
+      "title": "Trump says US has carried out 'precision strike' on Cuba | BBC News",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 0,
+      "createdAt": "2026-12-28T10:13:36.072146+00:00"
+    },
     {
       "id": "yt-BwXpPeBEZj0",
       "url": "https://www.youtube.com/shorts/BwXpPeBEZj0",
@@ -5445,61 +5500,6 @@
       "source": "Veritasium · علم و فناوری",
       "duration": 59,
       "createdAt": "2026-12-09T08:03:56.021270+00:00"
-    },
-    {
-      "id": "yt-ak6BbR3NlhM",
-      "url": "https://www.youtube.com/shorts/ak6BbR3NlhM",
-      "provider": "youtube",
-      "videoId": "ak6BbR3NlhM",
-      "title": "Lamb Legs",
-      "category": "آشپزی",
-      "source": "Tasty · آشپزی",
-      "duration": 39,
-      "createdAt": "2026-12-09T08:03:51.192869+00:00"
-    },
-    {
-      "id": "yt-xF4UtTmZsAE",
-      "url": "https://www.youtube.com/shorts/xF4UtTmZsAE",
-      "provider": "youtube",
-      "videoId": "xF4UtTmZsAE",
-      "title": "What AOC's Senate run could mean for her political future. #BBCNews",
-      "category": "جهان",
-      "source": "BBC News · جهان",
-      "duration": 57,
-      "createdAt": "2026-12-09T08:02:51.421122+00:00"
-    },
-    {
-      "id": "yt-OSmTG_hmDe8",
-      "url": "https://www.youtube.com/shorts/OSmTG_hmDe8",
-      "provider": "youtube",
-      "videoId": "OSmTG_hmDe8",
-      "title": "Steph shocked himself 😭",
-      "category": "ورزش",
-      "source": "NBA · بسکتبال",
-      "duration": 9,
-      "createdAt": "2026-12-09T04:46:07.325562+00:00"
-    },
-    {
-      "id": "yt-2X0hyAHnzFU",
-      "url": "https://www.youtube.com/shorts/2X0hyAHnzFU",
-      "provider": "youtube",
-      "videoId": "2X0hyAHnzFU",
-      "title": "Steph was going crazy in his first game back 😭",
-      "category": "ورزش",
-      "source": "NBA · بسکتبال",
-      "duration": 6,
-      "createdAt": "2026-12-09T04:46:05.606074+00:00"
-    },
-    {
-      "id": "yt-SlFpp61fuKA",
-      "url": "https://www.youtube.com/shorts/SlFpp61fuKA",
-      "provider": "youtube",
-      "videoId": "SlFpp61fuKA",
-      "title": "@DaKidGowie gets ready for Emirates NBA Cup action with help from @DoorDash !",
-      "category": "ورزش",
-      "source": "NBA · بسکتبال",
-      "duration": 61,
-      "createdAt": "2026-12-09T04:46:03.939406+00:00"
     }
   ]
 }
