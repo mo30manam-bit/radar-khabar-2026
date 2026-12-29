@@ -1,6 +1,28 @@
 {
-  "updatedAt": "2026-12-29T02:02:02.302353+00:00",
+  "updatedAt": "2026-12-29T05:07:22.106051+00:00",
   "items": [
+    {
+      "id": "yt-DwzhOCYztAc",
+      "url": "https://www.youtube.com/shorts/DwzhOCYztAc",
+      "provider": "youtube",
+      "videoId": "DwzhOCYztAc",
+      "title": "What happens next after US strikes Cuba? #Cuba #US #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 45,
+      "createdAt": "2026-12-29T05:07:12.863200+00:00"
+    },
+    {
+      "id": "yt-BPJ8tP2KCkg",
+      "url": "https://www.youtube.com/shorts/BPJ8tP2KCkg",
+      "provider": "youtube",
+      "videoId": "BPJ8tP2KCkg",
+      "title": "Has the US broken international law by bombing Cuba? #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 67,
+      "createdAt": "2026-12-29T05:07:08.683266+00:00"
+    },
     {
       "id": "yt-TPMPK4y85X8",
       "url": "https://www.youtube.com/shorts/TPMPK4y85X8",
@@ -5478,28 +5500,6 @@
       "source": "Iran International · ایران و جهان",
       "duration": 20,
       "createdAt": "2026-12-09T19:19:51.770613+00:00"
-    },
-    {
-      "id": "yt-RiEkqcW5wwI",
-      "url": "https://www.youtube.com/shorts/RiEkqcW5wwI",
-      "provider": "youtube",
-      "videoId": "RiEkqcW5wwI",
-      "title": "وزارت بهداشت: همه استان‌ها از آستانه هشدار بالای آنفلوانزا عبور کرده‌اند",
-      "category": "ایران و جهان",
-      "source": "Iran International · ایران و جهان",
-      "duration": 52,
-      "createdAt": "2026-12-09T19:19:46.473823+00:00"
-    },
-    {
-      "id": "yt-xv6Cv_n5p54",
-      "url": "https://www.youtube.com/shorts/xv6Cv_n5p54",
-      "provider": "youtube",
-      "videoId": "xv6Cv_n5p54",
-      "title": "Misleading #StudyTok videos BANNED. #Revision #School #Exams #BBCNews",
-      "category": "جهان",
-      "source": "BBC News · جهان",
-      "duration": 83,
-      "createdAt": "2026-12-09T19:19:38.634810+00:00"
     }
   ]
 }
