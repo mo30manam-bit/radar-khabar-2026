@@ -1,6 +1,23 @@
 {
-  "updated": "2026-12-29T13:42:26.655908+00:00",
+  "updated": "2026-12-29T14:30:02.736214+00:00",
   "items": [
+    {
+      "id": "66a4c66f7fc320d40974f3e9",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "telegram",
+      "handle": "bnetanyahu",
+      "kind": "post",
+      "url": "https://t.me/bnetanyahu/7741",
+      "published_at": "2026-12-29T13:44:54+00:00",
+      "collected_at": "2026-12-29T14:30:02.736214+00:00",
+      "original_text": "איזנקוט הקים ממשלת הונאה: נתן לטיבי, נתן לעבאס - ורק ללוחמים לא נשאר! אנחנו נפיל את הממשלה הרעה הזאת ונחזיר את המענקים שנתנו ללוחמים שלנו.",
+      "translation_fa": null,
+      "translation_status": "failed",
+      "media": [],
+      "translation_error": "translation_failed: HTTP Error 429: Too Many Requests"
+    },
     {
       "id": "c34545b040018f6239549d23",
       "person_id": "benjamin-netanyahu",
