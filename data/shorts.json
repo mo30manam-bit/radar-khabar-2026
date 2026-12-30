@@ -1,6 +1,28 @@
 {
-  "updatedAt": "2026-12-30T09:58:55.950110+00:00",
+  "updatedAt": "2026-12-30T13:09:25.081703+00:00",
   "items": [
+    {
+      "id": "yt-FHKzQm4bhpc",
+      "url": "https://www.youtube.com/shorts/FHKzQm4bhpc",
+      "provider": "youtube",
+      "videoId": "FHKzQm4bhpc",
+      "title": "Cubans in Havana share mixed views on US strikes. #Cuba #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 55,
+      "createdAt": "2026-12-30T13:07:48.923549+00:00"
+    },
+    {
+      "id": "yt-tf-GtE8CnHU",
+      "url": "https://www.youtube.com/shorts/tf-GtE8CnHU",
+      "provider": "youtube",
+      "videoId": "tf-GtE8CnHU",
+      "title": "Trump suggests Iran could have supplied weaponry to Cuba. #Cuba #BBCNews",
+      "category": "جهان",
+      "source": "BBC News · جهان",
+      "duration": 34,
+      "createdAt": "2026-12-30T13:07:46.731483+00:00"
+    },
     {
       "id": "yt-LDStXCsepAY",
       "url": "https://www.youtube.com/shorts/LDStXCsepAY",
@@ -5478,28 +5500,6 @@
       "source": "Iran International · ایران و جهان",
       "duration": 34,
       "createdAt": "2026-12-10T01:56:09.302083+00:00"
-    },
-    {
-      "id": "yt-S5bag3oi0Jk",
-      "url": "https://www.youtube.com/shorts/S5bag3oi0Jk",
-      "provider": "youtube",
-      "videoId": "S5bag3oi0Jk",
-      "title": "رهبر قایم غایب تونل‌نشین یعنی چه؟",
-      "category": "ایران و جهان",
-      "source": "Iran International · ایران و جهان",
-      "duration": 53,
-      "createdAt": "2026-12-10T01:56:04.596490+00:00"
-    },
-    {
-      "id": "yt-rlk21scWsL4",
-      "url": "https://www.youtube.com/shorts/rlk21scWsL4",
-      "provider": "youtube",
-      "videoId": "rlk21scWsL4",
-      "title": "Why are energy bills about to rise for millions of households? #BBCPanorama",
-      "category": "جهان",
-      "source": "BBC News · جهان",
-      "duration": 93,
-      "createdAt": "2026-12-10T01:55:58.479201+00:00"
     }
   ]
 }
