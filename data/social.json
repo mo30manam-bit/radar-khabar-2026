@@ -1,6 +1,25 @@
 {
-  "updated": "2026-12-30T18:26:30.496587+00:00",
+  "updated": "2026-12-30T19:27:29.401327+00:00",
   "items": [
+    {
+      "id": "3e8adff02dedb563f1679522",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "youtube",
+      "handle": "netanyahu",
+      "kind": "video",
+      "url": "https://www.youtube.com/watch?v=aHnQwCU__AM",
+      "published_at": "2026-12-30T18:28:36+00:00",
+      "collected_at": "2026-12-30T19:27:29.401327+00:00",
+      "original_text": "נתניהו במליאת הכנסת:  כשאיזנקוט אומר ש״שרוב יהודי זה גזענות״, הוא בעצם אומר שהציונות היא גזענות",
+      "translation_fa": null,
+      "translation_status": "failed",
+      "media": [],
+      "translation_error": "translation_failed: HTTP Error 429: Too Many Requests",
+      "video_title": "נתניהו במליאת הכנסת:  כשאיזנקוט אומר ש״שרוב יהודי זה גזענות״, הוא בעצם אומר שהציונות היא גזענות",
+      "transcript_status": "unavailable"
+    },
     {
       "id": "eeefd7ca05df8fa8040b152d",
       "person_id": "benjamin-netanyahu",
@@ -1576,9 +1595,9 @@
       "account": "netanyahu",
       "ok": true,
       "status": "ok",
-      "items": 0,
+      "items": 1,
       "transcripts": 0,
-      "transcript_unavailable": 0
+      "transcript_unavailable": 1
     },
     {
       "platform": "x",
