@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-31T19:29:36.607274+00:00",
+  "updated": "2026-12-31T20:13:42.341224+00:00",
   "items": [
+    {
+      "id": "9935c266c7434fc853824bf7",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "youtube",
+      "handle": "netanyahu",
+      "kind": "video",
+      "url": "https://www.youtube.com/watch?v=7GHcU8IssKA",
+      "published_at": "2026-12-31T19:50:05+00:00",
+      "collected_at": "2026-12-31T20:13:42.341224+00:00",
+      "original_text": "Ben-Gurion Warned of This. Then Came Eisenkot",
+      "translation_fa": "بن گوریون در مورد این هشدار داد. سپس آیزنکوت آمد",
+      "translation_status": "translated",
+      "media": [],
+      "video_title": "Ben-Gurion Warned of This. Then Came Eisenkot",
+      "transcript_status": "unavailable"
+    },
     {
       "id": "a70edfffcdc22d0d606b7a7f",
       "person_id": "benjamin-netanyahu",
@@ -1662,9 +1680,9 @@
       "account": "netanyahu",
       "ok": true,
       "status": "ok",
-      "items": 0,
+      "items": 1,
       "transcripts": 0,
-      "transcript_unavailable": 0
+      "transcript_unavailable": 1
     },
     {
       "platform": "x",
