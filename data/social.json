@@ -1,6 +1,23 @@
 {
-  "updated": "2026-12-31T08:36:06.520294+00:00",
+  "updated": "2026-12-31T09:30:13.641314+00:00",
   "items": [
+    {
+      "id": "e6a6183d0f4ab9f9c7725881",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "telegram",
+      "handle": "bnetanyahu",
+      "kind": "post",
+      "url": "https://t.me/bnetanyahu/7759",
+      "published_at": "2026-12-31T09:26:12+00:00",
+      "collected_at": "2026-12-31T09:30:13.641314+00:00",
+      "original_text": "איזו בושה",
+      "translation_fa": null,
+      "translation_status": "failed",
+      "media": [],
+      "translation_error": "translation_failed: HTTP Error 429: Too Many Requests"
+    },
     {
       "id": "3e8adff02dedb563f1679522",
       "person_id": "benjamin-netanyahu",
@@ -1588,7 +1605,7 @@
       "account": "bnetanyahu",
       "ok": true,
       "status": "ok",
-      "items": 4
+      "items": 5
     },
     {
       "platform": "youtube",
