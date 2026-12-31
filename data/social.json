@@ -1,6 +1,23 @@
 {
-  "updated": "2026-12-31T17:14:10.483968+00:00",
+  "updated": "2026-12-31T17:58:25.123130+00:00",
   "items": [
+    {
+      "id": "a70edfffcdc22d0d606b7a7f",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "telegram",
+      "handle": "bnetanyahu",
+      "kind": "post",
+      "url": "https://t.me/bnetanyahu/7769",
+      "published_at": "2026-12-31T17:45:24+00:00",
+      "collected_at": "2026-12-31T17:58:25.123130+00:00",
+      "original_text": "התגובה המתרפסת של ליברמן \"מאמין שמדובר בהאשמות שווא\" על חקירת המג\"דים הגיבורים שלנו נראית כאילו היא לקוחה מה-ICC. מדינת ישראל שלחה את לוחמינו האמיצים לשדה הקרב, ולאורך כל כהונתי כראש ממשלה נתתי להם גיבוי מלא - וכך אמשיך לעשות. מפקדי צה\"ל שסיכנו את חייהם במלחמה הצודקת ביותר מאז הקמת המדינה לא יכולים להישלח לחדר החקירות כמו אחרוני המחבלים. צה\"ל הוא הצבא המוסרי ביותר בעולם, וכל עם ישראל עומד מאחורי לוחמינו הגיבורים.",
+      "translation_fa": null,
+      "translation_status": "failed",
+      "media": [],
+      "translation_error": "translation_failed: HTTP Error 429: Too Many Requests"
+    },
     {
       "id": "e6a08d6e5fa3c8770045e1e6",
       "person_id": "benjamin-netanyahu",
