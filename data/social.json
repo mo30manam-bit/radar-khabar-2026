@@ -1,6 +1,22 @@
 {
-  "updated": "2026-12-31T15:29:24.730730+00:00",
+  "updated": "2026-12-31T16:22:00.440486+00:00",
   "items": [
+    {
+      "id": "9c9b0b29d157aa5a853edb07",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "telegram",
+      "handle": "bnetanyahu",
+      "kind": "post",
+      "url": "https://t.me/bnetanyahu/7766",
+      "published_at": "2026-12-31T15:34:42+00:00",
+      "collected_at": "2026-12-31T16:22:00.440486+00:00",
+      "original_text": "הערב ב-21:00 אני בפטריוטים, ערוץ 14",
+      "translation_fa": "امشب ساعت 21:00 در شبکه 14 میهن پرست هستم",
+      "translation_status": "translated",
+      "media": []
+    },
     {
       "id": "e6a6183d0f4ab9f9c7725881",
       "person_id": "benjamin-netanyahu",
@@ -1605,7 +1621,7 @@
       "account": "bnetanyahu",
       "ok": true,
       "status": "ok",
-      "items": 4
+      "items": 5
     },
     {
       "platform": "youtube",
