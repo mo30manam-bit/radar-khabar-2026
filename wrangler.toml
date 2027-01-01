@@ -2,8 +2,6 @@ name = "radar-khabar-ai"
 main = "cloudflare-worker/radar-ai.js"
 compatibility_date = "2026-12-02"
 
-[ai]
-binding = "AI"
 
 [vars]
 ALLOWED_ORIGIN = "https://mo30manam-bit.github.io"
