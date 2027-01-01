@@ -312,6 +312,7 @@ class MainActivity : AppCompatActivity() {
                 val latestCode = latest.getInt("versionCode")
                 val latestName = latest.getString("versionName")
                 val apkUrl = latest.getString("apkUrl")
+                val assetId = latest.optLong("assetId", 0L)
             val publishedAt = latest.optString("publishedAt", "")
             val graceHours = latest.optInt("requiredUpdateAfterHours", 720).coerceIn(0, 720)
             val releaseMillis = try {
@@ -335,7 +336,7 @@ class MainActivity : AppCompatActivity() {
                         val builder = AlertDialog.Builder(this)
                             .setTitle(if (mandatory) "به‌روزرسانی اجباری رادار خبر" else "نسخهٔ جدید رادار خبر")
                             .setMessage(if (mandatory) "مهلت یک‌ماههٔ این نسخه تمام شده است. برای ادامهٔ استفاده باید نسخهٔ $latestName را دریافت و نصب کنی." else "نسخهٔ $latestName آمادهٔ دریافت است. تا پایان مهلت یک‌ماهه می‌توانی بعداً به‌روزرسانی کنی.")
-                            .setPositiveButton("دانلود آپدیت") { _, _ -> downloadUpdate(apkUrl, latestName) }
+                            .setPositiveButton("دانلود آپدیت") { _, _ -> downloadUpdate(apkUrl, latestName, assetId) }
                         if (!mandatory) builder.setNegativeButton("بعداً", null)
                         val updateDialog = builder.create()
                         updateDialog.setCancelable(!mandatory)
@@ -405,18 +406,25 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun downloadUpdate(apkUrl: String, versionName: String) {
+    private fun downloadUpdate(apkUrl: String, versionName: String, assetId: Long) {
         try {
-            // Always use the version-specific GitHub asset URL. The generic
-            // /releases/latest/ URL redirects and can fail in Android DownloadManager.
-            val directApkUrl = "https://github.com/mo30manam-bit/radar-khabar-2026/releases/download/app-v$versionName/app-release.apk"
-            val parsedUrl = Uri.parse(directApkUrl)
-            require(parsedUrl.scheme == "https" && parsedUrl.host == "github.com") {
+            // Prefer GitHub's stable release-asset API endpoint. It redirects directly
+            // to the binary asset and avoids the fragile browser release-download route.
+            val usesAssetApi = assetId > 0L
+            val downloadUrl = if (usesAssetApi) {
+                "https://api.github.com/repos/mo30manam-bit/radar-khabar-2026/releases/assets/$assetId"
+            } else {
+                apkUrl
+            }
+            val parsedUrl = Uri.parse(downloadUrl)
+            require(parsedUrl.scheme == "https" &&
+                parsedUrl.host in setOf("api.github.com", "github.com")) {
                 "آدرس دانلود معتبر نیست."
             }
             val request = DownloadManager.Request(parsedUrl)
                 .addRequestHeader("User-Agent", "RadarKhabar-Android")
-                .addRequestHeader("Accept", "application/vnd.android.package-archive")
+                .addRequestHeader("Accept", if (usesAssetApi) "application/octet-stream" else "application/vnd.android.package-archive")
+                .addRequestHeader("X-GitHub-Api-Version", "2022-11-28")
                 .setTitle("رادار خبر $versionName")
                 .setDescription("در حال دریافت فایل نصب به‌روزرسانی")
                 .setMimeType("application/vnd.android.package-archive")
