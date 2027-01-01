@@ -68,13 +68,18 @@ jobs:
             --latest
       - name: Publish app update manifest
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          ASSET_ID="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/app-v$APP_VERSION_NAME" --jq '.assets[] | select(.name == "app-release.apk") | .id')"
+          test -n "$ASSET_ID"
           cat > app-version.json <<EOF
           {
             "versionCode": $APP_VERSION_CODE,
             "versionName": "$APP_VERSION_NAME",
             "publishedAt": "$APP_PUBLISHED_AT",
             "requiredUpdateAfterHours": 720,
+            "assetId": $ASSET_ID,
             "apkUrl": "https://github.com/mo30manam-bit/radar-khabar-2026/releases/download/app-v$APP_VERSION_NAME/app-release.apk"
           }
           EOF
