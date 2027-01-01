@@ -34,3 +34,9 @@ A story appearing in the dashboard is not independently verified. Always open th
 
 - The Shorts feed is a separate, mixed-topic vertical video explorer. It embeds publisher-hosted YouTube videos in-page, loads five cards at a time as the viewer scrolls, and refreshes the catalogue on a three-hour schedule.
 - Current public discovery sources span world news, Iranian/world affairs, technology, gaming, science, nature, sport, culture, animals and food. The catalogue grows only when publishers' public feeds contain embeddable videos of 180 seconds or less; it cannot guarantee every topic or every platform.
+
+## Recent interface and Android adjustments (2027-01-01)
+- Removed the Watch catalogue and its mobile shortcut.
+- Moved Sports into the earlier navigation position, moved Flight Radar toward the end, and placed Settings last.
+- Improved Open Library search by removing the restrictive language-only request and prioritizing Persian-language matches; added retry controls for temporary network failures.
+- Enlarged the Android pattern-lock drawing area and widened its dialog to make the nine points easier to distinguish and connect.
