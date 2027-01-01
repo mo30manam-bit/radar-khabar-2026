@@ -115,9 +115,13 @@ html[data-theme="dark"] .mobile-dock{background:#111c25;border-color:#2b3c48}htm
 html[data-theme="dark"] .cinema-card,html[data-theme="dark"] .cinema-toolbar input,html[data-theme="dark"] .cinema-filters button{background:#172630;color:#e8edf0;border-color:#344754}html[data-theme="dark"] .cinema-actions a{background:#263743;color:#e8edf0}html[data-theme="dark"] .cinema-actions a.primary{background:var(--red);color:#fff}html[data-theme="dark"] .cinema-empty{background:#172630;color:#c6d0d6;border-color:#344754}
 
 /* Reserved ad areas: visual placeholders only; no ad scripts or external requests. */
-.ad-slot{display:flex;align-items:center;justify-content:center;width:100%;min-height:68px;margin:18px 0;padding:14px;border:1px dashed var(--line);border-radius:8px;background:var(--white);color:var(--muted);font-size:11px;text-align:center;}
-.ad-slot-top{min-height:88px;margin:0 0 20px;}
-.ad-slot-inline{min-height:72px;}
+.ad-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;min-height:88px;margin:18px 0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--muted);font-size:10px;text-align:center;overflow:hidden;}
+.ad-slot-top{min-height:112px;margin:0 0 20px;}
+.ad-slot-inline{min-height:96px;}
+.ad-slot .lion-sun-banner{display:block;width:100%;height:clamp(76px,13vw,138px);max-width:720px;object-fit:contain;border-radius:5px;}
+.ad-slot-top .lion-sun-banner{height:clamp(84px,15vw,150px);}
+.ad-slot-credit{font-size:9px;line-height:1.5;color:var(--muted);}
+.ad-slot-credit a{color:var(--red);text-decoration:underline;text-underline-offset:2px;}
 
 /* Contrast-safe controls across every appearance theme */
 html{color-scheme:light}
@@ -241,14 +245,29 @@ html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color
 <div class="market-grid" id="market-grid"><div class="market-item">در حال دریافت نرخ‌ها…</div></div>
 <div class="market-source"><span>واحد قیمت‌ها: تومان · منبع با مجوز CC BY 4.0</span><a href="https://arzparz.com/" target="_blank" rel="noopener noreferrer">قیمت‌ها از ارز پرز ↗</a></div>
 </div>
-<aside class="ad-slot ad-slot-top" data-ad-slot="top" aria-label="جایگاه تبلیغات بالا"><span>جایگاه تبلیغات بالا · فعلاً غیرفعال</span></aside>
+<aside class="ad-slot ad-slot-top" data-ad-slot="top" aria-label="نمایش پرچم متحرک شیر و خورشید">
+<a href="https://commons.wikimedia.org/wiki/File:Flying_flag_of_iran_with_lion_and_sun.gif" target="_blank" rel="noopener noreferrer" aria-label="مشاهده منبع پرچم متحرک شیر و خورشید">
+<img class="lion-sun-banner" src="https://upload.wikimedia.org/wikipedia/commons/7/7d/Flying_flag_of_iran_with_lion_and_sun.gif" alt="پرچم سه‌رنگ ایران با نشان تاریخی شیر و خورشید در حال اهتزاز" loading="lazy" decoding="async">
+</a>
+<span class="ad-slot-credit">اثر Mehrshad.paksirat · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">مجوز CC BY-SA 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Flying_flag_of_iran_with_lion_and_sun.gif" target="_blank" rel="noopener noreferrer">منبع</a></span>
+</aside>
 <div class="front-grid"><article class="hero" id="hero"><div class="eyebrow">تیتر منتخب رادار خبر</div><h1>در حال دریافت تازه‌ترین خبرها…</h1><p>رادار خبر در حال دریافت داده‌های منابع عمومی است.</p></article><aside class="side-stack"><div class="side-title">مهم‌ترین خبرهای دیگر</div><div id="front-side"><div class="empty">در حال بارگذاری…</div></div></aside></div>
 <section class="home-memorial" aria-labelledby="home-memorial-title"><div class="home-memorial-head"><h2 id="home-memorial-title">یاد جاویدنامان ۱۸ و ۱۹ دی ۱۴۰۴</h2><a href="#" data-jump="memorial">مشاهده فهرست کامل ←</a></div><p class="home-memorial-lead">یاد و نام جان‌باختگان در صفحه نخست رادار خبر؛ نام‌ها همراه با اطلاعات و پیوند منبع، با احترام و دقت منتشر می‌شوند.</p><div class="home-memorial-grid" id="home-memorial-picks"><div class="empty">در حال بارگذاری فهرست یادبود…</div></div></section>
 <div class="stats"><div class="stat"><div><small>خبرهای گردآوری‌شده</small><strong id="total-count">—</strong></div><div class="stat-icon">▤</div></div><div class="stat"><div><small>منابع موفق</small><strong id="source-count">—</strong></div><div class="stat-icon">◎</div></div><div class="stat"><div><small>منابع پایش‌شده</small><strong id="source-total">—</strong></div><div class="stat-icon">⌁</div></div><div class="stat"><div><small>چرخه به‌روزرسانی</small><strong>۳۰ دقیقه</strong></div><div class="stat-icon">↻</div></div><div class="stat"><div><small>بازدیدهای رادار خبر</small><strong id="total-views">—</strong></div><div class="stat-icon">◉</div></div></div>
-<aside class="ad-slot ad-slot-inline" data-ad-slot="middle" aria-label="جایگاه تبلیغات میانی"><span>جایگاه تبلیغات · آماده برای استفاده در آینده</span></aside>
+<aside class="ad-slot ad-slot-inline" data-ad-slot="middle" aria-label="نمایش پرچم متحرک شیر و خورشید">
+<a href="https://commons.wikimedia.org/wiki/File:Flying_flag_of_iran_with_lion_and_sun.gif" target="_blank" rel="noopener noreferrer" aria-label="مشاهده منبع پرچم متحرک شیر و خورشید">
+<img class="lion-sun-banner" src="https://upload.wikimedia.org/wikipedia/commons/7/7d/Flying_flag_of_iran_with_lion_and_sun.gif" alt="پرچم سه‌رنگ ایران با نشان تاریخی شیر و خورشید در حال اهتزاز" loading="lazy" decoding="async">
+</a>
+<span class="ad-slot-credit">اثر Mehrshad.paksirat · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">مجوز CC BY-SA 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Flying_flag_of_iran_with_lion_and_sun.gif" target="_blank" rel="noopener noreferrer">منبع</a></span>
+</aside>
 <div class="block-title"><h2>از منابع اولویت‌دار</h2><a href="#" data-jump="iranintl">مشاهده ایران اینترنشنال ←</a></div><div class="source-panels"><article class="source-panel"><h3>ایران اینترنشنال</h3><div class="sub">خوراک خبری رسانه</div><div id="priority-iranintl"></div></article><article class="source-panel"><h3>یاشار | WAR ROOM</h3><div class="sub">پست‌های عمومی کانال تلگرام</div><div id="priority-yashar"></div></article><article class="source-panel"><h3>امین فردین | پشت‌پرده</h3><div class="sub">پست‌های عمومی کانال تلگرام</div><div id="priority-amin"></div></article></div>
 <div class="block-title"><h2>تازه‌ترین خبرها</h2><a href="#" data-jump="all">رفتن به آرشیو ←</a></div><div class="news-grid" id="latest-grid"></div>
-<aside class="ad-slot ad-slot-inline" data-ad-slot="lower" aria-label="جایگاه تبلیغات پایین"><span>جایگاه تبلیغات · آماده برای استفاده در آینده</span></aside>
+<aside class="ad-slot ad-slot-inline" data-ad-slot="lower" aria-label="نمایش پرچم متحرک شیر و خورشید">
+<a href="https://commons.wikimedia.org/wiki/File:Flying_flag_of_iran_with_lion_and_sun.gif" target="_blank" rel="noopener noreferrer" aria-label="مشاهده منبع پرچم متحرک شیر و خورشید">
+<img class="lion-sun-banner" src="https://upload.wikimedia.org/wikipedia/commons/7/7d/Flying_flag_of_iran_with_lion_and_sun.gif" alt="پرچم سه‌رنگ ایران با نشان تاریخی شیر و خورشید در حال اهتزاز" loading="lazy" decoding="async">
+</a>
+<span class="ad-slot-credit">اثر Mehrshad.paksirat · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">مجوز CC BY-SA 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Flying_flag_of_iran_with_lion_and_sun.gif" target="_blank" rel="noopener noreferrer">منبع</a></span>
+</aside>
 <div class="notice">رادار خبر گردآورنده خبر از منابع عمومی است. انتشار یک مطلب در این سایت به معنی تأیید صحت آن نیست؛ برای قضاوت، متن منبع اصلی و روایت رسانه‌های دیگر را نیز بررسی کنید.</div>
 </section>
 <section class="section-view" id="behind"><div class="section-heading"><h2>پشت‌پرده | امین فردین</h2><p>پایش پست‌های عمومی منبع منتخب</p></div><div class="news-grid" id="behind-grid"></div></section>
