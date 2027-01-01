@@ -239,7 +239,7 @@ html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color
 <body>
 <div class="utility"><div class="shell"><div class="utility-right"><span><i class="live-dot"></i>پایش زنده منابع عمومی</span><span>نسخه دیجیتال</span></div><div class="utility-left"><span id="edition-date">در حال دریافت تاریخ…</span><span id="last-update">به‌روزرسانی: —</span></div></div></div>
 <header class="mast"><div class="shell mast-inner"><div class="brand-wrap"><div class="brand-mark">ر</div><div><div class="brand">رادار <span>خبر</span></div><div class="brand-sub">IRAN WATCH · NEWSROOM</div></div></div><div class="mast-note"><strong>روایت‌ها را کنار هم ببینید.</strong>پایش اخبار ایران، سرگرمی، ورزش و بازی‌های ویدیویی</div><div class="site-search-wrap"><div class="site-search"><button type="button" id="site-search-toggle" class="site-search-toggle" aria-label="باز کردن جست‌وجو" aria-expanded="false">⌕</button><input id="site-search-input" type="search" placeholder="جست‌وجو در همه مطالب…" autocomplete="off" aria-label="جست‌وجوی سراسری" hidden></div><div class="search-pop" id="site-search-results" hidden></div></div></div></header>
-<div class="nav-wrap"><nav class="shell nav" aria-label="بخش‌های روزنامه"><button class="active" data-view="front" data-i18n="home">صفحه نخست</button><button data-view="shorts">▶ ویدیو کوتاه</button><button data-view="war" data-i18n="war">WAR ROOM</button><button data-view="behind" data-i18n="behind">پشت‌پرده</button><button data-view="iranintl" data-i18n="iranintl">ایران اینترنشنال</button><button data-view="ai" data-i18n="aiNews">اخبار هوش مصنوعی</button><button data-view="ai-chat" data-i18n="assistant">دستیار رادار</button><button data-view="weather" data-i18n="weather">آب‌وهوا</button><button data-view="flights">رادار پرواز</button><button data-view="politics" data-i18n="politics">سیاست</button><button data-view="economy" data-i18n="economy">اقتصاد</button><button data-view="world" data-i18n="world">جهان و امنیت</button><button data-view="movies" data-i18n="movies">سینما و فیلم</button><button data-view="anime" data-i18n="anime">انیمه</button><button data-view="animation" data-i18n="animation">انیمیشن</button><button data-view="sports" data-i18n="sports">ورزش</button><button data-view="gaming" data-i18n="gaming">گیم</button><button data-view="memorial" data-i18n="memorial">یادبود جاویدنامان</button><button data-view="settings" data-i18n="settingsShort">تنظیمات</button><button data-view="contact" class="admin-nav-btn">ورود مدیر</button><button data-view="all" class="all-btn" data-i18n="archive">آرشیو همه خبرها ←</button><button data-view="social">پایش زنده شبکه‌های اجتماعی</button></nav></div>
+<div class="nav-wrap"><nav class="shell nav" aria-label="بخش‌های روزنامه"><button class="active" data-view="front" data-i18n="home">صفحه نخست</button><button data-view="shorts">▶ ویدیو کوتاه</button><button data-view="war" data-i18n="war">WAR ROOM</button><button data-view="behind" data-i18n="behind">پشت‌پرده</button><button data-view="iranintl" data-i18n="iranintl">ایران اینترنشنال</button><button data-view="ai" data-i18n="aiNews">اخبار هوش مصنوعی</button><button data-view="ai-chat" data-i18n="assistant">دستیار رادار</button><button data-view="weather" data-i18n="weather">آب‌وهوا</button><button data-view="flights">رادار پرواز</button><button data-view="politics" data-i18n="politics">سیاست</button><button data-view="economy" data-i18n="economy">اقتصاد</button><button data-view="world" data-i18n="world">جهان و امنیت</button><button data-view="movies" data-i18n="movies">سینما و فیلم</button><button data-view="anime" data-i18n="anime">انیمه</button><button data-view="animation" data-i18n="animation">انیمیشن</button><button data-view="sports" data-i18n="sports">ورزش</button><button data-view="gaming" data-i18n="gaming">گیم</button><button data-view="memorial" data-i18n="memorial">یادبود جاویدنامان</button><button data-view="settings" data-i18n="settingsShort">تنظیمات</button><button data-view="contact" class="admin-nav-btn">ورود مدیر</button><button data-view="all" class="all-btn" data-i18n="archive">آرشیو همه خبرها ←</button><button data-view="wide-search">جست‌وجوی گسترده</button><button data-view="social">پایش زنده شبکه‌های اجتماعی</button></nav></div>
 <div class="ticker"><div class="shell ticker-inner"><span class="ticker-label">آخرین تیترها</span><div class="ticker-text" id="ticker-text">خبرها پس از دریافت خوراک‌ها در این نوار نمایش داده می‌شوند.</div></div></div>
 <main class="shell">
 <section class="section-view" id="settings">
@@ -254,6 +254,37 @@ html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color
 <div class="settings-row"><div><strong data-i18n="updateShort">به‌روزرسانی</strong></div><button type="button" class="theme-toggle" data-app-update><span aria-hidden="true">↻</span><span>بررسی به‌روزرسانی</span></button></div>
 
 </div>
+</section>
+<style>
+.wide-search-intro{background:linear-gradient(125deg,#101820,#243b4b);color:#fff;padding:22px 24px;margin-bottom:18px;border-radius:4px}
+.wide-search-intro h2{margin:0 0 7px;font-size:22px}.wide-search-intro p{margin:0;color:#d4dde3;font-size:12px;line-height:2}
+.wide-search-panel{background:#fff;border:1px solid var(--line);padding:18px;margin-bottom:18px;box-shadow:var(--shadow)}
+.wide-search-fields{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(130px,1fr));gap:10px}
+.wide-search-fields input,.wide-search-fields select{width:100%;min-width:0;border:1px solid var(--line);background:#faf9f6;padding:12px;font:inherit;font-size:12px;color:var(--ink)}
+.wide-search-submit{margin-top:12px;border:0;background:var(--red);color:#fff;padding:12px 20px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.wide-search-engines{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.wide-search-engines a{display:inline-flex;padding:9px 13px;background:var(--navy);color:#fff;font-size:11px;font-weight:700}
+.wide-search-local{margin-top:20px}.wide-search-local h3{font-size:15px;margin:0 0 12px}
+.wide-search-hint{font-size:10px;line-height:2;color:var(--muted);margin-top:12px}
+@media(max-width:750px){.wide-search-fields{grid-template-columns:1fr 1fr}.wide-search-fields input{grid-column:1/-1}}
+@media(max-width:430px){.wide-search-fields{grid-template-columns:1fr}.wide-search-fields input{grid-column:auto}}
+</style>
+<section class="section-view" id="wide-search">
+ <div class="wide-search-intro"><h2>جست‌وجوی گسترده اخبار ایران</h2><p>جست‌وجو در وب و خبرگزاری‌های داخلی و بین‌المللی، رسانه‌های فارسی‌زبان، منابع محلی و سایت‌های تخصصی. عبارت جست‌وجو را وارد کن و نتایج را در چند موتور جست‌وجو کنار هم بررسی کن.</p></div>
+ <div class="wide-search-panel">
+  <form id="wide-search-form">
+   <div class="wide-search-fields">
+    <input id="wide-search-query" type="search" placeholder="مثلاً: آخرین تحولات اقتصادی ایران…" aria-label="عبارت جست‌وجو" required>
+    <select id="wide-search-topic" aria-label="موضوع خبر"><option value="">همه موضوع‌ها</option><option value="سیاست و حکمرانی">سیاست و حکمرانی</option><option value="اقتصاد و بازار">اقتصاد و بازار</option><option value="جامعه و حقوق بشر">جامعه و حقوق بشر</option><option value="امنیت و منطقه">امنیت و منطقه</option><option value="انرژی و نفت">انرژی و نفت</option><option value="فناوری و سایبری">فناوری و سایبری</option><option value="محیط زیست">محیط زیست</option><option value="استان‌ها و اخبار محلی">استان‌ها و اخبار محلی</option></select>
+    <select id="wide-search-language" aria-label="زبان منابع"><option value="any">همه زبان‌ها</option><option value="fa">فارسی</option><option value="en">انگلیسی</option><option value="ar">عربی</option></select>
+    <select id="wide-search-period" aria-label="بازه زمانی"><option value="">همه زمان‌ها</option><option value="1">۲۴ ساعت اخیر</option><option value="7">۷ روز اخیر</option><option value="30">۳۰ روز اخیر</option></select>
+   </div>
+   <button class="wide-search-submit" type="submit">جست‌وجو در وب ↗</button>
+  </form>
+  <div class="wide-search-engines" id="wide-search-engines" aria-live="polite"></div>
+  <p class="wide-search-hint">برای گسترده‌تر شدن پوشش، پیوندهای جست‌وجو در Google News، Bing News، DuckDuckGo و جست‌وجوی عمومی ارائه می‌شوند. نتایج در سایت ارائه‌دهنده باز می‌شوند؛ دسترسی به همه وب‌سایت‌ها تضمین‌شده نیست.</p>
+ </div>
+ <div class="wide-search-local"><h3>نتایج مرتبط در آرشیو داخلی رادار خبر</h3><div class="results-count" id="wide-search-count">پس از جست‌وجو، آرشیو فعلی رادار نیز بررسی می‌شود.</div><div class="news-grid" id="wide-search-results"></div></div>
 </section>
 <section class="section-view active" id="front">
 <div class="market-board" aria-label="قیمت لحظه‌ای بازار">
@@ -1071,6 +1102,36 @@ $("weather-search").addEventListener("input",filterWeather);
    el.textContent=data.versionName||"نامشخص";
   }catch(_){if(!el.textContent||el.textContent==="در حال دریافت…")el.textContent="نامشخص";}
  })();
+})();
+</script>
+<script>
+(function(){
+ const form=document.getElementById("wide-search-form");
+ if(!form)return;
+ const q=document.getElementById("wide-search-query"),topic=document.getElementById("wide-search-topic"),lang=document.getElementById("wide-search-language"),period=document.getElementById("wide-search-period"),engines=document.getElementById("wide-search-engines"),grid=document.getElementById("wide-search-results"),count=document.getElementById("wide-search-count");
+ const escText=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ function buildSearch(){
+  const raw=q.value.trim();if(!raw){q.focus();return}
+  const terms=[raw,topic.value, "ایران OR Iran"].filter(Boolean);
+  if(period.value){const d=new Date(Date.now()-Number(period.value)*86400000);terms.push("after:"+d.toISOString().slice(0,10))}
+  const query=terms.join(" ");
+  const params=new URLSearchParams({q:query});
+  const newsParams=new URLSearchParams({q:query,hl:lang.value==="any"?"fa":lang.value,gl:lang.value==="en"?"US":"IR",ceid:lang.value==="en"?"US:en":lang.value==="ar"?"EG:ar":"IR:fa"});
+  const urls=[
+   ["Google News","https://news.google.com/search?"+newsParams.toString()],
+   ["Bing News","https://www.bing.com/news/search?"+params.toString()],
+   ["DuckDuckGo","https://duckduckgo.com/?"+params.toString()],
+   ["جست‌وجوی Google","https://www.google.com/search?"+params.toString()]
+  ];
+  engines.innerHTML=urls.map(([name,url])=>'<a href="'+escText(url)+'" target="_blank" rel="noopener noreferrer">'+name+' ↗</a>').join("");
+  const normalized=raw.toLocaleLowerCase("fa");
+  const items=Array.isArray(window.allItems)?window.allItems:[];
+  const found=items.filter(n=>[n.title,n.summary,n.source,n.category].join(" ").toLocaleLowerCase("fa").includes(normalized)).slice(0,18);
+  count.textContent=found.length.toLocaleString("fa-IR")+" نتیجه از آرشیو فعلی رادار خبر";
+  grid.innerHTML=found.length?found.map(n=>'<article class="news-card"><div class="card-meta"><span class="source-name">'+escText(n.source||"منبع نامشخص")+'</span><span>'+escText(n.category||"خبر")+'</span></div><h3>'+escText(n.title||"بدون تیتر")+'</h3><p>'+escText(n.summary||"")+'</p><div class="card-bottom"><span>'+escText(typeof niceDate==="function"?niceDate(n.date):"")+'</span><a href="'+escText(n.url||"#")+'" target="_blank" rel="noopener noreferrer">منبع اصلی ↗</a></div></article>').join(""):'<div class="empty">در آرشیو فعلی رادار نتیجه‌ای با این عبارت پیدا نشد؛ جست‌وجوی وب را از پیوندهای بالا ادامه بده.</div>';
+ }
+ form.addEventListener("submit",event=>{event.preventDefault();buildSearch()});
+ [topic,lang,period].forEach(el=>el.addEventListener("change",()=>{if(q.value.trim())buildSearch()}));
 })();
 </script>
 </body>
