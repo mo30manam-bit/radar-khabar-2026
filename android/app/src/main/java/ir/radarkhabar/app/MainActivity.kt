@@ -597,13 +597,13 @@ class MainActivity : AppCompatActivity() {
         private val centers = ArrayList<Pair<Float, Float>>(9)
         private var tracking = false
         init {
-            minimumHeight = (250 * resources.displayMetrics.density).toInt()
+            minimumHeight = (340 * resources.displayMetrics.density).toInt()
             contentDescription = "الگوی امنیتی ۹ نقطه‌ای؛ حداقل چهار نقطه را به هم وصل کن"
             isFocusable = true
         }
         private fun buildCenters() {
             centers.clear()
-            val side = minOf(width.toFloat(), height.toFloat()) * 0.72f
+            val side = minOf(width.toFloat(), height.toFloat()) * 0.90f
             val left = (width - side) / 2f
             val top = (height - side) / 2f
             for (row in 0..2) for (col in 0..2) centers.add(Pair(left + side * (col + 0.5f) / 3f, top + side * (row + 0.5f) / 3f))
@@ -611,7 +611,7 @@ class MainActivity : AppCompatActivity() {
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             buildCenters()
-            val radius = minOf(width.toFloat(), height.toFloat()) * 0.72f * 0.055f
+            val radius = minOf(width.toFloat(), height.toFloat()) * 0.90f * 0.055f
             if (selected.isNotEmpty()) {
                 path.reset()
                 selected.forEachIndexed { index, point ->
@@ -648,7 +648,7 @@ class MainActivity : AppCompatActivity() {
         }
         private fun addNearest(x: Float, y: Float) {
             if (centers.size != 9) buildCenters()
-            val limit = minOf(width.toFloat(), height.toFloat()) * 0.72f * 0.19f
+            val limit = minOf(width.toFloat(), height.toFloat()) * 0.90f * 0.17f
             val nearest = centers.indices.minByOrNull { i ->
                 val dx = centers[i].first - x; val dy = centers[i].second - y; dx * dx + dy * dy
             } ?: return
@@ -694,13 +694,24 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val layout = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL; setPadding(32, 12, 32, 0)
-            prompt = TextView(this@MainActivity).apply { text = "یک الگوی حداقل ۴ نقطه‌ای رسم کن."; textSize = 14f; gravity = Gravity.CENTER }
+            orientation = android.widget.LinearLayout.VERTICAL
+            val pad = (18 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad, pad, (8 * resources.displayMetrics.density).toInt())
+            prompt = TextView(this@MainActivity).apply {
+                text = "یک الگوی حداقل ۴ نقطه‌ای رسم کن."
+                textSize = 15f
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, pad)
+            }
             addView(prompt, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(patternView, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (280 * resources.displayMetrics.density).toInt()))
+            addView(patternView, android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (360 * resources.displayMetrics.density).toInt()))
         }
         dialog = AlertDialog.Builder(this).setTitle("تنظیم الگوی امنیتی").setView(layout).setNegativeButton("انصراف", null).create()
         dialog.show()
+        val density = resources.displayMetrics.density
+        val dialogWidth = (resources.displayMetrics.widthPixels - (32 * density).toInt())
+            .coerceAtLeast((280 * density).toInt())
+        dialog.window?.setLayout(dialogWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
     private fun hashPassword(password: String, salt: ByteArray): ByteArray {
