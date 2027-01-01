@@ -1,6 +1,24 @@
 {
-  "updated": "2026-12-31T21:35:29.887175+00:00",
+  "updated": "2027-01-01T02:07:26.561336+00:00",
   "items": [
+    {
+      "id": "15fb8e0c62bfd902fc854da1",
+      "person_id": "benjamin-netanyahu",
+      "person": "بنیامین نتانیاهو",
+      "person_en": "Benjamin Netanyahu",
+      "platform": "youtube",
+      "handle": "netanyahu",
+      "kind": "video",
+      "url": "https://www.youtube.com/watch?v=WW8ZLRFD_Ck",
+      "published_at": "2026-12-31T21:30:04+00:00",
+      "collected_at": "2027-01-01T02:07:26.561336+00:00",
+      "original_text": "נתניהו בפטריוטים - הראיון המלא",
+      "translation_fa": "نتانیاهو در میهن پرستان - مصاحبه کامل",
+      "translation_status": "translated",
+      "media": [],
+      "video_title": "נתניהו בפטריוטים - הראיון המלא",
+      "transcript_status": "unavailable"
+    },
     {
       "id": "9935c266c7434fc853824bf7",
       "person_id": "benjamin-netanyahu",
@@ -1680,9 +1698,9 @@
       "account": "netanyahu",
       "ok": true,
       "status": "ok",
-      "items": 0,
+      "items": 1,
       "transcripts": 0,
-      "transcript_unavailable": 0
+      "transcript_unavailable": 1
     },
     {
       "platform": "x",
