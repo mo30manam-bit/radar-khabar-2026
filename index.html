@@ -235,6 +235,37 @@ html[data-theme="dark"] .ai-bubble.user,html[data-theme="midnight"] .ai-bubble.u
 html[data-theme="forest"] .ai-bubble.user{background:var(--soft)!important;color:var(--ink)!important}
 
 </style>
+
+<style id="mobile-dock-layout-fix">
+@media(max-width:700px){
+  .mobile-dock{
+    display:flex!important;
+    align-items:stretch;
+    justify-content:space-between;
+    gap:0;
+    padding-left:0!important;
+    padding-right:0!important;
+  }
+  .mobile-dock > button{
+    flex:1 1 0!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    margin:0!important;
+    padding:6px 1px!important;
+    box-sizing:border-box!important;
+    align-items:center!important;
+    justify-content:center!important;
+    text-align:center!important;
+  }
+  .mobile-dock > button > strong,
+  .mobile-dock > button > span{
+    width:100%;
+    text-align:center;
+  }
+}
+</style>
+
 </head>
 <body>
 <div class="utility"><div class="shell"><div class="utility-right"><span><i class="live-dot"></i>پایش زنده منابع عمومی</span><span>نسخه دیجیتال</span></div><div class="utility-left"><span id="edition-date">در حال دریافت تاریخ…</span><span id="last-update">به‌روزرسانی: —</span></div></div></div>
