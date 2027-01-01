@@ -1125,7 +1125,7 @@ $("weather-search").addEventListener("input",filterWeather);
   ];
   engines.innerHTML=urls.map(([name,url])=>'<a href="'+escText(url)+'" target="_blank" rel="noopener noreferrer">'+name+' ↗</a>').join("");
   const normalized=raw.toLocaleLowerCase("fa");
-  const items=Array.isArray(window.allItems)?window.allItems:[];
+  const items=typeof allItems!=="undefined"&&Array.isArray(allItems)?allItems:[];
   const found=items.filter(n=>[n.title,n.summary,n.source,n.category].join(" ").toLocaleLowerCase("fa").includes(normalized)).slice(0,18);
   count.textContent=found.length.toLocaleString("fa-IR")+" نتیجه از آرشیو فعلی رادار خبر";
   grid.innerHTML=found.length?found.map(n=>'<article class="news-card"><div class="card-meta"><span class="source-name">'+escText(n.source||"منبع نامشخص")+'</span><span>'+escText(n.category||"خبر")+'</span></div><h3>'+escText(n.title||"بدون تیتر")+'</h3><p>'+escText(n.summary||"")+'</p><div class="card-bottom"><span>'+escText(typeof niceDate==="function"?niceDate(n.date):"")+'</span><a href="'+escText(n.url||"#")+'" target="_blank" rel="noopener noreferrer">منبع اصلی ↗</a></div></article>').join(""):'<div class="empty">در آرشیو فعلی رادار نتیجه‌ای با این عبارت پیدا نشد؛ جست‌وجوی وب را از پیوندهای بالا ادامه بده.</div>';
