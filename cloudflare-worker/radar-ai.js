@@ -219,7 +219,7 @@ async function marketRatesRoute(request,allowed){
 export default {
  async fetch(request,env){
   const origin=request.headers.get("Origin")||"";
-  const allowedOrigins=[env.ALLOWED_ORIGIN||"https://mo30manam-bit.github.io","https://radar-khabar-ai.mo30manam.workers.dev"];
+  const allowedOrigins=[env.ALLOWED_ORIGIN||"https://mo30manam-bit.github.io"];
   const allowed=allowedOrigins.includes(origin)?origin:allowedOrigins[0];
   if(origin&&!allowedOrigins.includes(origin))return json({error:"origin_not_allowed"},403,allowed);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{"Access-Control-Allow-Origin":allowed,"Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Vary":"Origin"}});
@@ -238,5 +238,6 @@ export default {
   if(request.method==="GET")return json({service:"radar-khabar-core",status:"online",notification_storage:!!env.RADAR_NOTIFICATIONS},200,allowed);
   if(request.method==="POST")return json({error:"assistant_moved_to_nexfix"},410,allowed);
   return json({error:"method_not_allowed"},405,allowed);
- ,async scheduled(event,env,ctx){ctx.waitUntil(collectShortFeeds(env));}
+ },
+ async scheduled(event,env,ctx){ctx.waitUntil(collectShortFeeds(env));}
 };
