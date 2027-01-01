@@ -408,57 +408,68 @@ class MainActivity : AppCompatActivity() {
 
     private fun downloadUpdate(apkUrl: String, versionName: String, assetId: Long) {
         try {
-            // Prefer GitHub's stable release-asset API endpoint. It redirects directly
-            // to the binary asset and avoids the fragile browser release-download route.
-            val usesAssetApi = assetId > 0L
-            val downloadUrl = if (usesAssetApi) {
-                "https://api.github.com/repos/mo30manam-bit/radar-khabar-2026/releases/assets/$assetId"
-            } else {
-                apkUrl
+            val parsedFallback = Uri.parse(apkUrl)
+            require(parsedFallback.scheme == "https" && parsedFallback.host == "github.com") {
+                "آدرس جایگزین دانلود معتبر نیست."
             }
-            val parsedUrl = Uri.parse(downloadUrl)
-            require(parsedUrl.scheme == "https" &&
-                parsedUrl.host in setOf("api.github.com", "github.com")) {
+            val usesAssetApi = assetId > 0L
+            val primaryUrl = if (usesAssetApi) {
+                "https://api.github.com/repos/mo30manam-bit/radar-khabar-2026/releases/assets/$assetId"
+            } else apkUrl
+            val parsedPrimary = Uri.parse(primaryUrl)
+            require(parsedPrimary.scheme == "https" &&
+                parsedPrimary.host in setOf("api.github.com", "github.com")) {
                 "آدرس دانلود معتبر نیست."
             }
-            val request = DownloadManager.Request(parsedUrl)
-                .addRequestHeader("User-Agent", "RadarKhabar-Android")
-                .addRequestHeader("Accept", if (usesAssetApi) "application/octet-stream" else "application/vnd.android.package-archive")
-                .addRequestHeader("X-GitHub-Api-Version", "2022-11-28")
-                .setTitle("رادار خبر $versionName")
-                .setDescription("در حال دریافت فایل نصب به‌روزرسانی")
-                .setMimeType("application/vnd.android.package-archive")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setAllowedOverMetered(true)
-                .setAllowedOverRoaming(true)
-                .setVisibleInDownloadsUi(true)
-                .setDestinationInExternalPublicDir(
-                    Environment.DIRECTORY_DOWNLOADS,
-                    "radar-khabar-$versionName.apk"
-                )
-            val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-            activeUpdateDownloadId = manager.enqueue(request)
-            getSharedPreferences("radar_app_updates", Context.MODE_PRIVATE).edit()
-                .putLong("active_download_id", activeUpdateDownloadId)
-                .remove("installer_prompted_download_id")
+            val prefs = getSharedPreferences("radar_app_updates", Context.MODE_PRIVATE)
+            prefs.edit()
+                .putString("fallback_apk_url", apkUrl)
+                .putString("fallback_version_name", versionName)
+                .putBoolean("fallback_attempted", false)
                 .apply()
-            val cursor = manager.query(DownloadManager.Query().setFilterById(activeUpdateDownloadId))
-            val started = try {
-                cursor.use {
-                    it.moveToFirst() &&
-                        it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) in
-                        listOf(DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED)
-                }
-            } catch (_: Exception) { false }
-            if (started) {
-                Toast.makeText(this, "دانلود نسخهٔ $versionName شروع شد؛ از اعلان دانلود می‌توانی پیشرفتش را ببینی.", Toast.LENGTH_LONG).show()
-            } else {
-                Toast.makeText(this, "درخواست دانلود ثبت شد؛ وضعیت آن را در اعلان‌ها بررسی کن.", Toast.LENGTH_LONG).show()
-            }
+            enqueueUpdateDownload(primaryUrl, versionName, usesAssetApi)
         } catch (e: Exception) {
-            android.util.Log.e("RadarUpdate", "Unable to enqueue APK download", e)
+            android.util.Log.e("RadarUpdate", "Unable to prepare APK download", e)
             Toast.makeText(this, "شروع دانلود ناموفق بود. اینترنت و فضای خالی گوشی را بررسی کن و دوباره بزن.", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun enqueueUpdateDownload(downloadUrl: String, versionName: String, usesAssetApi: Boolean) {
+        val parsedUrl = Uri.parse(downloadUrl)
+        val request = DownloadManager.Request(parsedUrl)
+            .addRequestHeader("User-Agent", "RadarKhabar-Android")
+            .addRequestHeader("Accept", if (usesAssetApi) "application/octet-stream" else "application/vnd.android.package-archive")
+            .addRequestHeader("X-GitHub-Api-Version", "2022-11-28")
+            .setTitle("رادار خبر $versionName")
+            .setDescription(if (usesAssetApi) "در حال دریافت فایل نصب؛ مسیر امن انتشار" else "در حال دریافت فایل نصب از مسیر جایگزین")
+            .setMimeType("application/vnd.android.package-archive")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setAllowedOverMetered(true)
+            .setAllowedOverRoaming(true)
+            .setVisibleInDownloadsUi(true)
+            .setDestinationInExternalPublicDir(
+                Environment.DIRECTORY_DOWNLOADS,
+                "radar-khabar-$versionName.apk"
+            )
+        val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        activeUpdateDownloadId = manager.enqueue(request)
+        getSharedPreferences("radar_app_updates", Context.MODE_PRIVATE).edit()
+            .putLong("active_download_id", activeUpdateDownloadId)
+            .remove("installer_prompted_download_id")
+            .apply()
+        val cursor = manager.query(DownloadManager.Query().setFilterById(activeUpdateDownloadId))
+        val started = try {
+            cursor.use {
+                it.moveToFirst() &&
+                    it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) in
+                    listOf(DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED)
+            }
+        } catch (_: Exception) { false }
+        Toast.makeText(
+            this,
+            if (started) "دانلود نسخهٔ $versionName شروع شد؛ پیشرفت را از اعلان‌ها ببین." else "درخواست دانلود ثبت شد؛ وضعیت آن را در اعلان‌ها بررسی کن.",
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     private fun handleCompletedUpdateDownload(downloadId: Long) {
@@ -494,7 +505,20 @@ class MainActivity : AppCompatActivity() {
                 DownloadManager.ERROR_UNKNOWN -> "خطای نامشخص دانلود"
                 else -> "اتصال یا دریافت فایل ناموفق بود"
             }
-            Toast.makeText(this, "دانلود ناموفق بود: $detail. دوباره تلاش کن.", Toast.LENGTH_LONG).show()
+            val fallbackUrl = prefs.getString("fallback_apk_url", null)
+            val fallbackVersion = prefs.getString("fallback_version_name", null) ?: BuildConfig.VERSION_NAME
+            if (!prefs.getBoolean("fallback_attempted", false) && !fallbackUrl.isNullOrBlank()) {
+                prefs.edit().putBoolean("fallback_attempted", true).apply()
+                Toast.makeText(this, "مسیر اول دانلود ناموفق بود ($detail)؛ مسیر جایگزین را امتحان می‌کنم…", Toast.LENGTH_LONG).show()
+                try {
+                    enqueueUpdateDownload(fallbackUrl, fallbackVersion, false)
+                } catch (fallbackError: Exception) {
+                    android.util.Log.e("RadarUpdate", "Fallback APK download failed to start", fallbackError)
+                    Toast.makeText(this, "دانلود از هر دو مسیر ناموفق بود. اینترنت و فضای خالی گوشی را بررسی کن.", Toast.LENGTH_LONG).show()
+                }
+            } else {
+                Toast.makeText(this, "دانلود ناموفق بود: $detail. دوباره تلاش کن.", Toast.LENGTH_LONG).show()
+            }
             return
         }
 
